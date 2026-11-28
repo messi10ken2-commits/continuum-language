@@ -33,7 +33,7 @@ export function createWorldAmbience({musicFactory=startWorldMusic}={}) {
   if(source)return;
   const buffer=context.createBuffer(1,context.sampleRate*3,context.sampleRate),samples=buffer.getChannelData(0);let seed=197;
   for(let i=0;i<samples.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;samples[i]=(seed/4294967296-.5)*.4;}
-  filter=context.createBiquadFilter();filter.type='lowpass';filter.frequency.value=450;
+  filter=context.createBiquadFilter();filter.type='lowpass';filter.frequency.value=weather==='rain'?1100:soundScene==='outdoors'||soundScene==='osaka'?450:soundScene==='tokyo_music'?220:700;
   source=context.createBufferSource();source.buffer=buffer;source.loop=true;source.connect(filter);filter.connect(ambientGain);source.start();
  }
  function sync(){
