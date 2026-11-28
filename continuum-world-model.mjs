@@ -362,6 +362,7 @@ export function restoreWorldState(value) {
     quality: ["auto", "low", "medium", "high"].includes(state.quality)
       ? state.quality
       : "auto",
+    weather: ["auto","clear","rain"].includes(state.weather)?state.weather:"clear",
     time: ["auto", "day", "night"].includes(state.time) ? state.time : "auto",
     sound: state.sound === true,
     music: state.music !== false,

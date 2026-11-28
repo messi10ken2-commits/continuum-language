@@ -1,3 +1,4 @@
+import {makeWorldLife} from './continuum-world-life.mjs';
 import {makeOsakaWorld} from './continuum-world-osaka.mjs';
 import {expansionLocations} from './continuum-world-districts.mjs';
 import test from "node:test";
@@ -407,4 +408,18 @@ test('expansion signs occupy separate wall bands and the bridge has one flush op
    }
   }finally{meshes.dispose();}
  }finally{globalThis.document=previous;}
+});
+
+test('rain and traffic stay bounded, respect reduced motion, brake for learners and release their resources',()=>{
+ const previous=globalThis.document;globalThis.document=canvasDocument();
+ try{for(const quality of ['low','auto']){
+  const meshes=worldMeshes({quality}),life=makeWorldLife('outdoors',meshes,{quality});try{
+   const rain=life.root.children.find(o=>o.isPoints);assert.ok(rain);let released=0;rain.geometry.addEventListener('dispose',()=>released++);rain.material.addEventListener('dispose',()=>released++);
+   life.update(.1,0,{weather:'rain',reduced:false,fps:60});assert.equal(rain.visible,true);assert.ok(rain.geometry.attributes.position.count<=240);assert.ok(budget(life.root).draws<30);
+   life.update(.1,1,{weather:'rain',reduced:true});assert.equal(rain.visible,false);
+   const cars=life.root.children.filter(o=>o.isGroup);assert.equal(cars.length,2);const before=cars[1].position.z;
+   for(let i=0;i<30;i++)life.update(.1,i/10,{weather:'clear',position:{x:1.9,z:before+1},companion:{x:10,z:10}});
+   assert.equal(cars[1].position.z,before);assert.equal(rain.visible,false);life.dispose();assert.equal(released,2);
+  }finally{meshes.dispose();}
+ }}finally{globalThis.document=previous;}
 });

@@ -19,6 +19,7 @@ export function prepareWorldAudio(storageKey) {
 // control. Music stays faint during NPC interaction, including microphone use.
 export function createWorldAmbience({musicFactory=startWorldMusic}={}) {
  let context=null,ambientGain=null,musicGain=null,source=null,music=null,filter=null;
+ let soundScene='outdoors',weather='clear';
  let disposed=false,enabled=false,musicEnabled=false,active=true,ducked=false,volume=.2,suspendTimer=null;
  const wanted=()=>active&&(enabled||musicEnabled)&&volume>0;
  function ensure(){
@@ -38,7 +39,7 @@ export function createWorldAmbience({musicFactory=startWorldMusic}={}) {
  function sync(){
   if(disposed||!context)return;clearTimeout(suspendTimer);
   const current=context,time=context.currentTime;
-  ambientGain.gain.setTargetAtTime(enabled&&active?volume*.08:0,time,.15);
+  ambientGain.gain.setTargetAtTime(enabled&&active?volume*.08*(ducked?.3:1):0,time,.15);
   musicGain.gain.setTargetAtTime(musicEnabled&&active?volume*.5*(ducked ? .10 : 1):0,time,ducked||!musicEnabled||volume===0 ? .10 : .65);
   music?.setActive(wanted()&&musicEnabled);
   if(wanted())void context.resume().then(()=>{if(context===current&&!wanted())void current.suspend().catch(()=>{});}).catch(()=>{});
@@ -46,6 +47,8 @@ export function createWorldAmbience({musicFactory=startWorldMusic}={}) {
   else suspendTimer=setTimeout(()=>{if(context===current&&!wanted())void current.suspend().catch(()=>{});},280);
  }
  return {
+  setScene(scene,sky='clear'){soundScene=scene;weather=sky;if(filter)filter.frequency.setTargetAtTime(weather==='rain'?1100:scene==='outdoors'||scene==='osaka'?450:scene==='tokyo_music'?220:700,context.currentTime,.4);},
+  cue(kind){if(disposed||!enabled||!active||!ensure())return false;const now=context.currentTime;[0,.13,.26].forEach((delay,i)=>{const tone=context.createOscillator(),gain=context.createGain();tone.type='sine';tone.frequency.value=(kind==='train'?440:660)*[1,1.25,1.5][i];gain.gain.setValueAtTime(0,now+delay);gain.gain.linearRampToValueAtTime(.08,now+delay+.015);gain.gain.exponentialRampToValueAtTime(.001,now+delay+.22);tone.connect(gain);gain.connect(ambientGain);tone.start(now+delay);tone.stop(now+delay+.24);tone.onended=()=>{tone.disconnect();gain.disconnect();};});return true;},
   setEnabled(value,level=.2){if(disposed)return false;enabled=!!value;volume=Number.isFinite(level)?Math.max(0,Math.min(1,level)):.2;if(enabled&&!ensure())return false;if(enabled)ambience();sync();return true;},
   setMusicEnabled(value,level=volume){if(disposed)return false;musicEnabled=!!value;volume=Number.isFinite(level)?Math.max(0,Math.min(1,level)):.2;if(musicEnabled&&!ensure())return false;if(musicEnabled&&!music)music=musicFactory(context,musicGain);sync();return true;},
   setDucked(value){if(disposed)return;ducked=!!value;sync();},

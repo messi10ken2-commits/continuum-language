@@ -22,6 +22,7 @@ export function makeStationBoarding(root,meshes,scene='tokyo_station_hall'){
  for(const x of [3.55,6.05]){
   b(steel,[x,.52,-7.4],[.48,1.04,1.8]);b(0x254c63,[x,1.06,-7.1],[.32,.04,.38]);
   b(0x72bc94,[x,1.1,-6.75],[.18,.05,.14]);
+  const gate=b(0x4e8d88,[x+(x<4.8?.35:-.35),.7,-7.1],[.55,.45,.06]);gate.userData.worldGate={side:x<4.8?1:-1,home:gate.position.x};gate.userData.worldBatch=false;
  }
  sign(root,'新幹線 / SHINKANSEN →',[4.8,3.5,-6.4],3,'#224b65');
  for(const z of [-8,-10])b(0xd6b651,[4.8,.008,z],[.6,.016,1.8]);

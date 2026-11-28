@@ -12,19 +12,20 @@ export function makeTokyoPedestrian(actor,index,scene='outdoors') {
  const routes=scene==='osaka'?[[{x:-9,z:18},{x:-9,z:-20}],[{x:9,z:-20},{x:9,z:18}],[{x:-24,z:3},{x:-5,z:3}],[{x:5,z:-3},{x:24,z:-3}]]:tokyoPedestrianRoutes;
  const route=routes[index%routes.length];
  if(!clearWorldSegment(scene,route[0],route[1],.35))throw new Error('Pedestrian route intersects architecture');
- let target=1,hold=index*.37,speed=0;
+ let target=1,hold=index*.37,speed=0,pauseAtShop=6+index,looking=false;
  const p={...route[0]};
  actor.root.position.set(p.x,worldFloorHeight(scene,p),p.z);
  actor.root.rotation.y=Math.atan2(route[1].x-p.x,route[1].z-p.z);
  return {actor,update(dt,time,reduced,nearby=[]) {
-  dt=Math.max(0,Math.min(.1,dt));hold=Math.max(0,hold-dt);
+  dt=Math.max(0,Math.min(.1,dt));pauseAtShop-=dt;if(pauseAtShop<=0&&hold<=0){hold=3.5+index*.25;pauseAtShop=14+index*2;looking=true;}hold=Math.max(0,hold-dt);
   const goal=route[target],dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz);
   const blocked=nearby.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<1.25);
-  const turn=Math.atan2(Math.sin(Math.atan2(dx,dz)-actor.root.rotation.y),Math.cos(Math.atan2(dx,dz)-actor.root.rotation.y));
+  if(hold<=0)looking=false;const targetAngle=Math.atan2(dx,dz)+(looking?(index%2?1:-1)*1.1:0);
+  const turn=Math.atan2(Math.sin(targetAngle-actor.root.rotation.y),Math.cos(targetAngle-actor.root.rotation.y));
   if(!reduced)actor.root.rotation.y+=turn*(1-Math.exp(-dt*3.5));
   const desired=reduced||blocked||hold>0?0:Math.min(.92+(index%3)*.13,d*1.8)*Math.max(0,Math.cos(turn));
   speed+=(desired-speed)*(1-Math.exp(-dt/.23));
-  const step=reduced||blocked||hold>0?0:Math.min(d,speed*dt);
+  const step=reduced||blocked?0:Math.min(d,speed*dt);
   if(d>.001){p.x+=dx/d*step;p.z+=dz/d*step;}
   if(d<.035){target=1-target;hold=1.1+index*.21;speed=0;}
   actor.root.position.set(p.x,worldFloorHeight(scene,p),p.z);
