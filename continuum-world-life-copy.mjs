@@ -1,5 +1,7 @@
 const langs=['ja','es','pt','zh','fr','ko','id','ru','ar'];
 const rows=`Tap Play announcement to allow audio.|「アナウンスを再生」をタップして音声を有効にしてください。|Toca Reproducir anuncio para permitir el audio.|Toque em Ouvir anúncio para permitir o áudio.|请点按播放广播以允许音频。|Touchez Écouter l’annonce pour autoriser l’audio.|안내 방송 재생을 눌러 음성을 허용하세요.|Ketuk Putar pengumuman untuk mengizinkan audio.|Нажмите «Включить объявление», чтобы разрешить звук.|اضغط تشغيل الإعلان للسماح بالصوت.
+Automatic|自動|Automático|Automático|自动|Automatique|자동|Otomatis|Автоматически|تلقائي
+Completed|完了|Completado|Concluído|已完成|Terminé|완료|Selesai|Завершено|مكتمل
 Life in the city|街で過ごす|Vida en la ciudad|Vida na cidade|城市生活|La vie en ville|도시의 일상|Kehidupan kota|Жизнь в городе|الحياة في المدينة
 Collect World items and follow neighbourhood stories.|アイテムを集め、街の物語を楽しみましょう。|Colecciona objetos y sigue historias del barrio.|Colecione itens e acompanhe histórias do bairro.|收集物品，探索街区故事。|Collectionnez des objets et suivez les histoires du quartier.|아이템을 모으며 동네 이야기를 즐기세요.|Kumpulkan item dan ikuti cerita lingkungan.|Собирайте предметы и открывайте истории района.|اجمع الأغراض وتابع قصص الحي.
 World activities|街のアクティビティ|Actividades del mundo|Atividades do mundo|世界活动|Activités du monde|월드 활동|Aktivitas dunia|Занятия в мире|أنشطة العالم
