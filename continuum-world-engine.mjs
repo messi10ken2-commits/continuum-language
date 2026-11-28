@@ -1,3 +1,4 @@
+import {makeWorldLife,customerRoute,animateWorldStaff} from './continuum-world-life.mjs';
 export {createWorldSession} from './continuum-world-session.mjs';
 import {makeTokyoPedestrian} from './continuum-world-crowd.mjs';
 import {tokyoLightingMaterials,setTokyoNight,updateTokyoNeon} from './continuum-world-tokyo-atmosphere.mjs';
@@ -124,7 +125,9 @@ export async function createWorldEngine(
     actor.color=[0x6b7280,0xc1b2a0,0x426065,0x907275][i];actor.variant=i%2?'traveller':'resident';
     scene.add(actor.root);return makeTokyoPedestrian(actor,i,initial.scene);
   });
-  const people = upgradeWorldPeople([player, ...npcs,...pedestrians.map(p=>p.actor)], {
+  const customers=indoor?Array.from({length:meshes.physical?2:1},(_,i)=>{const actor=makeWorldPerson(meshes,{npc:true,color:i?0x7f8b71:0xb5a189});actor.color=i?0x7f8b71:0xb5a189;actor.variant=i?'resident':'traveller';const routine=customerRoute(actor,i,initial.scene);if(routine)scene.add(actor.root);return routine;}).filter(Boolean):[];
+  const life=makeWorldLife(initial.scene,meshes,{quality:options().quality});scene.add(life.root);
+  const people = upgradeWorldPeople([player, ...npcs,...pedestrians.map(p=>p.actor),...customers.map(c=>c.actor)], {
     signal,
     physical: meshes.physical,
     fabric: meshes.surface("fabric",3),
@@ -135,7 +138,7 @@ export async function createWorldEngine(
     },
   });
   host.dataset.peopleLoaded = "0";
-  host.dataset.peopleTotal = String(1 + npcs.length+pedestrians.length);
+  host.dataset.peopleTotal = String(1 + npcs.length+pedestrians.length+customers.length);
   const marker = new THREE.Mesh(
     new THREE.CylinderGeometry(0.55, 0.55, 0.04, 24),
     new THREE.MeshBasicMaterial({ color: 0xf6c66b }),
@@ -177,8 +180,9 @@ export async function createWorldEngine(
   }
   const lamps = [],
     dayShadows = [],
-    slidingDoors = [];
+    slidingDoors = [],gates=[];
   environment.traverse((object) => {
+    if(object.userData.worldGate)gates.push(object);
     if (object.userData.worldLamp) {
       object.userData.worldLampPosition = object.getWorldPosition(new THREE.Vector3());
       lamps.push(object);
@@ -401,6 +405,7 @@ export async function createWorldEngine(
       const target=door.userData.hoshiDoorSide*(openStoreDoor?1.86:.62);
       door.position.x+=(target-door.position.x)*(reduced?1:1-Math.exp(-dt*8));
     }
+    for(const gate of gates){const data=gate.userData.worldGate,open=Math.hypot(position.x-4.8,position.z+7.1)<2.5,target=data.home-data.side*(open?.5:0);gate.position.x+=(target-gate.position.x)*(reduced?1:1-Math.exp(-dt*8));}
     const distance = Math.hypot(
       position.x - companionPosition.x,
       position.z - companionPosition.z,
@@ -464,6 +469,9 @@ export async function createWorldEngine(
     const hourForCrowd=settings.time==='night'?22:settings.time==='day'?15:new Date().getHours();
     const quietHours=hourForCrowd<6||hourForCrowd>=19;
     pedestrians.forEach((pedestrian,i)=>{pedestrian.actor.root.visible=!quietHours||i<Math.max(1,Math.ceil(pedestrians.length/2));if(pedestrian.actor.root.visible)pedestrian.update(dt,walkTime,reduced,[position,companionPosition]);});
+    customers.forEach(c=>c.update(dt,walkTime,reduced,[position,companionPosition]));
+    life.update(dt,walkTime,{...settings,reduced,fps,position,companion:companionPosition});
+    host.dataset.weather=life.root.userData.weather;host.dataset.customers=String(customers.length);host.dataset.traffic=String(life.root.userData.traffic);
     for (const [npcIndex,npc] of npcs.entries()) {
       if(settings.talking&&Math.hypot(npc.root.position.x-settings.talking.x,npc.root.position.z-settings.talking.z)<.1){
         const target=Math.atan2(position.x-npc.root.position.x,position.z-npc.root.position.z);
@@ -471,6 +479,7 @@ export async function createWorldEngine(
         npc.root.rotation.y+=delta*(reduced?1:1-Math.exp(-dt*8));
       }
       npc.animate(walkTime+npcIndex*2.3,0,reduced);
+      animateWorldStaff(npc,walkTime,indoor&&!settings.talking,reduced);
     }
     const turn=Math.atan2(Math.sin(yaw-cameraYaw),Math.cos(yaw-cameraYaw));
     cameraYaw+=turn*(reduced?1:1-Math.exp(-dt/.07));
@@ -653,6 +662,7 @@ export async function createWorldEngine(
       skyTexture?.dispose();
       sun.shadow.dispose();
       people.dispose();
+      life.dispose();
       meshes.dispose();
       scene.clear();
       marker.geometry.dispose();

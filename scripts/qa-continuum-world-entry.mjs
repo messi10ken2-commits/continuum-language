@@ -1,6 +1,7 @@
 // Full application entry, real API and a disposable database. Build with the beta ON first.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
+import { worldStorageKey } from "../continuum-world-model.mjs";
 import { worldPbrAssets } from "../continuum-world-pbr-assets.mjs";
 process.env.NODE_ENV = "development";
 delete process.env.OPENAI_API_KEY;
@@ -111,11 +112,13 @@ try {
       url: origin,
     },
   ]);
-  await context.addInitScript((id) => {
+  await context.addInitScript(({id, worldKey}) => {
+    // Entry integration uses a bounded software-GPU workload; art QA covers detail.
+    localStorage.setItem(worldKey, JSON.stringify({quality:"low",time:"day",weather:"clear",music:false}));
     localStorage.setItem("continuumInterfaceLanguage", "en");
     localStorage.setItem("continuumLanguage", "ja");
     localStorage.setItem("continuumJourneyLayout:" + id, "illustrated");
-  }, user.id);
+  }, {id:user.id, worldKey:worldStorageKey(user.id)});
   const page = await context.newPage(),
     errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -155,8 +158,17 @@ try {
     { timeout: 90000 },
   );
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await page.waitForFunction(() => document.querySelector(".cw-renderer")?.dataset.active === "false");
+  // Drain the final GPU frame before Chromium captures the paused WebGL surface.
+  await page.evaluate(() => {
+    const canvas = document.querySelector(".cw-renderer canvas");
+    const gl = canvas?.getContext("webgl2");
+    gl?.finish();
+  });
   await page.screenshot({
     path: ".media-build/continuum-world/full-app-entry.png",
+    animations: "disabled",
+    timeout: 90000,
   });
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await page.getByRole("button", { name: "List view", exact: true }).click();

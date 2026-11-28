@@ -9,6 +9,9 @@ on:
       - 'conversation-voice.mjs'
       - 'conversation-voice.test.mjs'
       - 'WorldProgress.jsx'
+      - 'WorldActivities.jsx'
+      - 'WorldRailJourney.jsx'
+      - 'scripts/qa-continuum-world-life.mjs'
       - 'WorldLearningEvidence.jsx'
       - 'speaking-api.mjs'
       - 'speaking-ai.mjs'
@@ -34,7 +37,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   world:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -60,7 +63,7 @@ jobs:
           if-no-files-found: ignore
 
   art:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -107,7 +110,7 @@ jobs:
           if-no-files-found: ignore
 
   phase2:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -129,7 +132,7 @@ jobs:
           if-no-files-found: ignore
 
   phase3:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -148,4 +151,26 @@ jobs:
           path: |
             .media-build/world-phase3/*.png
             .media-build/world-phase3/results.json
+          if-no-files-found: ignore
+
+  life:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.node-version'
+          cache: npm
+      - run: npm ci
+      - run: node --test continuum-world-life.test.mjs continuum-world-life-api.test.mjs
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node scripts/qa-continuum-world-life.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: continuum-world-life-evidence
+          path: |
+            .media-build/world-life/*.png
+            .media-build/world-life/results.json
           if-no-files-found: ignore
