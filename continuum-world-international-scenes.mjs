@@ -1,45 +1,15 @@
 import * as THREE from 'three';
-import {shopBuilding} from './continuum-world-scenes.mjs';
 import {makeStreetTree} from './continuum-world-street-art.mjs';
 import {worldCatalog} from './continuum-world-catalog.mjs';
-import {worldThemeMeshes} from './continuum-world-theme.mjs';
+import {cityDesigns} from './continuum-world-city-design.mjs';
+import {cityCraft,makeCityBuilding} from './continuum-world-city-craft.mjs';
+import {makeCityInterior} from './continuum-world-city-interiors.mjs';
 import {stationLayout} from './continuum-world-station-layout.mjs';
-import {makeCafeInterior} from './continuum-world-cafe.mjs';
-import {makeHoshiInterior} from './continuum-world-konbini.mjs';
-import {makeExpansionInterior} from './continuum-world-expansion-interiors.mjs';
-function cityMaterials(meshes,city){
- const brick=meshes.canvasMaterial('city-masonry-'+city.id,(c,n)=>{c.fillStyle='#b18e75';c.fillRect(0,0,n,n);const h=n/20,w=n/8;for(let row=0;row<20;row++)for(let col=-1;col<9;col++){c.fillStyle=['#a37c63','#ae896f','#98705d','#b39179'][(row*7+col+12)%4];c.fillRect(col*w+(row%2)*w/2+3,row*h+3,w-6,h-6);}}, {roughness:.87});
- const tile=meshes.canvasMaterial('city-tiles-'+city.id,(c,n)=>{c.fillStyle='#eee8d5';c.fillRect(0,0,n,n);for(let x=0;x<8;x++)for(let y=0;y<8;y++){const u=x*n/8,v=y*n/8,s=n/8;c.strokeStyle='#346e96';c.lineWidth=4;c.strokeRect(u+3,v+3,s-6,s-6);c.beginPath();c.arc(u+s/2,v+s/2,s*.32,0,Math.PI*2);c.stroke();c.beginPath();c.moveTo(u+s/2,v+10);c.lineTo(u+s-10,v+s/2);c.lineTo(u+s/2,v+s-10);c.lineTo(u+10,v+s/2);c.closePath();c.stroke();}}, {roughness:.48});
- const light=meshes.special('city-window-light-'+city.id,{color:0xebd9ab,emissive:0xf8d89b,emissiveIntensity:.1,roughness:.44});light.userData.tokyoNight={day:.08,night:.85};
- const neon=meshes.special('city-sign-light-'+city.id,{color:0xd0b776,emissive:0xf5bb7e,emissiveIntensity:.12,roughness:.38});neon.userData.tokyoNight={day:.1,night:1.1};neon.userData.tokyoFlicker=city.id.length;
- return {brick,tile,light,neon};
-}
-function facadeDetails(root,meshes,place,city,mats){
- const {shape,surface}=meshes,g=new THREE.Group();g.position.set(place.x,0,place.z);g.rotation.y=place.rotation||0;root.add(g);const face=place.depth/2+.38,w=place.width,h=place.height;
- for(let y=5.4;y<h-1;y+=3)for(let x=-w/2+1.3;x<w/2-.6;x+=2.4){
-  shape(g,'box',0x334e57,[x,y,face],[1.65,1.65,.08]);shape(g,'box',mats.light,[x,y,face+.05],[1.48,1.49,.025]);
-  for(const dx of [-.83,.83])shape(g,'box',0xb9b6a6,[x+dx,y,face+.11],[.075,1.8,.1]);
-  shape(g,'box',0x5a635e,[x,y,face+.12],[.045,1.6,.06]);shape(g,'box',0xc1b8a1,[x,y-.92,face+.18],[1.95,.12,.42]);
-  if(['plaza','modernisme','azulejo'].includes(city.motif)){
-   shape(g,'box',0x5f655c,[x,y-.78,face+.45],[2,.09,.7]);for(const dx of [-.9,-.45,0,.45,.9])shape(g,'box',0x344b47,[x+dx,y-.42,face+.78],[.035,.7,.035]);shape(g,'box',0x344b47,[x,y-.08,face+.78],[1.95,.045,.05]);
-  }
- }
- for(const y of [4.65,h-.35])shape(g,'box',surface('stone',3,0xb6ad98),[0,y,face-.1],[w+.18,.18,.55]);
- if(['brownstone','brick'].includes(city.motif)){
-  for(const side of [-1,1])shape(g,'box',mats.brick,[side*(w/2-.55),(h+4.6)/2,face-.18],[.6,h-4.6,.2]);
-  for(let y=6;y<h-1;y+=3){shape(g,'box',0x293d3c,[-w/2+1.8,y,face+.75],[2.3,.12,1.3]);for(let j=0;j<5;j++)shape(g,'box',0x293d3c,[-w/2+.8+j*.5,y+.43,face+1.25],[.035,.85,.035]);shape(g,'box',0x293d3c,[-w/2+1.8,y+.88,face+1.25],[2.3,.04,.04]);}
-  if(city.motif==='brownstone'){shape(g,'cylinder',surface('wood',4,0x6c5745),[1,h+2.4,0],[1.1,2.6,1.1]);shape(g,'cone',0x4b5e61,[1,h+4,0],[1.3,.65,1.3]);for(const x of [.15,1.85])shape(g,'box',0x3c4c4e,[x,h+.7,0],[.08,1.4,.08]);}
- }
- if(city.motif==='azulejo')for(const side of [-1,1])shape(g,'box',mats.tile,[side*(w/2-1),2.1,face-.02],[1.25,2.8,.025]);
- if(city.motif==='modernisme')for(const x of [-w*.3,w*.3])for(const y of [5.7,8.7])if(y<h){const ring=meshes.custom(g,new THREE.TorusGeometry(.75,.08,4,16),0xc5b994);ring.position.set(x,y,face+.15);ring.scale.y=1.3;}
- shape(g,'box',mats.neon,[0,4.24,face-.06],[w-.4,.035,.06]);
-}
 function landmark(root,meshes,city){
  const {shape,surface,sign}=meshes,b=(m,p,s)=>shape(root,'box',m,p,s),stone=surface('stone',5,0xb9ae96),metal=surface('metal',3,0x4c616a);
  if(city.id==='new-york'){
   const x=-28,z=-55;for(const [y,w,d]of[[18,18,14],[38,13,10],[51,8,7]])b(stone,[x,y,z],[w,y===18?36:14,d]);b(metal,[x,66,z],[.5,18,.5]);
   for(let y=5;y<54;y+=3)for(let dx=-6;dx<=6;dx+=2)b(0x405b67,[x+dx,y,z+7.1],[.8,1.4,.04]);
-  sign(root,'HUDSON · NEW YORK',[-16,11,-6.01],10,'#263b45');
  }else if(city.id==='london'){
   b(stone,[-33,15,-25],[6,30,6]);for(const y of [4,10,16,23])b(0x596668,[-33,y,-21.92],[3.7,2.4,.05]);
   const clock=shape(root,'cylinder',0xe7dfbd,[-33,29,-21.84],[2.1,.09,2.1]);clock.rotation.x=Math.PI/2;b(0x263a3d,[-33,29.55,-21.72],[.08,1.2,.06]);const hand=b(0x263a3d,[-32.55,28.9,-21.7],[.95,.08,.06]);hand.rotation.z=-.2;
@@ -72,41 +42,63 @@ function movingCityTransport(root,meshes,city){
  meshes.sign(vehicle,city.id==='london'?'CITY 24':'ELÉTRICO 28',[0,2.7,3.56],1.8,'#253b42');const paints=new Set();vehicle.traverse(o=>{if(o.isMesh){const source=o.material;o.material=meshes.special('city-vehicle-'+city.id+'-'+source.uuid,{color:source.color,map:source.map||null,emissive:source.emissive||0,roughness:.5,transparent:true,opacity:1});paints.add(o.material);}});meshes.batch(vehicle);vehicle.traverse(o=>{o.userData.worldBatch=false;});vehicle.position.x=30;
  root.userData.updateWorldCity=(dt,time,reduced)=>{if(!reduced)vehicle.position.z=-35+(time*1.1%70);const fade=Math.max(0,Math.min(1,(vehicle.position.z+35)/4,(35-vehicle.position.z)/4));paints.forEach(m=>m.opacity=fade);};
 }
-export function makeInternationalCity(meshes,language,scene='outdoors'){
- const world=worldCatalog(language),city=world.city(scene),m=worldThemeMeshes(meshes,world,scene),root=new THREE.Group(),{shape,surface,sign}=m,mats=cityMaterials(meshes,city),secondary=scene==='osaka';root.name=city.name+' · '+city.area;root.userData.worldCity=city.id;root.userData.worldLanguage=language;
- const b=(mat,p,s)=>shape(root,'box',mat,p,s);
+function palm(c,x,z){c.c(0x8c7958,[x,3,z],[.15,6,.15]);for(let n=0;n<8;n++){const a=n*Math.PI/4,leaf=c.ball(0x54764b,[x+Math.sin(a)*1.1,5.9,z+Math.cos(a)*1.1],[.3,.2,1.9]);leaf.rotation.y=a;leaf.rotation.z=.18;}}
+function foreground(c,city,secondary){
+ const {b,d,bar}=c;
  if(!secondary){
-  b(surface('paving',[45,50],0xa7aaa0),[0,-.18,-3],[90,.3,100]);b(surface('asphalt',[3,28],0x4f5a5c),[0,-.005,-3],[8,.06,86]);b(surface('asphalt',[28,3],0x4f5a5c),[0,.002,0],[86,.06,8]);
-  for(const side of [-1,1]){b(0xbfbeb0,[side*4.15,.045,11.5],[.15,.1,49]);b(0xbfbeb0,[0,.045,side*4.15],[78,.1,.15]);for(let i=0;i<7;i++)b(0xe5dfc7,[-3+i,.043,side*6.6],[.5,.015,3]);}
-  b(surface('tile',12,0xbbb49d),[0,-.01,-20.5],[22,.14,15]);const island=shape(root,'cylinder',surface('stone',4,0xb9b49e),[0,.3,-20.5],[2.8,.5,2]);island.scale.z=2/2.8;
-  for(const p of stationLayout.shelters){b(metalMaterial(meshes),[p.x,1.35,p.z],[p.width,2.7,.12]);b(0x536e73,[p.x,2.8,p.z],[p.width,.12,p.depth]);}
-  for(const p of stationLayout.streetTrees)makeStreetTree(meshes,root,p.x,p.z,Math.abs(p.x));
-  b(surface('tile',12,0xd2c5a4),[19,-.01,16],[19,.16,17]);for(const x of [24,27])for(const z of [10,22])makeStreetTree(meshes,root,x,z,x+z);
+  if(city.id==='new-york'||city.id==='sao-paulo'){
+   const road=c.meshes.surface('asphalt',[3,28],city.id==='new-york'?0x454a48:0x61675f);b(road,[0,-.005,11],[8,.06,46]);b(road,[0,.002,0],[78,.06,8]);
+   for(const side of[-1,1]){for(let z=5;z<31;z+=5)b(city.id==='new-york'?0xdbb45c:0xe1ddc4,[side*.18,.035,z],[.07,.015,2]);for(let i=0;i<7;i++)b(0xe3e0cc,[-3+i,.043,side*6.6],[.5,.015,3]);}
+   if(city.id==='new-york'){for(const x of[-7,7]){b(0xd2af42,[x,2.8,5],[.15,5.6,.15]);b(0xd2af42,[x,5.55,3.5],[.12,.12,3]);b(0x39443c,[x,5.2,2.1],[.5,1,.4]);}c.c(0x9f4937,[-7,.45,10],[.2,.8,.2]);b(0x9f4937,[-7,.75,10],[.7,.18,.2]);}
+   else{for(const z of[8,19,29]){b(0x8e9a86,[6,.3,z],[1.6,.6,3.2]);palm(c,6,z);}for(const x of[-33,33])palm(c,x,6);}
+  }else{
+   // Madrid's primary district is a pedestrian plaza, not Tokyo's road cross.
+   for(const x of[-4.1,4.1])b(d.trim,[x,.02,10],[.1,.04,43]);
+   for(const side of[-1,1])for(const z of[9,17,26]){b(d.trim,[side*5.5,.42,z],[1,.84,1]);c.ball(0x526a43,[side*5.5,1.25,z],[.8,.8,.8]);}
+   for(const x of[-32,32])for(const z of[-8,3,14,25]){c.arch(x,3.3,z,2.3,d.trim);for(const side of[-1,1])b(d.trim,[x+side*2.3,1.65,z],[.25,3.3,.25]);}
+  }
+  const basin=c.c(d.trim,[0,.35,-20.5],[2.7,.6,1.9]);basin.scale.z=1.9/2.7;
+  if(city.id==='madrid'){c.c(0x497d81,[0,.68,-20.5],[2.45,.035,1.65]);c.c(d.trim,[0,1.3,-20.5],[.22,1.4,.22]);c.c(d.trim,[0,1.85,-20.5],[1,.16,1]);}
+  else if(city.id==='sao-paulo'){for(const x of[-1.5,0,1.5])c.ball(0x536d44,[x,.85,-20.5],[.7,.6,.8]);}
+  else{b(d.metal,[0,2.3,-20.5],[.3,4,.3]);c.meshes.sign(c.root,'HUDSON',[0,3.8,-20.5],2.5,'#2b4944');}
+  for(const p of stationLayout.streetTrees)makeStreetTree(c.meshes,c.root,p.x,p.z,Math.abs(p.x));
+  for(const p of stationLayout.shelters){b(d.metal,[p.x,1.35,p.z],[p.width,2.7,.12]);b(d.roof,[p.x,2.8,p.z],[p.width,.12,p.depth]);}
+  // The established pocket-park interaction remains clear, with city-owned planting.
+  b(c.floor,[19,-.02,16],[19,.1,17]);for(const x of[24,27])for(const z of[10,22])city.id==='sao-paulo'?palm(c,x,z):makeStreetTree(c.meshes,c.root,x,z,x+z);
+  for(const side of[-1,1]){b(d.accent,[22,.47,16+side*2.2],[3.6,.12,.7]);for(const x of[20.5,23.5])b(d.metal,[x,.2,16+side*2.2],[.1,.4,.5]);}
  }else{
-  for(const side of [-1,1])b(surface('paving',24,city.id==='lisboa'?0xd3c9b0:0xa6aaa1),[side*17,-.01,0],[26,.14,58]);
-  if(city.id==='barcelona'){b(surface('concrete',8,0x788b68),[0,.12,-14.5],[8,.24,21]);b(surface('concrete',8,0x788b68),[0,.12,14.5],[8,.24,21]);for(const z of [-22,-14,-8,8,14,22])makeStreetTree(meshes,root,0,z,z+50);}
-  else{b(meshes.special('city-river-'+city.id,{color:city.id==='london'?0x496d73:0x458b99,roughness:.22,metalness:.48}),[0,-.18,0],[8,.08,56]);for(const side of [-1,1])for(const z of [-16,16])b(surface('stone',8,0x7d8982),[side*4.1,.15,z],[.2,.6,24]);}
-  b(surface('tile',6,0xc9bda1),[0,-.04,0],[8,.2,8]);
-  for(const z of [-3.9,3.9]){b(0x4b6464,[0,1.08,z],[8,.08,.08]);for(let x=-3.8;x<4;x+=.4)b(0x4b6464,[x,.65,z],[.04,.8,.04]);}
-  for(const side of [-1,1])for(const z of [-16,-10,10,16,22]){b(0x4b6464,[side*4.35,.55,z],[.08,1.1,.08]);b(0x4b6464,[side*4.35,1.1,z],[.05,.06,5.8]);}
+  // The old Osaka canal is removed. Blocked medians become planted courts;
+  // the river is a broad skyline element beyond the river-side street.
+  for(const z of[-14.5,14.5]){b(city.id==='barcelona'?0xb8b39b:d.trim,[0,.18,z],[8,.36,21]);for(const zz of[z-7,z,z+7]){if(city.id==='barcelona')makeStreetTree(c.meshes,c.root,0,zz,zz+50);else{b(0x577b51,[0,.46,zz],[6,.25,3]);for(const x of[-2,2])c.ball(0x617c53,[x,.8,zz],[.8,.5,1]);}}}
+  if(city.id!=='barcelona'){
+   const river=c.meshes.special('identity-river-'+city.id,{color:city.id==='london'?0x517b80:0x518e9d,roughness:.22,metalness:.4});b(river,[0,-.55,54],[170,.1,55]);
+   for(let x=-38;x<=38;x+=1.4){b(d.metal,[x,.65,27],[.055,1.3,.055]);}b(d.metal,[0,1.3,27],[78,.08,.08]);
+   if(city.id==='lisboa'){for(const x of[-17,17])b(d.trim,[x,.3,24],[11,.48,3]);}
+  }else{
+   for(const side of[-1,1])for(const z of[-19,-7,7,19]){b(d.accent,[side*6,.45,z],[1.1,.8,2.8]);}
+  }
  }
- const places=world.locations.filter(p=>(p.district||'tokyo')===(secondary?'osaka':'tokyo')&&p.id!=='tokyo_park'&&p.model!==false);
- for(const [i,p]of places.entries()){const place={...p,international:true,color:city.palette[i%3]};shopBuilding(worldThemeMeshes(meshes,world,p.id),root,place);facadeDetails(root,meshes,place,city,mats);}
- if(!secondary){const terminal=world.locations.find(p=>p.id==='tokyo_station_hall');sign(root,terminal.sign,[0,4.5,-27.8],12,city.accent);}
- for(let i=0;i<9;i++){const x=-46+i*11,z=secondary?-42:-60,h=16+(i%4)*5;b(surface('concrete',5,city.palette[i%3]),[x,h/2,z],[9,h,10]);for(let y=4;y<h;y+=3)for(const dx of[-2.4,0,2.4])b(mats.light,[x+dx,y,z+5.03],[1.3,1.6,.035]);}
- for(const x of secondary?[-6,6]:[-6,6])for(const z of secondary?[-5,9,20]:[-9,8,27]){b(metalMaterial(meshes),[x,2.8,z],[.08,5.6,.08]);shape(root,'box',mats.light,[x,5.5,z],[.45,.15,.45]);const lamp=new THREE.PointLight(0xffdfaa,0,13,2);lamp.position.set(x,5.2,z);lamp.userData.worldLamp=true;lamp.userData.worldLampIntensity=34;lamp.userData.worldLampDistance=13;root.add(lamp);}
- landmark(root,meshes,city);movingCityTransport(root,meshes,city);return meshes.batch(root);
+ for(const x of[-6,6])for(const z of secondary?[-5,9,21]:[-9,8,27]){b(d.metal,[x,2.7,z],[.075,5.4,.075]);if(city.id==='madrid'||city.id==='london'){b(d.metal,[x,5.2,z],[.6,.8,.6]);b(c.glow,[x,5.2,z],[.48,.62,.48]);c.meshes.shape(c.root,'cone',d.metal,[x,5.9,z],[.5,.5,.5]);}else b(c.glow,[x,5.4,z],[.65,.13,.45]);const lamp=new THREE.PointLight(0xffdba9,0,13,2);lamp.position.set(x,5,z);lamp.userData.worldLamp=true;lamp.userData.worldLampIntensity=35;lamp.userData.worldLampDistance=13;c.root.add(lamp);}
 }
-function metalMaterial(meshes){return meshes.surface('metal',1,0x4c6163);}
-export function makeInternationalInterior(meshes,language,scene){
- const world=worldCatalog(language),place=world.locations.find(p=>p.id===scene),m=worldThemeMeshes(meshes,world,scene),city=world.city(scene);if(!place)throw Error('Unknown World interior');
- const names=language==='en'?['City walks','Short stories','Local life','Music','Cooking','Architecture','Poetry','Neighbourhoods']:language==='es'?['Paseos','Relatos','Vida local','Música','Cocina','Arquitectura','Poesía','Barrios']:['Passeios','Contos','Vida local','Música','Cozinha','Arquitetura','Poesia','Bairros'];
- const local={...place,transportMode:world.definition.mode,route:world.routes.find(r=>r.scene===scene),retailLabels:{names,publisher:place.sign}};
- const root=scene==='tokyo_cafe'?makeCafeInterior(m):scene==='tokyo_konbini'?makeHoshiInterior(m):makeExpansionInterior(scene,m,local);root.name=place.title;root.userData.worldCity=city.id;root.userData.worldLanguage=language;
- const mats=cityMaterials(meshes,city);
- if(city.motif==='azulejo')for(const side of[-1,1]){const panel=meshes.shape(root,'box',mats.tile,[side*6.88,1.1,-4.5],[.035,1.5,2.2]);}
- if(place.style==='food'){
-  const pastry=language==='pt';for(let i=0;i<8;i++){const x=-2.9+i*.75;meshes.shape(root,'cylinder',0xd1aa69,[x,1.19,-3.25],[.2,.08,.2]);meshes.shape(root,'cylinder',pastry?0xe8bd5d:0x8a9b60,[x,1.24,-3.25],[.15,.03,.15]);}
+function skyline(c,city,secondary){
+ const {b,d}=c;
+ for(let i=0;i<11;i++){
+  const x=-62+i*12,z=secondary?-48:-61;let h=city.id==='sao-paulo'?27+(i%4)*12:city.id==='new-york'?18+(i%4)*9:city.id==='barcelona'?15+(i%3)*4:11+(i%4)*2;
+  const paint=city.id==='lisboa'?[0xe5c46d,0xd7c4af,0xd6ae91][i%3]:city.palette[i%3];b(c.meshes.surface('concrete',5,paint),[x,h/2,z],[10,h,10]);
+  for(let y=3;y<h;y+=3)for(const dx of[-3,0,3])b(c.glass,[x+dx,y,z+5.04],[city.id==='sao-paulo'?2.1:1.2,1.6,.04]);
+  if(['london','lisboa','madrid'].includes(city.id))for(const side of[-1,1]){const roof=b(d.roof,[x,h+.9,z+side*2.5],[10.6,.15,5.3]);roof.rotation.x=side*.35;}
+  if(city.id==='sao-paulo')for(let y=5;y<h;y+=5)b(d.trim,[x,y,z+5.12],[10.3,.22,.3]);
  }
+}
+export function makeInternationalCity(meshes,language,scene='outdoors'){
+ const world=worldCatalog(language),city=world.city(scene),d=cityDesigns[city.id],root=new THREE.Group(),c=cityCraft(meshes,root,city),secondary=scene==='osaka';
+ root.name=city.name+' · '+city.area;root.userData={worldCity:city.id,worldLanguage:language,cityDesign:d.revision,cityArchitecture:d.facade,cityFeatures:[...d.features],streetProgram:d.street};
+ c.b(c.floor,[0,secondary?-.04:-.1,-3],[100,.2,100]);
+ if(!secondary)c.b(c.floor,[0,-.037,-20.5],[22,.2,15]);
+ foreground(c,city,secondary);
+ const places=world.locations.filter(p=>(p.district||'tokyo')===(secondary?'osaka':'tokyo')&&p.id!=='tokyo_park'&&p.model!==false);
+ for(const p of places){const baseHeight=p.height||10,height=city.id==='new-york'?Math.max(12,baseHeight):city.id==='sao-paulo'?Math.max(16,baseHeight*1.3):city.id==='madrid'?Math.max(11,Math.min(19,baseHeight)):city.id==='lisboa'?Math.max(12,baseHeight):Math.max(13,baseHeight);const facade=p.id==='tokyo_station'?{...p,sign:world.locations.find(l=>l.id==='tokyo_station_hall').sign}:p;makeCityBuilding(meshes,root,{...facade,height},city);}
+ skyline(c,city,secondary);landmark(root,meshes,city);movingCityTransport(root,meshes,city);
  return meshes.batch(root);
 }
+export const makeInternationalInterior=makeCityInterior;
