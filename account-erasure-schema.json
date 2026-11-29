@@ -516,6 +516,12 @@
     "strategy": "cascade"
   },
   {
+    "table_name": "world_language_profiles",
+    "column_name": "user_id",
+    "delete_rule": "CASCADE",
+    "strategy": "cascade"
+  },
+  {
     "table_name": "world_learning_events",
     "column_name": "user_id",
     "delete_rule": "CASCADE",

@@ -1,3 +1,4 @@
+import {worldLocationsFor} from './continuum-world-international-data.mjs';
 import {worldScenario} from './continuum-world-missions.mjs';
 import {worldLocations} from './continuum-world-model.mjs';
 // Original AI-generated personas, not profiles of real teachers. Keep selection
@@ -17,6 +18,6 @@ const cast={
 };
 for(const language of ['zh','ko','fr','de','ar','it'])cast[language]={living:'mira',free:'hana',cafe:'theo',directions:'mira',shopping:'lucia',plans:'rafael',appointment:'hana',work:'theo'};
 export const conversationPartner=(language,scenario)=>{
- const w=worldScenario(scenario);if(w){const npc=worldLocations.find(l=>l.id===w.worldLocation).npc;return {...conversationPartners[['aoi','yui'].includes(npc.id)?'hana':'theo'],name:npc.name};}
+ const w=worldScenario(scenario);if(w){const npc=worldLocationsFor(w.language||'ja').find(l=>l.id===w.worldLocation).npc;return {...conversationPartners[['aoi','yui'].includes(npc.id.replace(/^(en|es|pt)-/,''))?'hana':'theo'],name:npc.name};}
  return conversationPartners[cast[language]?.[scenario]||'mira'];
 };

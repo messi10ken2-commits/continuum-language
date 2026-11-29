@@ -5,7 +5,7 @@ globalThis.fetch=async(url,options)=>{
  if(String(url).startsWith('https://generativelanguage.googleapis.com/')){
   calls++;if(String(url).endsWith('/interactions'))return Response.json({steps:[{content:[{type:'audio',data:Buffer.from(Array.from({length:4800},(_,i)=>[0,12,0,244][i%4])).toString('base64')}]}]});
   const b=JSON.parse(options.body),system=b.systemInstruction?.parts?.[0]?.text||'';let c={};try{c=JSON.parse(b.contents?.[0]?.parts?.[0]?.text||'{}');}catch{}let value={items:[]};
-  if(system.startsWith('Translate the supplied Japanese NPC line'))value={translation:'Yes, that is fine. Do you have any other preferences?'};
+  if(system.startsWith('Translate the supplied NPC line'))value={translation:'Yes, that is fine. Do you have any other preferences?'};
   else if(system.startsWith('Review this')){const q=c.messages.filter(m=>m.role==='user');value={summary:'相手に伝わる丁寧な質問です。',strengths:['希望を伝えられました。'],corrections:[],goals:c.goals.map((_,i)=>({achieved:i<2,evidence:i<2?q[i]?.text||'':''})),nextStep:'理由も加えてみましょう。',ratings:[3,3,3,3],scoreTurnIds:['L1','L2','L1','L2'],communicationAssessable:true};}
   else if(system.startsWith('You are a supportive'))value={reply:'はい、大丈夫です。ほかにご希望はありますか？'};
   return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(value)}]}}]});

@@ -23,6 +23,7 @@ export async function migrateSpeaking(pool){await pool.query(`CREATE TABLE IF NO
  ALTER TABLE speaking_sessions ADD COLUMN IF NOT EXISTS world_class_context boolean NOT NULL DEFAULT false;
  CREATE UNIQUE INDEX IF NOT EXISTS speaking_start_key ON speaking_sessions(user_id,start_key) WHERE start_key IS NOT NULL;
  CREATE INDEX IF NOT EXISTS speaking_user_language ON speaking_sessions(user_id,language,updated_at DESC);`);await migrateConversationBudget(pool);}
+const speakingLocale=s=>scenarioById(s.scenario)?.locale||languageInfo(s.language).locale;
 export const publicSpeaking=s=>({...((scenarioById(s.scenario)?.worldLocation)?{worldClassContext:!!s.world_class_context}:{}),id:s.id,language:s.language,level:s.level,scenario:s.scenario,displayLanguage:s.display_language,messages:s.messages,review:s.review,status:s.status,revision:s.revision,at:s.updated_at});
 const audioValid=r=>r&&typeof r.audio==='string'&&r.audio.length<=1400000&&/^data:audio\/(webm|mp4|ogg|wav)(;codecs=(?:[a-zA-Z0-9.,-]+|"[a-zA-Z0-9., -]+"))?;base64,[A-Za-z0-9+/]+=*$/.test(r.audio)&&Number.isFinite(r.seconds)&&r.seconds>=1&&r.seconds<=90;
 const turnFingerprint=d=>crypto.createHash('sha256').update(JSON.stringify(d.audio?{audio:d.audio.audio,seconds:d.audio.seconds}:{text:typeof d.text==='string'?d.text.trim():null})).digest('hex');
@@ -35,7 +36,7 @@ export async function handleSpeaking({route,req,res,pool,required,json,send,fail
  const prefetch=row=>{
   // Start before returning the saved session. Playback joins the same cache key
   // and in-flight task; this never creates a second provider generation.
-  void Promise.resolve().then(async()=>serveAudio({cacheGuard:await worldAudioGuard(pool,row,row.messages.length-1),req,res:{writeHead(){},end(){}},pool,ownerId:row.user_id,text:row.messages.at(-1).text,locale:languageInfo(row.language).locale,voiceProfile:conversationPartner(row.language,row.scenario).voice,privateAudio:true,send(){},fail:(status,message)=>{throw Object.assign(Error(message),{status})},limited})).catch(()=>{});
+  void Promise.resolve().then(async()=>serveAudio({cacheGuard:await worldAudioGuard(pool,row,row.messages.length-1),req,res:{writeHead(){},end(){}},pool,ownerId:row.user_id,text:row.messages.at(-1).text,locale:speakingLocale(row),voiceProfile:conversationPartner(row.language,row.scenario).voice,privateAudio:true,send(){},fail:(status,message)=>{throw Object.assign(Error(message),{status})},limited})).catch(()=>{});
  };
  const usage=()=>dailyAIUsage(pool,user.id,'conversation',premium);
  if(route==='/api/speaking/usage'&&req.method==='GET'){send(res,200,{usage:await usage()});return true;}
@@ -95,8 +96,8 @@ export async function handleSpeaking({route,req,res,pool,required,json,send,fail
   if(scenarioById(row.scenario)?.worldLocation){const context=await worldSpeakingContext(pool,row);if(context.historyFrom>0&&(part.includes('/')||index<context.historyFrom))fail(410,'This audio was cleared after NPC memory settings changed.');}
   const text=part.startsWith('alternative/')?(premium?safeSavedCorrections(row.review,row.language)?.naturalAlternatives?.[index]?.improved:null):part.startsWith('review/')?(premium?safeSavedCorrections(row.review,row.language)?.corrections?.[index]?.improved:null):row.messages[index]?.role==='assistant'?row.messages[index].text:null;
   if(!text)fail(404,'Conversation audio not found');
-  if(url.searchParams.get('format')==='text'){send(res,200,{text,locale:languageInfo(row.language).locale});return true;}
-  return aiContext('conversation',{tier:aiTier(premium),operationId:row.id},async()=>serveAudio({cacheGuard:await worldAudioGuard(pool,row,index),req,res,pool,ownerId:user.id,text,locale:languageInfo(row.language).locale,send,fail,limited,privateAudio:true,voiceProfile:conversationPartner(row.language,row.scenario).voice}));
+  if(url.searchParams.get('format')==='text'){send(res,200,{text,locale:speakingLocale(row)});return true;}
+  return aiContext('conversation',{tier:aiTier(premium),operationId:row.id},async()=>serveAudio({cacheGuard:await worldAudioGuard(pool,row,index),req,res,pool,ownerId:user.id,text,locale:speakingLocale(row),send,fail,limited,privateAudio:true,voiceProfile:conversationPartner(row.language,row.scenario).voice}));
  }
  const match=route.match(/^\/api\/speaking\/([a-f0-9-]{36})(?:\/(turn|review|activity))?$/);if(!match)fail(404,'Conversation endpoint not found');
  const r=await pool.query('SELECT * FROM speaking_sessions WHERE id=$1 AND user_id=$2',[match[1],user.id]),s=r.rows[0];if(!s)fail(404,'Conversation not found');

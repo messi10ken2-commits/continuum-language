@@ -1,3 +1,5 @@
+import {worldCatalog} from './continuum-world-catalog.mjs';
+import {worldRequestFor} from './continuum-world-request.mjs';
 import {worldRailRoutes} from './continuum-world-transit.mjs';
 import {worldStock,worldEvents,worldBrowsePoint} from './continuum-world-experience.mjs';
 import {worldRequest} from './continuum-world-request.mjs';
@@ -12,7 +14,7 @@ import {
   worldDistricts,
   worldLocations,
   worldStorageKey,
-  worldInteraction,
+  worldInteraction as worldInteractionBase,
   worldDestinationPoint,
   locationsForScene,
   isOutdoorScene,
@@ -134,8 +136,10 @@ function WorldMinimap({ snapshot }) {
     />
   );
 }
-export default function ContinuumWorld({ user, onBack }) {
-  const storageKey = worldStorageKey(user.id),
+export default function ContinuumWorld({ user, onBack, language='ja' }) {
+  const world=worldCatalog(language),worldLocations=world.locations,worldDistricts=world.districts,worldRailRoutes=world.routes,worldStock=world.stock,worldEvents=world.events,worldRequest=worldRequestFor(language),locationsForScene=id=>worldLocations.filter(p=>(p.district||'tokyo')===districtForScene(id));
+  const worldInteraction=(scene,position)=>{const i=worldInteractionBase(scene,position);return i?.location?{...i,location:worldLocations.find(p=>p.id===i.location.id)}:i;};
+  const storageKey = worldStorageKey(user.id,language),
     initial = useRef(null);
   if (!initial.current) {
     try {
@@ -166,7 +170,7 @@ export default function ContinuumWorld({ user, onBack }) {
     [chosenMission,setChosenMission]=useState(null);
   const previousWorldXP=useRef(null),pendingJoy=useRef(false),joyUntil=useRef(0);
   const acceptWorldProfile=useCallback(p=>{if(previousWorldXP.current!==null&&p.xp>previousWorldXP.current)pendingJoy.current=true;previousWorldXP.current=p.xp;setWorldProfile(p);},[]);
-  useEffect(()=>{const c=new AbortController();worldRequest("/profile",null,"GET",c.signal).then(acceptWorldProfile).catch(()=>{});return()=>c.abort();},[user.id]);
+  useEffect(()=>{const c=new AbortController();worldRequest("/profile",null,"GET",c.signal).then(acceptWorldProfile).catch(()=>{});return()=>c.abort();},[user.id,language]);
   useEffect(()=>{if(worldProfile?.enabled&&!worldProfile.settings?.onboarded)setPanel('welcome');},[worldProfile?.enabled,worldProfile?.settings?.onboarded]);
   const root = useRef(null),
     host = useRef(null),
@@ -180,7 +184,7 @@ export default function ContinuumWorld({ user, onBack }) {
     panelRef = useRef(null),
     returnFocus = useRef(null),
     resources=useRef(null),creation=useRef(Promise.resolve()),transitionFrame=useRef(null),transitionTimer=useRef(null);
-  options.current = { ...settings, celebrateUntil:joyUntil.current, destination, talking: worldProfile?.enabled ? dialogue : null };
+  options.current = { ...settings,language, celebrateUntil:joyUntil.current, destination, talking: worldProfile?.enabled ? dialogue : null };
   input.current.run = running;
   useEffect(() => {
     // Keep the fullscreen exploration's keyboard and screen-reader focus in its UI.
@@ -396,7 +400,7 @@ export default function ContinuumWorld({ user, onBack }) {
     setDialogue(null);
     setPanel("");
   };
-  const currentDistrict=districtForScene(snapshot.scene);
+  const currentDistrict=districtForScene(snapshot.scene),currentCity=world.city(snapshot.scene);
   const placeUnlocked=location=>!location?.requires||worldProfile?.journey?.places?.some(p=>p.id===location.id&&p.unlocked);
   useEffect(()=>{
     if(!worldProfile)return;
@@ -407,7 +411,7 @@ export default function ContinuumWorld({ user, onBack }) {
   const indoorLocation = worldLocations.find((location) => location.id === snapshot.scene);
   const targetLocation = interaction?.location || indoorLocation || worldLocations.find((location) => location.id === destination);
   const actionType = interaction?.type==="board" ? "board" : indoorLocation ? "talk" : interaction?.type || (targetLocation?.interior ? "enter" : "talk");
-  const actionLabel = actionType === "board" ? "Board Shinkansen" : actionType === "enter" ? "Enter" : "Talk";
+  const actionLabel = actionType === "board" ? (language==='ja'?"Board Shinkansen":world.definition.mode==='flight'?"Board flight":"Board train") : actionType === "enter" ? "Enter" : "Talk";
   const actionReady = ready && !paused && !boarding && (actionType!=="board"||worldProfile?.journey?.districts?.some(d=>d.id===interaction?.district&&d.unlocked)) && interaction?.type === actionType && placeUnlocked(interaction?.location);
   const leaveBuilding = () => {
     if (!indoorLocation) return;
@@ -503,7 +507,7 @@ export default function ContinuumWorld({ user, onBack }) {
         <div>
           <h1>{t("Continuum World")}</h1>
           <span>
-            {t(currentDistrict==='osaka'?'Osaka exploration beta':'Tokyo exploration beta')} · {t(label)}
+            {language==='ja'?t(currentDistrict==='osaka'?'Osaka exploration beta':'Tokyo exploration beta'):currentCity.name} · {t(label)}
           </span>
         </div>
         <button type="button" className="cw-music-toggle" aria-label={t(settings.music?'Mute music':'Play music')} aria-pressed={settings.music} onClick={()=>{const value=!settings.music;ambience.current?.setMusicEnabled(value,settings.volume);update('music',value);}}>
@@ -521,13 +525,13 @@ export default function ContinuumWorld({ user, onBack }) {
             className="cw-renderer"
             tabIndex={0}
             role="application"
-            aria-label={t(currentDistrict==='osaka'?'Osaka 3D exploration':'Tokyo 3D exploration')}
+            aria-label={language==='ja'?t(currentDistrict==='osaka'?'Osaka 3D exploration':'Tokyo 3D exploration'):currentCity.name+' · '+t('3D view')}
             aria-describedby="cw-controls"
           />
         )}
         {!list && !ready && !failure && (
           <p className="cw-loading" role="status">
-            {t(currentDistrict==='osaka'?'Loading Osaka…':'Loading Tokyo…')}
+            {t(language==='ja'?(currentDistrict==='osaka'?'Loading Osaka…':'Loading Tokyo…'):'Loading the World…')}
           </p>
         )}
         {failure && (
@@ -565,8 +569,8 @@ export default function ContinuumWorld({ user, onBack }) {
             {locationsForScene(snapshot.scene).map((location) => (
               <article key={location.id}>
                 <h3>{t(location.title)}</h3>
-                <span lang="ja">{location.sign}</span>
-                {!placeUnlocked(location)&&<p>{t("Unlock after")}: <span lang="ja">{worldProfile?.missions?.find(m=>m.id===location.requires)?.title}</span></p>}
+                <span lang={language}>{location.sign}</span>
+                {!placeUnlocked(location)&&<p>{t("Unlock after")}: <span lang={language}>{worldProfile?.missions?.find(m=>m.id===location.requires)?.title}</span></p>}
                 <button
                   type="button"
                   disabled={!placeUnlocked(location)}
@@ -585,7 +589,7 @@ export default function ContinuumWorld({ user, onBack }) {
                     type="button"
                     onClick={() => setDialogue(location.npc)}
                   >
-                    {t("Talk")} · <span lang="ja">{location.npc.name}</span>
+                    {t("Talk")} · <span lang={language}>{location.npc.name}</span>
                   </button>
                 )}
               </article>
@@ -628,7 +632,7 @@ export default function ContinuumWorld({ user, onBack }) {
               />
               <div className="cw-action-panel">
                 <p id="cw-action-target" className="cw-action-target">
-                  {actionType === "talk" ? <span lang="ja">{targetLocation?.npc.name} · {targetLocation?.npc.role}</span> : t(targetLocation?.title)}
+                  {actionType === "talk" ? <span lang={language}>{targetLocation?.npc.name} · {targetLocation?.npc.role}</span> : t(targetLocation?.title)}
                 </p>
                 <button
                   type="button"
@@ -702,7 +706,7 @@ export default function ContinuumWorld({ user, onBack }) {
           )}
         </span>
       </footer>
-      {railTrip&&<Suspense fallback={<p role="status">{t('Preparing…')}</p>}><WorldRailJourney trip={railTrip} reduced={settings.reduced||matchMedia('(prefers-reduced-motion: reduce)').matches} sound={settings.sound&&settings.volume>0&&worldProfile?.settings?.aiConsent} volume={settings.volume} onArrival={finishJourney} onSpeaking={setRailSpeaking}/></Suspense>}
+      {railTrip&&<Suspense fallback={<p role="status">{t('Preparing…')}</p>}><WorldRailJourney language={language} trip={railTrip} reduced={settings.reduced||matchMedia('(prefers-reduced-motion: reduce)').matches} sound={settings.sound&&settings.volume>0&&worldProfile?.settings?.aiConsent} volume={settings.volume} onArrival={finishJourney} onSpeaking={setRailSpeaking}/></Suspense>}
       {(panel || dialogue) && (
         <div className={dialogue&&worldProfile?.enabled?"cw-dialog-backdrop cw-immersive-backdrop":"cw-dialog-backdrop"}>
           <section
@@ -716,19 +720,19 @@ export default function ContinuumWorld({ user, onBack }) {
               {t("Close")}
             </button>}
             {dialogue&&worldProfile?.enabled?(
-              <Suspense fallback={<p role="status">{t('Preparing…')}</p>}><WorldConversation key={dialogue.id} user={user} location={worldLocations.find(l=>l.npc.id===dialogue.id)} profile={worldProfile} onProfile={acceptWorldProfile} initialMission={chosenMission} scene={snapshot.scene} position={snapshot.position} time={settings.time} accessible={list} onClose={close} onSettings={()=>{setDialogue(null);setPanel("settings");}}/></Suspense>
+              <Suspense fallback={<p role="status">{t('Preparing…')}</p>}><WorldConversation language={language} key={dialogue.id} user={user} location={worldLocations.find(l=>l.npc.id===dialogue.id)} profile={worldProfile} onProfile={acceptWorldProfile} initialMission={chosenMission} scene={snapshot.scene} position={snapshot.position} time={settings.time} accessible={list} onClose={close} onSettings={()=>{setDialogue(null);setPanel("settings");}}/></Suspense>
             ):panel==='activities'&&worldProfile?.enabled?(
-              <Suspense fallback={<p role="status">{t('Preparing…')}</p>}><WorldActivities profile={worldProfile} scene={snapshot.scene} position={snapshot.position} accessible={list} onProfile={acceptWorldProfile} onReceived={()=>{pendingJoy.current=true;ambience.current?.cue?.('shop');}} onDestination={id=>{setDestination(districtForScene(id)===currentDistrict?id:worldDistricts.find(d=>d.id===currentDistrict).station);close();}} onPractice={id=>{const place=worldLocations.find(l=>l.id===id);close();if(list)setDialogue(place.npc);else setDestination(id);}}/></Suspense>
+              <Suspense fallback={<p role="status">{t('Preparing…')}</p>}><WorldActivities language={language} profile={worldProfile} scene={snapshot.scene} position={snapshot.position} accessible={list} onProfile={acceptWorldProfile} onReceived={()=>{pendingJoy.current=true;ambience.current?.cue?.('shop');}} onDestination={id=>{setDestination(districtForScene(id)===currentDistrict?id:worldDistricts.find(d=>d.id===currentDistrict).station);close();}} onPractice={id=>{const place=worldLocations.find(l=>l.id===id);close();if(list)setDialogue(place.npc);else setDestination(id);}}/></Suspense>
             ):panel==='departures'?(
-              <><h2>{t('Departure board')}</h2><p>{t('Departure soon')}</p><p lang="ja">{worldRailRoutes.find(r=>r.scene===snapshot.scene)?.platform} · 8号車</p><p>{t('Follow the signs through the gates to the platform.')}</p><button type="button" onClick={close}>{t('Continue exploring')}</button></>
+              <><h2>{t('Departure board')}</h2><p>{t('Departure soon')}</p><p lang={language}>{worldRailRoutes.find(r=>r.scene===snapshot.scene)?.platform}{language==='ja'?' · 8号車':''}</p><p>{t(language!=='ja'&&world.definition.mode==='flight'?'Follow the signs through the gates to your aircraft.':'Follow the signs through the gates to the platform.')}</p><button type="button" onClick={close}>{t('Continue exploring')}</button></>
             ):panel==='missions'&&worldProfile?.enabled?(
-              <Suspense fallback={<p role="status">{t('Preparing…')}</p>}><WorldProgress profile={worldProfile} onProfile={acceptWorldProfile} district={currentDistrict} onTravel={async district=>{if(!list&&(interaction?.type!=='board'||interaction.district!==district)){setDestination(worldDistricts.find(d=>d.id===currentDistrict).station);close();return;}const trip=await worldRequest('/travel',{district,scene:snapshot.scene,position:snapshot.position,accessible:list});beginTrip(trip,district,list);}} onDestination={(location,mission)=>{const place=worldLocations.find(l=>l.id===location);setDestination(districtForScene(location)!==currentDistrict?worldDistricts.find(d=>d.id===currentDistrict).station:place.id);setChosenMission(mission);close();}}/></Suspense>
+              <Suspense fallback={<p role="status">{t('Preparing…')}</p>}><WorldProgress language={language} profile={worldProfile} onProfile={acceptWorldProfile} district={currentDistrict} onTravel={async district=>{if(!list&&(interaction?.type!=='board'||interaction.district!==district)){setDestination(worldDistricts.find(d=>d.id===currentDistrict).station);close();return;}const trip=await worldRequest('/travel',{district,scene:snapshot.scene,position:snapshot.position,accessible:list});beginTrip(trip,district,list);}} onDestination={(location,mission)=>{const place=worldLocations.find(l=>l.id===location);setDestination(districtForScene(location)!==currentDistrict?worldDistricts.find(d=>d.id===currentDistrict).station:place.id);setChosenMission(mission);close();}}/></Suspense>
             ):dialogue ? (
               <>
-                <h2 lang="ja">
+                <h2 lang={language}>
                   {dialogue.name} · {dialogue.role}
                 </h2>
-                <p className="cw-dialogue" lang="ja">
+                <p className="cw-dialogue" lang={language}>
                   {dialogue.line}
                 </p>
                 <p>
@@ -742,8 +746,8 @@ export default function ContinuumWorld({ user, onBack }) {
               </>
             ) : (
               <>
-                <h2>{t(panel==='welcome'?'Welcome to Tokyo':'World settings')}</h2>
-                {worldProfile?.enabled&&<Suspense fallback={<p>{t('Preparing…')}</p>}><WorldConversationSettings profile={worldProfile} onProfile={acceptWorldProfile} welcome={panel==='welcome'} onDone={close} onMemory={()=>setPanel("missions")}/></Suspense>}
+                <h2>{t(panel==='welcome'?(language==='ja'?'Welcome to Tokyo':'Welcome to Continuum World'):'World settings')}</h2>
+                {worldProfile?.enabled&&<Suspense fallback={<p>{t('Preparing…')}</p>}><WorldConversationSettings language={language} profile={worldProfile} onProfile={acceptWorldProfile} welcome={panel==='welcome'} onDone={close} onMemory={()=>setPanel("missions")}/></Suspense>}
                 <label>
                   {t("Graphics")}
                   <select

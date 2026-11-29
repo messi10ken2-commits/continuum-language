@@ -152,7 +152,7 @@ export function worldAvailable({
     typeof user?.id === "string" &&
     user.id.length > 0 &&
     user?.role === "learner" &&
-    language === "ja" &&
+    ["ja","en","es","pt"].includes(language) &&
     layout === "illustrated"
   );
 }
@@ -348,7 +348,7 @@ export function worldDestinationPoint(id) {
   const point = location.interior ? location.door : location.npc;
   return { x: point.x, z: point.z };
 }
-export const worldStorageKey = (userId) => "continuumWorld:tokyo:v1:" + userId;
+export const worldStorageKey = (userId,language="ja") => "continuumWorld:"+(language==="ja"?"tokyo":language)+":v1:"+userId;
 export function restoreWorldState(value) {
   const state = value && typeof value === "object" ? value : {},
     scene = Object.hasOwn(worldScenes, state.scene) ? state.scene : "outdoors";

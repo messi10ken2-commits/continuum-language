@@ -5,7 +5,7 @@ globalThis.fetch=async(url,options)=>{
  if(String(url).startsWith('https://generativelanguage.googleapis.com/')){
   if(String(url).endsWith('/interactions')){speechStarted?.();if(blockSpeech)await blockSpeech;return Response.json({steps:[{content:[{type:'audio',data:Buffer.from(Array.from({length:4800},(_,i)=>[0,12,0,244][i%4])).toString('base64')}]}]});}
   const b=JSON.parse(options.body),system=b.systemInstruction?.parts?.[0]?.text||'',context=b.contents?.[0]?.parts?.[0]?.text||'{}';let value={items:[]};
-  if(system.startsWith('Translate the supplied Japanese NPC line'))value={translation:'You may use that seat.'};
+  if(system.startsWith('Translate the supplied NPC line'))value={translation:'You may use that seat.'};
   else if(system.startsWith('Review this')){const c=JSON.parse(context),q=c.messages.filter(m=>m.role==='user');value={summary:'許可を丁寧に尋ねられました。',strengths:['状況に合う質問です。'],corrections:[],goals:c.goals.map((_,i)=>({achieved:i<2,evidence:i<2?q[i]?.text||'':''})),nextStep:'おすすめも聞いてみましょう。',ratings:[3,3,3,3],scoreTurnIds:['L1','L2','L1','L2'],communicationAssessable:true};}
   else if(system.startsWith('You are a friendly adult')){lastVoiceContext=JSON.parse(context);value={audible:true,transcript:'カードで払えますか。',reply:'はい、カードでお支払いいただけます。'};}
   else if(system.startsWith('You are a supportive')){lastContext=JSON.parse(context);providerStarted?.();if(blockReply)await blockReply;value={reply:'はい、窓際の席をお使いください。何になさいますか？'};}

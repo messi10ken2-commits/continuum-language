@@ -1,3 +1,4 @@
+import {internationalMissions,worldLanguageOfMission,worldLocationsFor,worldCity,worldHour} from './continuum-world-international-data.mjs';
 import {worldLocations} from './continuum-world-model.mjs';
 const rows=[
  ['cafe-order','tokyo_cafe','main','はじめての注文',['Order a drink politely.','Explain a preference or ask about an option.','Confirm your order.']],
@@ -34,14 +35,18 @@ for(const row of [
 ])rows.push(row);
 for(const place of worldLocations.filter(l=>l.requires))rows.push(['daily-'+place.id,place.id,'daily','今日の街歩き：'+place.sign,['Ask a relevant question about this fictional place today.','Explain a preference or clarify a detail.','Respond and close naturally.']]);
 export const worldMissions=rows.map(([id,location,type,title,goals,requires])=>({id,location,type,title,goals,requires:requires||null,xp:type==='main'?80:type==='side'?30:15}));
-export const worldMission=id=>worldMissions.find(m=>m.id===id);
+export const worldMissionsFor=(language='ja')=>language==='ja'?worldMissions:internationalMissions(language,worldMissions);
+export const worldMission=id=>worldMissionsFor(worldLanguageOfMission(id)).find(m=>m.id===id);
 export function worldScenario(id){
- const mission=worldMissions.find(m=>'world-'+m.id===id);if(!mission)return null;
- const place=worldLocations.find(l=>l.id===mission.location),npc=place.npc;
- return {id,worldLocation:place.id,missionId:mission.id,title:mission.title,role:`${npc.name}, a ${npc.role} at fictional ${place.title} in ${place.district==='osaka'?'Osaka':'Tokyo'}; ${npc.personality}; ${npc.speech}. Never request addresses, contacts, secrets or real payment.`,goals:mission.goals,opening:{ja:npc.line}};
+ if(typeof id!=='string')return null;
+ const mission=worldMission(id?.replace(/^world-/,''));if(!mission||id!=='world-'+mission.id)return null;
+ const language=mission.language||'ja';
+ const place=worldLocationsFor(language).find(l=>l.id===mission.location),npc=place.npc;
+ return {id,language,locale:place.locale||'ja-JP',worldLocation:place.id,missionId:mission.id,title:mission.title,role:`${npc.name}, a ${npc.role} at fictional ${place.title} in ${worldCity(language,place.id)?.name||(place.district==='osaka'?'Osaka':'Tokyo')}; ${npc.personality}; ${npc.speech}. Never request addresses, contacts, secrets or real payment.`,goals:mission.goals,opening:{[language]:npc.line}};
 }
 export const worldDay=(at=Date.now())=>new Date(at+9*3600000).toISOString().slice(0,10);
-export function availableWorldMissions(awards=[],day=worldDay()){
+export function availableWorldMissions(awards=[],day=worldDay(),language='ja'){
+ const worldLocations=worldLocationsFor(language),worldMissions=worldMissionsFor(language);
  const done=new Set(awards.map(a=>a.mission_id)),placeLocked=m=>{const r=worldLocations.find(l=>l.id===m.location)?.requires;return !!r&&!done.has(r);},daily=worldMissions.filter(m=>m.type==='daily'&&!placeLocked(m)),index=Math.floor(Date.parse(day)/86400000)%daily.length;
  return worldMissions.filter(m=>m.type!=='daily'||[daily[index].id,daily[(index+1)%daily.length].id].includes(m.id)).map(m=>({...m,locked:placeLocked(m)||!!m.requires&&!done.has(m.requires),completed:awards.some(a=>a.mission_id===m.id&&(m.type!=='daily'||a.day===day))}));
 }
@@ -59,4 +64,6 @@ const memoryTopics={
  'park-meet':'自己紹介','park-weather':'季節のお話','park-plan':'近くのお出かけ先',
  'daily-cafe':'今日のメニュー','daily-shop':'商品の選び方','daily-station':'街の道案内','daily-park':'公園での過ごし方'
 };
-export const memorySummary=mission=>`前回は${memoryTopics[mission.id]||(worldLocations.find(l=>l.id===mission.location)?.sign||'街')+'での活動'}についてお話ししましたね。`;
+const japaneseMemorySummary=mission=>`前回は${memoryTopics[mission.id]||(worldLocations.find(l=>l.id===mission.location)?.sign||'街')+'での活動'}についてお話ししましたね。`;
+
+export const memorySummary=mission=>mission?.language&&mission.language!=='ja'?({en:'Last time we talked about ',es:'La última vez hablamos de ',pt:'Da última vez conversamos sobre '}[mission.language]+worldLocationsFor(mission.language).find(l=>l.id===mission.location).title+'.'):japaneseMemorySummary(mission);

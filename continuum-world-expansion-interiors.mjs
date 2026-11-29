@@ -1,3 +1,4 @@
+import {makeAirportBoarding} from './continuum-world-airport.mjs';
 import * as THREE from 'three';
 import {expansionLocations} from './continuum-world-districts.mjs';
 import {retailLabels} from './continuum-world-retail-details.mjs';
@@ -5,10 +6,10 @@ import {makeStationBoarding} from './continuum-world-transit.mjs';
 
 // Fixtures stay inside the shared side/counter collision envelopes. Small stock
 // is merged/instanced by material; it never adds hundreds of independent draws.
-export function makeExpansionInterior(id,meshes){
- const place=expansionLocations.find(l=>l.id===id);if(!place)throw Error('Unsupported World interior');
+export function makeExpansionInterior(id,meshes,override=null){
+ const place=override||expansionLocations.find(l=>l.id===id);if(!place)throw Error('Unsupported World interior');
  const root=new THREE.Group(),{shape,surface,sign}=meshes;root.name=place.title;
- const label=['books','arcade'].includes(place.style)?retailLabels(meshes,place.style):null;
+ const label=['books','arcade'].includes(place.style)?retailLabels(meshes,place.style,place.retailLabels):null;
  const wood=surface('wood',4,0x937354),steel=surface('metal',1,0x697777),wall=surface('concrete',5,0xdcd7c9);
  const box=(mat,p,s)=>shape(root,'box',mat,p,s);
  const panel=(text,p,w=3,bg='#294a49')=>sign(root,text,p,w,bg,['#e5daca','#e7dfcb'].includes(bg)?'#344843':'#faf4e5');
@@ -100,7 +101,7 @@ export function makeExpansionInterior(id,meshes){
    shape(g,'box',0x1d292e,[0,.82,.01],[.65,.12,.05]);
    for(let n=0;n<3;n++)shape(g,'box',0xcdd4c9,[-.3+n*.3,1.02,.04],[.18,.07,.04]);
   }
-  makeStationBoarding(root,meshes,id);
+  if(place.transportMode==='flight')makeAirportBoarding(root,meshes,place.route);else makeStationBoarding(root,meshes,id,place.route);
  }else if(place.style==='community'){
   panel('交流サロン ・ 2F / 学習室 ・ 3F',[0,2.65,-5.94],4.7,'#525f68');
   // Brushed lift doors, call button and floor indicator make this read as a
