@@ -53,7 +53,7 @@ export function makeCityBuilding(meshes,parent,place,city){
  b(wood,[0,1.9,z+.035],[w-.25,3.8,.09]);
  for(const side of[-1,1]){const x=side*w*.28;b(glass,[x,1.75,z+.09],[w*.31,2.75,.04]);b(glow,[x,2.55,z+.12],[w*.25,.035,.035]);for(const dx of[-1,1])b(d.trim,[x+dx*w*.16,1.75,z+.16],[.1,2.9,.12]);b(d.trim,[x,.32,z+.17],[w*.34,.2,.25]);}
  b(glass,[0,1.45,z+.12],[1.6,2.9,.04]);for(const x of[-.87,.87])b(d.trim,[x,1.5,z+.17],[.12,3,.15]);b(d.trim,[0,3.02,z+.17],[1.85,.12,.15]);b(metal,[.55,1.3,z+.22],[.04,.45,.05]);
- meshes.sign(root,place.sign,[0,3.67,z+.2],Math.min(w-.7,10),city.accent);
+ const fascia=meshes.sign(root,place.sign,[0,3.67,z+.2],Math.min(w-.7,10),city.accent);fascia.scale.y*=.44;fascia.name='shop-fascia';
  if(d.facade==='modernist'){
   b(0xc2c4b8,[0,4.35,z+.45],[w+.9,.5,2]);for(const x of[-w*.43,w*.43])b(0xb3b9ad,[x,2,0],[.55,4,depth+.5]);
   for(let y=5.8;y<height-1;y+=3){b(glass,[0,y,z+.035],[w-.7,2.05,.07]);for(let x=-w/2+.6;x<w/2;x+=.65)b(d.trim,[x,y,z+.4],[.16,2.6,.65]);b(d.trim,[0,y+1.25,z+.25],[w+.3,.2,.6]);}

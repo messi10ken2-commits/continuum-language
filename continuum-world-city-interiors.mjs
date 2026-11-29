@@ -58,9 +58,9 @@ function foodRoom(c,city,place,labels){
  const {b,d,glass}=c,ny=city.id==='new-york',madrid=city.id==='madrid',paulista=city.id==='sao-paulo',london=city.id==='london',lisboa=city.id==='lisboa';
  const kind=ny?'deli':madrid?'taberna':paulista?'bakery':london?'pub':lisboa?'pastelaria':'tapas';counter(c,kind,labels);
  const menu=place.id==='tokyo_cafe'?labels.coffee:labels.food;
- c.meshes.sign(c.root,menu,[-3.7,3.9,-5.91],3.5,'#293b35');
+ c.meshes.sign(c.root,menu,[-4.3,3.9,-5.91],2.5,'#293b35');
  if(madrid){b(0xb7b4a1,[0,2.9,-5.93],[3.1,1.8,.05]);for(const x of[-1.65,1.65])b(d.trim,[x,2.9,-5.87],[.12,2,.12]);for(const y of[1.95,3.85])b(d.trim,[0,y,-5.87],[3.4,.12,.12]);}
- else if(ny||paulista||lisboa)c.meshes.sign(c.root,place.sign,[0,4.9,-5.91],5,city.accent);
+ else if(ny||paulista||lisboa)c.meshes.sign(c.root,place.sign,[0,4.75,-5.91],5,city.accent);
  if(london){
   for(const x of[-4.6,4.6]){b(0x62442e,[x,1.3,-5.8],[2.6,2.6,.18]);for(let row=0;row<3;row++){b(0x845f3f,[x,.6+row*.7,-5.55],[2.8,.07,.55]);for(let n=0;n<9;n++)c.c([0x477b53,0x89623d,0x987c42][n%3],[x-1+n*.25,.83+row*.7,-5.53],[.065,.35,.065]);}}
   b(0x3b332a,[5.8,1.55,0],[1.2,3.1,3]);b(0x241f1a,[5.14,.9,0],[.025,1.2,1.5]);b(0xb49363,[5.1,1.6,0],[.18,.15,1.9]);b(c.glow,[5.1,.7,0],[.035,.24,.8]);

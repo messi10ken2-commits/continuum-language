@@ -29,3 +29,13 @@ test('native NPC context describes the actual local businesses while preserving 
  assert.match(en.locations.find(p=>p.id==='osaka_takoyaki').npc.line,/pie/);
  assert.equal(en.locations.find(p=>p.id==='tokyo_cafe').npc.id,'en-aoi');
 });
+
+import {makeCityBuilding} from './continuum-world-city-craft.mjs';
+import * as THREE from 'three';
+test('shop fascia stays above the door frame and below the first upper window',()=>{
+ const previous=globalThis.document;globalThis.document={createElement:()=>({width:1024,height:1024,getContext:()=>ctx})};
+ try{for(const language of ['en','es','pt'])for(const scene of ['outdoors','osaka']){
+  const world=worldCatalog(language),city=world.city(scene),place=world.locations.find(p=>p.city===city.id&&p.id!=='tokyo_park'&&p.model!==false),m=worldMeshes({quality:'low'});
+  try{const building=makeCityBuilding(m,new THREE.Group(),place,city),fascia=building.getObjectByName('shop-fascia');assert.ok(fascia.position.y-fascia.scale.y/2>3.02);assert.ok(fascia.position.y+fascia.scale.y/2<4.5);}finally{m.dispose();}
+ }}finally{globalThis.document=previous;}
+});
