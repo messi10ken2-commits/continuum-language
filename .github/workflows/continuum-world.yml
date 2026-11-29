@@ -191,7 +191,7 @@ jobs:
           node-version-file: '.node-version'
           cache: npm
       - run: npm ci
-      - run: node --test continuum-world-international.test.mjs continuum-world-international-api.test.mjs
+      - run: node --test continuum-world-city-design.test.mjs continuum-world-international.test.mjs continuum-world-international-api.test.mjs
       - run: npx playwright install --with-deps chromium webkit
       - run: node scripts/qa-continuum-world-international.mjs
         env:

@@ -78,7 +78,7 @@ export async function createWorldEngine(
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const indoor = !isOutdoorScene(initial.scene);
-  const convenienceStore = initial.scene === "tokyo_konbini";
+  const convenienceStore = language==='ja' && initial.scene === "tokyo_konbini";
   let environment;
   try {
     environment = language!=='ja' ? (await import('./continuum-world-international-scenes.mjs'))[indoor?'makeInternationalInterior':'makeInternationalCity'](meshes,language,initial.scene) : indoor
@@ -98,6 +98,9 @@ export async function createWorldEngine(
     return null;
   }
   scene.add(environment);
+  host.dataset.worldDesign=environment.userData.cityDesign||"japan-original";
+  host.dataset.worldArchitecture=environment.userData.cityArchitecture||"japan-original";
+  host.dataset.worldStreet=environment.userData.streetProgram||"interior";
   const player = makeWorldPerson(meshes),
     animal = makeWorldCompanion(meshes, kind),
     companion = animal.root;
@@ -170,6 +173,7 @@ export async function createWorldEngine(
   fill.position.set(0, 4, 0);
   fill.visible = indoor;
   if (convenienceStore) { fill.color.set(0xf3f8ff); fill.intensity=22; }
+  if(indoor&&environment.userData.cityLight){fill.color.set(environment.userData.cityLight.color);fill.intensity=environment.userData.cityLight.power;}
   scene.add(fill);
   const physical = meshes.physical;
   const skyTexture = physical&&!session ? makeWorldSky() : null;
