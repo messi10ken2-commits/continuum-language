@@ -478,7 +478,7 @@ export function worldMeshes({ quality = "auto" } = {}) {
 export function shopBuilding(
   meshes,
   parent,
-  { x, z, width, depth, height, sign: text, id, color, rotation = 0 },
+  { x, z, width, depth, height, sign: text, id, color, rotation = 0, international = false },
 ) {
   const { shape, sign, surface, special, contact } = meshes,
     group = new THREE.Group();
@@ -582,7 +582,7 @@ export function shopBuilding(
   if (!detailed) sign(group, text, [0, 3.86, face + 0.275], Math.min(width - 1, 7), fascia);
   for (let y = 5.6; y < height - 1; y += 3) {
     shape(group, "box", frame, [0, y - 1.05, face + 0.1], [width, 0.12, 0.2]);
-    if (!detailed) for (let dx = -width / 2 + 1.3; dx < width / 2 - 0.5; dx += 2.4) {
+    if (!detailed&&!international) for (let dx = -width / 2 + 1.3; dx < width / 2 - 0.5; dx += 2.4) {
       shape(group, "box", 0x26343e, [dx, y, face + 0.025], [1.85, 1.8, 0.08]);
       shape(group, "box", glass, [dx, y, face + 0.08], [1.8, 1.73, 0.05]);
       shape(group, "box", frame, [dx, y, face + 0.12], [0.045, 1.8, 0.05]);
@@ -648,7 +648,7 @@ export function shopBuilding(
   if (id === "tokyo_konbini") dressHoshiExterior(meshes,group,{width,depth});
   else if(id === "tokyo_cafe") dressCafeExterior(meshes,group,{width,depth});
   else dressShopfront(meshes, group, { width, depth, id, sign: text });
-  if (detailed) dressTokyoBlock(meshes, group, {width, depth, height, id});
+  if (detailed&&!international) dressTokyoBlock(meshes, group, {width, depth, height, id});
   contact(group, 0, face + 0.2, width, 3, 0.3);
 }
 

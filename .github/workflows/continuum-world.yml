@@ -10,8 +10,10 @@ on:
       - 'conversation-voice.test.mjs'
       - 'WorldProgress.jsx'
       - 'WorldActivities.jsx'
+      - 'WorldProductArt.jsx'
       - 'WorldRailJourney.jsx'
       - 'scripts/qa-continuum-world-life.mjs'
+      - 'scripts/qa-continuum-world-international.mjs'
       - 'WorldLearningEvidence.jsx'
       - 'speaking-api.mjs'
       - 'speaking-ai.mjs'
@@ -173,4 +175,30 @@ jobs:
           path: |
             .media-build/world-life/*.png
             .media-build/world-life/results.json
+          if-no-files-found: ignore
+
+  international:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [en, es, pt]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.node-version'
+          cache: npm
+      - run: npm ci
+      - run: node --test continuum-world-international.test.mjs continuum-world-international-api.test.mjs
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node scripts/qa-continuum-world-international.mjs
+        env:
+          QA_WORLD_LANGUAGE: ${{ matrix.language }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-language-${{ matrix.language }}
+          path: .media-build/world-language-${{ matrix.language }}/
           if-no-files-found: ignore

@@ -130,7 +130,7 @@ try {
       for (const query of [
         "flag=off",
         "layout=photo",
-        "language=en",
+        "language=fr",
         "role=teacher",
       ]) {
         await go(base + "?" + query);

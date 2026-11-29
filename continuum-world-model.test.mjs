@@ -43,19 +43,19 @@ test("companion entry placement stays walkable and moves ahead of an indoor door
   }
 });
 
-test("Tokyo is opt-in, Japanese learner-only and illustrated-only", () => {
+test("World is opt-in, supported-language learner-only and illustrated-only", () => {
   const eligible = {
     user: { id: "one", role: "learner" },
     language: "ja",
     layout: "illustrated",
     enabled: true,
   };
-  assert.equal(worldAvailable(eligible), true);
+  for(const language of ["ja","en","es","pt"])assert.equal(worldAvailable({...eligible,language}), true);
   for (const override of [
     { enabled: false },
     { enabled: "false" },
     { enabled: undefined },
-    { language: "en" },
+    { language: "fr" },
     { layout: "photo" },
     { layout: "light" },
     { user: { role: "teacher" } },

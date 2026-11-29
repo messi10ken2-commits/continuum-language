@@ -11,8 +11,8 @@ export const stationTransitObstacles=[
  {x:-5.9,z:-16.2,width:2.2,depth:4.4},{x:20.7,z:-16.2,width:.2,depth:4.4},
  ...[-2,1,4,12,15,18].map(x=>({x,z:-17.4,width:1.5,depth:.8})),
 ];
-export function makeStationBoarding(root,meshes,scene='tokyo_station_hall'){
- const route=worldRailRoutes.find(r=>r.scene===scene);if(!route)throw Error('Unknown station');
+export function makeStationBoarding(root,meshes,scene='tokyo_station_hall',override=null){
+ const route=override||worldRailRoutes.find(r=>r.scene===scene);if(!route)throw Error('Unknown station');
  const {shape,surface,sign}=meshes,steel=surface('metal',1,0x8d999b),wall=surface('concrete',3,0xd6d8cf);
  const b=(m,p,s)=>shape(root,'box',m,p,s);
  b(surface('tile',8,0xc6cbc7),[4.8,-.1,-8],[3.4,.2,4]);
@@ -44,7 +44,7 @@ export function makeStationBoarding(root,meshes,scene='tokyo_station_hall'){
  }
  // Shinkansen carriage: blue waistline, recessed windows, open sliding-door
  // pocket, interior luggage racks and seats. The door is a real walkable gap.
- const white=meshes.special('shinkansen-enamel',{color:0xe9eded,roughness:.3,metalness:.18,emissive:0x263439,emissiveIntensity:.16}),blue=0x235991;
+ const white=meshes.special('shinkansen-enamel',{color:0xe9eded,roughness:.3,metalness:.18,emissive:0x263439,emissiveIntensity:.16}),blue=override?.accent||0x235991;
  b(white,[8,-.06,-16.2],[25.4,.12,4.3]);
  b(white,[8,3.5,-16.2],[25.4,.2,4.4]);
  b(white,[8,1.75,-18.45],[25.4,3.5,.18]);

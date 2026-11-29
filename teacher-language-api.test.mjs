@@ -14,6 +14,9 @@ try{
  await db.query('INSERT INTO teacher_links(teacher_id,learner_id) VALUES($1,$2)',[legacy.id,learner.id]);
  const samples={};
  for(const language of ['es','ja','pt','en']){
+  const worldSession=crypto.randomUUID();
+  await db.query("INSERT INTO speaking_sessions(id,user_id,language,level,scenario,messages) VALUES($1,$2,$3,'B1','cafe','[]')",[worldSession,learner.id,language]);
+  await db.query("INSERT INTO world_learning_events(user_id,session_id,mission_id,level,evidence) VALUES($1,$2,$3,'B1',$4::jsonb)",[learner.id,worldSession,language+'-cafe-order',JSON.stringify({language,mission:language+' world record',summary:language+' private World evidence',goals:[],nextStep:'Practise'})]);
   const lesson=lessonList.find(l=>(l.language||'es')===language),task=skillTasks.find(t=>(t.language||'es')===language&&t.skill==='Writing');
   await db.query("INSERT INTO practice_attempts(user_id,lesson_id,score,total,source) VALUES($1,$2,100,4,'exercise')",[learner.id,lesson.id]);
   await db.query("INSERT INTO pronunciation_attempts(user_id,lesson_id,target_version,score,duration_ms,submission_key) VALUES($1,$2,'v1',90,1000,$3)",[learner.id,lesson.id,crypto.randomUUID()]);
@@ -23,7 +26,7 @@ try{
  }
  const learnerPath='/teacher/learners/'+learner.id;
  for(const [t,language] of [[teacher,'es'],[teacher2,'ja']]){
-  const record=await call(learnerPath,'GET',null,t.cookie);assert.equal(record.status,200);assert.equal(record.data.assessment.language,language);assert.equal(record.data.assessment.result.language,language);assert.deepEqual(record.data.attempts.map(a=>a.lesson),[samples[language].lesson]);assert.deepEqual(record.data.pronunciation.map(a=>a.lesson),[samples[language].lesson]);
+  const record=await call(learnerPath,'GET',null,t.cookie);assert.equal(record.status,200);assert.deepEqual(record.data.worldRecords.map(r=>r.language),[language]);assert.equal(record.data.assessment.language,language);assert.equal(record.data.assessment.result.language,language);assert.deepEqual(record.data.attempts.map(a=>a.lesson),[samples[language].lesson]);assert.deepEqual(record.data.pronunciation.map(a=>a.lesson),[samples[language].lesson]);
   assert.deepEqual((await call(learnerPath+'/notes','GET',null,t.cookie)).data.notes.map(n=>n.language),[language]);
   assert.deepEqual((await call('/skills/learner/'+learner.id,'GET',null,t.cookie)).data.submissions.map(s=>s.task),[samples[language].task]);
   for(const lang of ['es','ja','pt','en']){
@@ -47,7 +50,7 @@ try{
  assert.equal((await call('/skills/'+samples.es.submission,'GET',null,teacher.cookie)).status,403);
  assert.equal((await call('/skills/'+samples.en.submission,'GET',null,learner.cookie)).status,200);
  await call('/privacy','PUT',{shareSelfLearning:false},learner.cookie);
- assert.equal((await call(learnerPath,'GET',null,teacher.cookie)).data.attempts.length,0);
+ assert.equal((await call(learnerPath,'GET',null,teacher.cookie)).data.attempts.length,0);assert.deepEqual((await call(learnerPath,'GET',null,teacher.cookie)).data.worldRecords,[]);
  assert.equal((await call('/skills/'+samples.en.submission,'GET',null,teacher.cookie)).status,403);
  assert.deepEqual((await call(learnerPath+'/notes','GET',null,teacher.cookie)).data.notes.map(n=>n.language),['en']);
  await call('/learner/teachers/'+teacher.id,'PUT',{languages:[]},learner.cookie);

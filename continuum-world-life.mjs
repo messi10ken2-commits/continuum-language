@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import {isOutdoorScene,clearWorldSegment,worldFloorHeight} from './continuum-world-model.mjs';
-export function worldWeather(mode,time='auto',at=new Date()){
+export function worldWeather(mode,time='auto',at=new Date(),localHour=null){
  if(mode==='rain'||mode==='clear')return mode;
- const hour=time==='night'?22:time==='day'?15:at.getHours();return hour%6===0?'rain':'clear';
+ const hour=time==='night'?22:time==='day'?15:localHour??at.getHours();return hour%6===0?'rain':'clear';
 }
 export function customerRoute(actor,index,scene){
  const x=index%2?-.8:.8,route=[{x,z:2.5},{x,z:-1.3}];
@@ -25,7 +25,7 @@ export function animateWorldStaff(actor,time,preparing,reduced){
  actor.serviceRotation??=new THREE.Quaternion();actor.serviceAxis??=new THREE.Vector3(1,0,0);
  actor.serviceBones.forEach((bone,i)=>{if(bone)bone.quaternion.multiply(actor.serviceRotation.setFromAxisAngle(actor.serviceAxis,-weight*(i%2?.45:.24)*(i<2?1:.7)));});
 }
-export function makeWorldLife(sceneId,meshes,{quality='auto'}={}){
+export function makeWorldLife(sceneId,meshes,{quality='auto',city=null}={}){
  const root=new THREE.Group();root.name='World weather and street life';const outdoor=isOutdoorScene(sceneId),low=quality==='low';
  let disposed=false,rain=null,rainGeometry=null,rainMaterial=null;const puddles=[],vehicles=[];
  if(outdoor){
@@ -37,14 +37,14 @@ export function makeWorldLife(sceneId,meshes,{quality='auto'}={}){
   for(const [x,z]of spots){const mesh=meshes.custom(root,new THREE.CircleGeometry(1,24),wet);mesh.position.set(x,worldFloorHeight(sceneId,{x,z})+.014,z);mesh.rotation.x=-Math.PI/2;mesh.scale.set(1.1,.45,1);mesh.castShadow=false;puddles.push(mesh);}
   if(sceneId==='outdoors')for(const side of [-1,1]){
    const car=new THREE.Group();root.add(car);car.position.set(side*1.9,.03,side<0?30:7);car.rotation.y=side<0?Math.PI:0;
-   meshes.shape(car,'box',side<0?0xa89e87:0x537078,[0,.43,0],[1.4,.6,2.6]);meshes.shape(car,'box',0x2d4953,[0,.92,-.1],[1.2,.55,1.4]);
+   meshes.shape(car,'box',city==='new-york'?0xd8b13c:side<0?0xa89e87:0x537078,[0,.43,0],[1.4,.6,2.6]);meshes.shape(car,'box',0x2d4953,[0,.92,-.1],[1.2,.55,1.4]);
    for(const x of [-.68,.68])for(const z of [-.82,.82])meshes.shape(car,'sphere',0x263236,[x,.24,z],[.16,.24,.24]);
    for(const x of [-.45,.45])meshes.shape(car,'box',0xe8ddba,[x,.48,1.32],[.3,.14,.03],true);
    const paints=new Set();car.traverse(o=>{if(o.isMesh){const source=o.material;o.material=meshes.special('traffic-'+side+'-'+source.uuid,{color:source.color,emissive:source.emissive||0,emissiveIntensity:source.emissiveIntensity||0,roughness:.5,transparent:true,opacity:1});o.castShadow=false;paints.add(o.material);}});meshes.batch(car);vehicles.push({root:car,side,speed:0,paints});
   }
  }
- return {root,update(dt,time,{weather='auto',time:clock='auto',reduced=false,fps=30,position={x:0,z:0},companion=position,events=[]}={}){
-  if(disposed)return;const wet=worldWeather(weather,clock)==='rain';
+ return {root,update(dt,time,{weather='auto',time:clock='auto',reduced=false,fps=30,position={x:0,z:0},companion=position,events=[],localHour=null}={}){
+  if(disposed)return;const wet=worldWeather(weather,clock,new Date(),localHour)==='rain';
   if(rain){rain.visible=wet&&!reduced;rainGeometry.setDrawRange(0,low||fps>0&&fps<20?80:240);if(rain.visible){const p=rainGeometry.attributes.position;for(let i=0;i<p.count;i++){let y=p.getY(i)-dt*8;if(y<.3)y=18;p.setY(i,y);}p.needsUpdate=true;}puddles.forEach(p=>p.visible=wet);}
   for(const car of vehicles){
    let gap=100;for(const p of [position,companion]){const ahead=(p.z-car.root.position.z)*car.side;if(Math.abs(p.x-car.root.position.x)<2.5&&ahead> -1)gap=Math.min(gap,Math.max(0,ahead));}

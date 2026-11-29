@@ -1,3 +1,5 @@
+import {worldCatalog} from './continuum-world-catalog.mjs';
+import {worldHour} from './continuum-world-international-data.mjs';
 import {makeWorldLife,customerRoute,animateWorldStaff} from './continuum-world-life.mjs';
 export {createWorldSession} from './continuum-world-session.mjs';
 import {makeTokyoPedestrian} from './continuum-world-crowd.mjs';
@@ -52,7 +54,8 @@ export async function createWorldEngine(
     session = null,
   },
 ) {
-  const mountStarted=performance.now();
+  const mountStarted=performance.now(),language=options().language||'ja',world=worldCatalog(language),worldLocations=world.locations,locationsForScene=id=>worldLocations.filter(p=>(p.district||'tokyo')===(id==='osaka'?'osaka':'tokyo'));
+  host.dataset.worldLanguage=language;host.dataset.worldCity=world.city(initial.scene)?.id||initial.scene;
   const meshes = worldMeshes({ quality: options().quality }),
     scene = new THREE.Scene(),
     camera = new THREE.PerspectiveCamera(55, 1, 0.08, 220);
@@ -78,7 +81,7 @@ export async function createWorldEngine(
   const convenienceStore = initial.scene === "tokyo_konbini";
   let environment;
   try {
-    environment = indoor
+    environment = language!=='ja' ? (await import('./continuum-world-international-scenes.mjs'))[indoor?'makeInternationalInterior':'makeInternationalCity'](meshes,language,initial.scene) : indoor
       ? (await preloadWorldInterior()).makeWorldInterior(
           initial.scene,
           meshes,
@@ -126,7 +129,7 @@ export async function createWorldEngine(
     scene.add(actor.root);return makeTokyoPedestrian(actor,i,initial.scene);
   });
   const customers=indoor?Array.from({length:meshes.physical?2:1},(_,i)=>{const actor=makeWorldPerson(meshes,{npc:true,color:i?0x7f8b71:0xb5a189});actor.color=i?0x7f8b71:0xb5a189;actor.variant=i?'resident':'traveller';const routine=customerRoute(actor,i,initial.scene);if(routine)scene.add(actor.root);return routine;}).filter(Boolean):[];
-  const life=makeWorldLife(initial.scene,meshes,{quality:options().quality});scene.add(life.root);
+  const life=makeWorldLife(initial.scene,meshes,{quality:options().quality,city:world.city(initial.scene)?.id});scene.add(life.root);
   const people = upgradeWorldPeople([player, ...npcs,...pedestrians.map(p=>p.actor),...customers.map(c=>c.actor)], {
     signal,
     physical: meshes.physical,
@@ -466,11 +469,12 @@ export async function createWorldEngine(
         position.z - companionPosition.z,
       ) - companion.rotation.y,
     );
-    const hourForCrowd=settings.time==='night'?22:settings.time==='day'?15:new Date().getHours();
+    const hourForCrowd=settings.time==='night'?22:settings.time==='day'?15:worldHour(language,initial.scene);
     const quietHours=hourForCrowd<6||hourForCrowd>=19;
     pedestrians.forEach((pedestrian,i)=>{pedestrian.actor.root.visible=!quietHours||i<Math.max(1,Math.ceil(pedestrians.length/2));if(pedestrian.actor.root.visible)pedestrian.update(dt,walkTime,reduced,[position,companionPosition]);});
+    environment.userData.updateWorldCity?.(dt,walkTime,reduced);
     customers.forEach(c=>c.update(dt,walkTime,reduced,[position,companionPosition]));
-    life.update(dt,walkTime,{...settings,reduced,fps,position,companion:companionPosition});
+    life.update(dt,walkTime,{...settings,localHour:worldHour(language,initial.scene),reduced,fps,position,companion:companionPosition});
     host.dataset.weather=life.root.userData.weather;host.dataset.customers=String(customers.length);host.dataset.traffic=String(life.root.userData.traffic);
     for (const [npcIndex,npc] of npcs.entries()) {
       if(settings.talking&&Math.hypot(npc.root.position.x-settings.talking.x,npc.root.position.z-settings.talking.z)<.1){
@@ -489,7 +493,7 @@ export async function createWorldEngine(
           ? 22
           : settings.time === "day"
             ? 15
-            : new Date().getHours(),
+            : worldHour(language,initial.scene),
       night = hour < 6 || hour >= 19;
     const sky = indoor ? 0xb4b4ab : night ? 0x172638 : 0xc6d7e0;
     scene.background.set(sky);
