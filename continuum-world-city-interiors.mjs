@@ -17,20 +17,27 @@ function display(c,x,z,type='bread',rows=3){
   const zz=z-1.08+n*.34;
   if(type==='books'){b([0x8b4436,0x476b61,0xcea974,0x3e5368][n%4],[x,y+.18,zz],[.7,.34,.2]);b(0xe8dfc7,[x+.36,y+.18,zz],[.015,.26,.14]);}
   else if(type==='fruit')ball([0xc78335,0x91a447,0xb65337][(n+row)%3],[x,y+.13,zz],[.16,.14,.16]);
+  else if(type==='pantry'){c.c([0x9f8050,0x69816a,0x9c674b][n%3],[x,y+.15,zz],[.12,.28,.12]);b(0xe7d7ad,[x+.125,y+.15,zz],[.015,.14,.16]);}
+  else if(type==='coffee'){b(0xa68a5c,[x,y+.18,zz],[.5,.36,.25]);b(0xe6d9b9,[x+.255,y+.18,zz],[.012,.18,.18]);}
   else if(type==='ceramics'){c.c([0xc9c3ae,0x438594,0xa55d3f][n%3],[x,y+.16,zz],[.12,.28,.12]);}
   else{ball(type==='bread'?0xc4914e:0x6e8867,[x,y+.12,zz],[.28,.12,.14]);}
  }}
 }
 function table(c,x,z,style='wood'){
  const {b,d}=c,mat=style==='marble'?0xe3d9c2:style==='zinc'?d.metal:0x8f6345;
- b(mat,[x,.79,z],[1.8,.1,.65]);for(const dx of[-.7,.7])b(d.metal,[x+dx,.38,z],[.07,.76,.8]);
+ if(style==='round')c.c(0xaa754e,[x,.79,z],[.65,.1,.65]);else b(mat,[x,.79,z],[1.8,.1,.65]);for(const dx of[-.7,.7])b(d.metal,[x+dx,.38,z],[.07,.76,.8]);
  for(const side of[-1,1]){b(d.accent,[x,.45,z+side*.52],[1.7,.1,.3]);b(d.accent,[x,.8,z+side*.68],[1.7,.65,.08]);}
  c.c(0xe6ddbf,[x+.4,.96,z],[.095,.24,.095]);b(d.trim,[x-.3,.86,z],[.55,.02,.35]);
 }
 function guitar(c,x,y,z){const {ball,b}=c;ball(0xa86d39,[x,y,z],[.35,.43,.11]);ball(0xa86d39,[x,y+.48,z],[.27,.33,.1]);b(0x684a34,[x,y+1.05,z],[.1,.95,.08]);ball(0x2c332d,[x,y+.28,z+.105],[.12,.12,.015]);for(const dx of[-.025,0,.025])b(0xd9c49a,[x+dx,y+.7,z+.12],[.007,1.3,.008]);}
 function counter(c,kind,labels){
  const {b,d,glass}=c,top=kind==='taberna'?0xd4c3a0:kind==='pub'?0x765236:kind==='bakery'?0xd7c9ae:0x697b76;
- b(kind==='bakery'?0xd3c9b1:kind==='pub'?0x4c3b2d:d.accent,[0,.54,-3.6],[8,1.08,1.4]);b(top,[0,1.12,-3.6],[8.15,.09,1.52]);
+ if(kind==='music'){
+  b(0x596357,[0,.14,-3.6],[8,.28,1.4]);for(const side of[-1,1]){b(d.metal,[side*3.2,.75,-3.6],[1.2,1.5,1.1]);for(const y of[.4,1.1])c.ball(0x1c2b2a,[side*3.2,y,-3.04],[.28,.28,.035]);}return;
+ }
+ const small=kind==='culture',width=small?4.5:8;
+ b(kind==='bakery'?0xd3c9b1:kind==='pub'?0x4c3b2d:small?0x8f7051:d.accent,[0,.54,-3.6],[width,1.08,1.4]);b(top,[0,1.12,-3.6],[width+.15,.09,1.52]);
+ if(small)for(const side of[-1,1]){b(0x8f7051,[side*3.2,.42,-3.6],[1.4,.84,1.4]);for(let i=0;i<5;i++)b([d.accent,0xb38a57,0x657c70][i%3],[side*3.2-.5+i*.25,.92,-3.6],[.2,.18,.7]);}
  if(kind==='taberna'||kind==='pastelaria')b(c.tile,[0,.55,-2.885],[7.8,.8,.035]);
  if(['deli','bakery','pastelaria','tapas'].includes(kind)){
   b(0xb8b9a8,[-1.2,1.18,-3.3],[4.1,.05,1]);
@@ -51,10 +58,12 @@ function foodRoom(c,city,place,labels){
  const {b,d,glass}=c,ny=city.id==='new-york',madrid=city.id==='madrid',paulista=city.id==='sao-paulo',london=city.id==='london',lisboa=city.id==='lisboa';
  const kind=ny?'deli':madrid?'taberna':paulista?'bakery':london?'pub':lisboa?'pastelaria':'tapas';counter(c,kind,labels);
  const menu=place.id==='tokyo_cafe'?labels.coffee:labels.food;
- c.meshes.sign(c.root,menu,[0,3.95,-5.91],8,city.accent);
+ c.meshes.sign(c.root,menu,[-3.7,3.9,-5.91],3.5,'#293b35');
+ if(madrid){b(0xb7b4a1,[0,2.9,-5.93],[3.1,1.8,.05]);for(const x of[-1.65,1.65])b(d.trim,[x,2.9,-5.87],[.12,2,.12]);for(const y of[1.95,3.85])b(d.trim,[0,y,-5.87],[3.4,.12,.12]);}
+ else if(ny||paulista||lisboa)c.meshes.sign(c.root,place.sign,[0,4.9,-5.91],5,city.accent);
  if(london){
   for(const x of[-4.6,4.6]){b(0x62442e,[x,1.3,-5.8],[2.6,2.6,.18]);for(let row=0;row<3;row++){b(0x845f3f,[x,.6+row*.7,-5.55],[2.8,.07,.55]);for(let n=0;n<9;n++)c.c([0x477b53,0x89623d,0x987c42][n%3],[x-1+n*.25,.83+row*.7,-5.53],[.065,.35,.065]);}}
-  b(0x3b332a,[5.8,1.55,0],[1.2,3.1,3]);b(0x241f1a,[5.14,.9,0],[.025,1.2,1.5]);b(0xb49363,[5.1,1.6,0],[.18,.15,1.9]);
+  b(0x3b332a,[5.8,1.55,0],[1.2,3.1,3]);b(0x241f1a,[5.14,.9,0],[.025,1.2,1.5]);b(0xb49363,[5.1,1.6,0],[.18,.15,1.9]);b(c.glow,[5.1,.7,0],[.035,.24,.8]);
   for(const x of[-3.6,3.6])table(c,x,1.4);for(const z of[-1.5,1.5])frameWindow(c,-4.5,2.9,-5.88,2.4,2.5);
  }else{
   const espresso=paulista?0xaeb7ad:0x85938e;b(espresso,[1.7,1.45,-5.35],[1.65,.85,.7]);b(0x273c3d,[1.7,1.28,-4.96],[1.4,.12,.16]);for(const x of[1.2,1.7,2.2]){b(0x314c4a,[x,1.48,-4.94],[.08,.18,.18]);c.c(0xeee6d1,[x,1.15,-4.95],[.1,.16,.1]);}
@@ -66,23 +75,39 @@ function foodRoom(c,city,place,labels){
  if(lisboa){b(0x515f5a,[-4.7,1.6,-5.5],[2.3,2.9,.8]);for(const y of[.8,1.55,2.3])b(0x273f40,[-4.7,y,-5.06],[1.95,.5,.03]);}
 }
 function shopRoom(c,city,place,labels){
- const {d,b,bar}=c,market=place.id==='osaka_arcade';counter(c,'grocer',labels);
- for(const side of[-1,1])for(const z of[-1.6,1.6])display(c,side*5.8,z,market&&side>0?'ceramics':'fruit',market?3:4);
+ const {d,b,bar}=c,market=place.id==='osaka_arcade';counter(c,city.id==='new-york'?'deli':'grocer',{...labels,cash:city.id==='london'?'MARKET · CHECKOUT':city.id==='lisboa'?'PRODUTOS · CAIXA':labels.cash});
+ for(const side of[-1,1])for(const z of[-1.6,1.6])display(c,side*5.8,z,market&&side>0?'ceramics':city.id==='madrid'?'pantry':city.id==='sao-paulo'&&side>0?'coffee':'fruit',market?3:4);
  if(market){for(const x of[-3.6,3.6]){b(d.accent,[x,.6,1.4],[2,1.2,1.4]);for(let n=0;n<15;n++)c.ball([0x9eb153,0xcf8e35,0xb6513e][n%3],[x-.7+(n%5)*.35,1.3,1.1+Math.floor(n/5)*.3],[.16,.13,.16]);b(d.trim,[x,2.8,1.4],[2.7,.1,2]);for(const dx of[-1.1,1.1])b(d.metal,[x+dx,1.4,1.4],[.06,2.8,.06]);}
   for(const z of[-4,0,4]){for(const side of[-1,1])bar(d.metal,[side*6.7,3.7,z],[0,6.4,z],.13);bar(d.metal,[-6.7,3.7,z],[6.7,3.7,z],.12);}c.meshes.sign(c.root,labels.market,[0,4.2,-5.9],8,city.accent);
  }else{
   // Stock stays inside the established aisle collision envelopes.
-  for(const side of[-1,1]){display(c,side*4.4,-.2,city.id==='new-york'?'bread':'fruit',3);}
+  for(const side of[-1,1]){display(c,side*4.4,-.2,city.id==='new-york'?'bread':city.id==='madrid'?'pantry':side>0?'coffee':'fruit',3);}
   c.meshes.sign(c.root,labels.market,[0,3.85,-5.92],8,city.accent);
-  for(const side of[-1,1]){b(d.metal,[side*6.7,1.2,-.2],[.3,2.4,5]);b(c.glass,[side*6.5,1.4,-.2],[.04,1.7,4.7]);}
+  for(const side of(city.id==='madrid'?[]:[-1])){b(d.metal,[side*6.7,1.2,-.2],[.3,2.4,5]);b(c.glass,[side*6.5,1.4,-.2],[.04,1.7,4.7]);}
  }
  for(const side of[-1,1])c.meshes.sign(c.root,labels.shelves[side<0?0:2],[side*4.8,3.3,-5.92],2.6,city.accent);
 }
 function cultureRoom(c,city,place,labels){
- const {d,b,bar}=c;counter(c,'culture',labels);
- const books=place.style==='books',music=place.style==='music';
- c.meshes.sign(c.root,books?labels.books:music?labels.music:labels.community,[0,4.05,-5.91],8,city.accent);
- if(books){for(const side of[-1,1])for(const z of[-1.6,1.6])display(c,side*5.8,z,'books',6);for(const x of[-3.6,3.6]){table(c,x,1.4,city.id==='madrid'?'marble':'wood');for(let i=0;i<6;i++)b([0x885b41,0x476857,0xc4aa78][i%3],[x-.5+i*.19,.9+i*.035,1.4],[.55,.04,.65]);}
+ const {d,b,bar}=c,books=place.style==='books',music=place.style==='music';
+ const cultureCash=city.id==='new-york'||city.id==='london'?(books?'BOOKS · CHECKOUT':'COMMUNITY DESK'):city.id==='madrid'||city.id==='barcelona'?(books?'LIBROS · CAJA':'ACTIVIDADES DEL BARRIO'):(books?'LIVROS · CAIXA':'RECEPÇÃO · ATIVIDADES');
+ counter(c,music?'music':'culture',{...labels,cash:cultureCash});
+ c.meshes.sign(c.root,books?labels.books:music?labels.music:labels.community,[-4.5,4.45,-5.91],3.8,city.accent);
+ if(books){
+  for(const x of[-3.6,3.6]){
+   b(0x795b40,[x,2.35,-5.8],[4.5,4.3,.2]);
+   for(let row=0;row<5;row++){const y=.65+row*.75;b(d.trim,[x,y,-5.5],[4.6,.06,.65]);for(let n=0;n<15;n++){b([0x775640,0x657e65,0xab7045,0x405e69][(n+row)%4],[x-2+n*.285,y+.3,-5.45],[.2,.58,.32]);b(0xdfd1a6,[x-2+n*.285,y+.41,-5.275],[.14,.02,.025]);}}
+   if(city.id==='madrid')c.arch(x,3.3,-5.15,1.9,d.trim);
+  }
+ }else if(music){
+  for(const x of[-4,0,4]){b(0x58655a,[x,2.9,-5.92],[1.5,2.6,.08]);for(let i=0;i<8;i++)b(0x907856,[x-.65+i*.18,2.9,-5.84],[.065,2.4,.07]);}
+  if(city.id==='new-york'){b(0x273433,[2.5,1.5,-5.3],[2.5,.9,.85]);for(let n=0;n<18;n++)b(n%7===2?0x1c2827:0xe4d8ba,[1.35+n*.13,1.14,-4.81],[.11,.04,.35]);for(const x of[1.5,3.5])b(0x273433,[x,.5,-5.3],[.12,1,.12]);}
+ }else if(city.id!=='madrid'){
+  for(const [index,x]of[-3.8,0,3.8].entries()){
+   b(d.trim,[x,2.95,-5.88],[2.8,2.9,.08]);b([0x537d86,0xbc734f,0x8d9a5e][index],[x,2.95,-5.82],[2.55,2.65,.035]);
+   b([0xdab66b,0x54775f,0xd6ba94][index],[x-.3,2.8,-5.79],[1.1,1.5,.018]);c.c(0xe7d9b4,[x+.6,3.4,-5.76],[.4,.02,.4]).rotation.x=Math.PI/2;
+  }
+ }
+ if(books){for(const side of[-1,1])for(const z of[-1.6,1.6])display(c,side*5.8,z,'books',6);for(const x of[-3.6,3.6]){table(c,x,1.4,city.id==='madrid'?'round':'wood');for(let i=0;i<6;i++)b([0x885b41,0x476857,0xc4aa78][i%3],[x-.5+i*.19,.9+i*.035,1.4],[.55,.04,.65]);}
   if(city.id==='new-york'){for(const x of[-6,6])b(d.metal,[x,3.3,-4.8],[.1,6.6,.1]);for(const z of[-4.5,0,4.5])bar(d.metal,[-7,6,z],[7,6,z],.17);}
   if(city.id==='sao-paulo'){b(0xb1b4a5,[0,5.6,-4.85],[14,.35,2]);for(const x of[-5.8,5.8])b(0x9ca79c,[x,2.8,-4.85],[.6,5.6,.6]);for(let x=-6.7;x<=6.7;x+=.6)b(d.accent,[x,6,-3.8],[.035,.7,.04]);}
  }else if(music){
@@ -101,14 +126,17 @@ function cultureRoom(c,city,place,labels){
  }
 }
 export function makeCityInterior(meshes,language,scene){
- const world=worldCatalog(language),place=world.locations.find(p=>p.id===scene),city=world.city(scene),root=new THREE.Group(),c=cityCraft(meshes,root,city),{d,b}=c,labels=text[city.id];
+ const world=worldCatalog(language),place=world.locations.find(p=>p.id===scene),city=world.city(scene),root=new THREE.Group(),c=cityCraft(meshes,root,city,{interior:true}),{d,b}=c,labels=text[city.id];
  root.name=place.title;root.userData={worldCity:city.id,worldLanguage:language,cityDesign:d.revision,cityArchitecture:d.facade,roomProgram:place.style||'cafe',cityLight:{color:city.id==='london'?0xffd6a6:city.id==='sao-paulo'?0xf0f1d7:city.id==='madrid'?0xffe1b4:0xffe9cc,power:city.id==='london'?23:26},cityFeatures:[...d.features]};
  const station=place.style==='station',market=place.style==='arcade',courtyard=place.style==='community'&&city.id==='madrid';const h=market||station||city.id==='sao-paulo'?6.8:city.id==='new-york'?6.2:5.5;
  const wall=city.id==='new-york'||city.id==='london'?c.brick:meshes.surface('concrete',5,city.id==='madrid'?0xe9c99e:city.id==='sao-paulo'?0xb8beb2:0xe6dfc8);
  b(c.floor,[0,-.1,0],[14,.2,12]);
  if(station){b(wall,[-1.75,h/2,-6.15],[10.5,h,.3]);b(wall,[6.75,h/2,-6.15],[.5,h,.3]);b(wall,[4.8,(h+4.1)/2,-6.15],[3.4,h-4.1,.3]);}
  else if(!courtyard)b(wall,[0,h/2,-6.15],[14.3,h,.3]);
- for(const side of[-1,1]){b(wall,[side*7.15,h/2,0],[.3,h,12]);b(wall,[side*4.1,h/2,6.15],[6,h,.3]);b(d.accent,[side*7.0,.65,0],[.06,1.3,11.95]);}
+ for(const side of[-1,1]){b(wall,[side*7.15,h/2,0],[.3,h,12]);
+  if(scene==='tokyo_cafe'||scene==='tokyo_konbini'){
+   const clear=meshes.special('city-entry-glass-'+city.id,{color:0xc7dddb,transparent:true,opacity:.09,roughness:.15,depthWrite:false});b(clear,[side*4.1,2.65,6.1],[6,4.7,.04]);b(d.trim,[side*4.1,.18,6.1],[6,.36,.15]);b(d.trim,[side*6.9,2.65,6.1],[.15,5.3,.18]);b(d.trim,[side*4.1,5.1,6.1],[6,.2,.18]);
+  }else b(wall,[side*4.1,h/2,6.15],[6,h,.3]);b(d.accent,[side*7.0,.65,0],[.06,1.3,11.95]);}
  // A broad open entry always matches the shared accessible exit.
  for(const x of[-1.05,1.05])b(d.trim,[x,1.7,6.05],[.15,3.4,.15]);b(d.trim,[0,3.45,6.05],[2.25,.15,.15]);
  const roofless=courtyard||market;
@@ -117,9 +145,9 @@ export function makeCityInterior(meshes,language,scene){
  if(city.id==='new-york'||city.id==='london')for(const z of[-4.6,0,4.6]){b(d.roof,[0,h-.1,z],[14,.2,.18]);for(const side of[-1,1])b(d.roof,[side*6.8,h/2,z],[.16,h,.16]);}
  if(city.id==='madrid'||city.id==='lisboa')for(const side of[-1,1])b(c.tile,[side*6.97,1.25,0],[.035,2.45,11.9]);
  for(const x of[-4,4])for(const z of[-2.5,2.7]){c.c(d.metal,[x,h-.35,z],[.025,.7,.025]);c.meshes.shape(root,'cone',city.id==='sao-paulo'?0xe3d8bd:d.accent,[x,h-.85,z],[.45,.45,.45]);b(c.glow,[x,h-1.08,z],[.6,.04,.6]);}
- for(const side of[-1,1]){const plant=new THREE.Group();plant.position.set(side*6.3,0,-4.8);root.add(plant);meshes.shape(plant,'cylinder',d.accent,[0,.38,0],[.33,.75,.33]);for(let n=0;n<5;n++)meshes.shape(plant,'sphere',0x54764b,[Math.sin(n)*.25,1.2+n*.12,Math.cos(n)*.2],[.25,.65,.19]);}
+ for(const side of[-1,1]){const plant=new THREE.Group();plant.position.set(side*6.3,0,-4.8);root.add(plant);meshes.shape(plant,'cylinder',d.accent,[0,.38,0],[.33,.75,.33]);meshes.shape(plant,'cylinder',0x536e46,[0,1,0],[.025,1.2,.025]);for(let n=0;n<6;n++){const leaf=meshes.shape(plant,'sphere',0x54764b,[Math.sin(n)*.25,.9+n*.14,Math.cos(n)*.2],[.55,.08,.22]);leaf.rotation.y=n*1.2;leaf.rotation.z=n%2?.3:-.3;}}
  if(station){
-  counter(c,'terminal',labels);meshes.sign(root,place.sign,[0,4.5,-5.94],8,city.accent);
+  counter(c,'terminal',{...labels,cash:language==='en'?'DEPARTURES · INFORMATION':language==='es'?'INFORMACIÓN · TRENES':'INFORMAÇÕES · EMBARQUE'});meshes.sign(root,place.sign,[0,4.5,-5.94],8,city.accent);
   meshes.sign(root,world.definition.mode==='flight'?language==='pt'?'EMBARQUE →':'BOARDING →':'ANDENES →',[4.8,3.25,-6.08],3,city.accent);
   for(const side of[-1,1]){b(d.accent,[side*5.75,1.1,1.4],[1.4,.12,2.7]);b(d.accent,[side*6.2,1.5,1.4],[.15,.8,2.7]);for(const z of[.6,2.2])b(d.metal,[side*5.75,.5,z],[.6,1,.06]);b(d.metal,[side*5.8,1.25,-2],[1.2,2.5,.65]);b(c.glass,[side*5.8,1.55,-1.65],[.9,1.4,.03]);}
   const route=world.routes.find(r=>r.scene===scene);

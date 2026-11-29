@@ -10,7 +10,6 @@ function landmark(root,meshes,city){
  if(city.id==='new-york'){
   const x=-28,z=-55;for(const [y,w,d]of[[18,18,14],[38,13,10],[51,8,7]])b(stone,[x,y,z],[w,y===18?36:14,d]);b(metal,[x,66,z],[.5,18,.5]);
   for(let y=5;y<54;y+=3)for(let dx=-6;dx<=6;dx+=2)b(0x405b67,[x+dx,y,z+7.1],[.8,1.4,.04]);
-  sign(root,'HUDSON · NEW YORK',[-16,11,-6.01],10,'#263b45');
  }else if(city.id==='london'){
   b(stone,[-33,15,-25],[6,30,6]);for(const y of [4,10,16,23])b(0x596668,[-33,y,-21.92],[3.7,2.4,.05]);
   const clock=shape(root,'cylinder',0xe7dfbd,[-33,29,-21.84],[2.1,.09,2.1]);clock.rotation.x=Math.PI/2;b(0x263a3d,[-33,29.55,-21.72],[.08,1.2,.06]);const hand=b(0x263a3d,[-32.55,28.9,-21.7],[.95,.08,.06]);hand.rotation.z=-.2;
@@ -98,9 +97,7 @@ export function makeInternationalCity(meshes,language,scene='outdoors'){
  if(!secondary)c.b(c.floor,[0,-.037,-20.5],[22,.2,15]);
  foreground(c,city,secondary);
  const places=world.locations.filter(p=>(p.district||'tokyo')===(secondary?'osaka':'tokyo')&&p.id!=='tokyo_park'&&p.model!==false);
- for(const p of places){const baseHeight=p.height||10,height=city.id==='new-york'?Math.max(12,baseHeight):city.id==='sao-paulo'?Math.max(16,baseHeight*1.3):city.id==='madrid'?Math.max(11,Math.min(19,baseHeight)):city.id==='lisboa'?Math.max(12,baseHeight):Math.max(13,baseHeight);makeCityBuilding(meshes,root,{...p,height},city);}
- // Terminal identity is architectural, not a single floating sign.
- if(!secondary){const terminal=world.locations.find(p=>p.id==='tokyo_station_hall');meshes.sign(root,terminal.sign,[0,3.67,-27.75],11,city.accent);}
+ for(const p of places){const baseHeight=p.height||10,height=city.id==='new-york'?Math.max(12,baseHeight):city.id==='sao-paulo'?Math.max(16,baseHeight*1.3):city.id==='madrid'?Math.max(11,Math.min(19,baseHeight)):city.id==='lisboa'?Math.max(12,baseHeight):Math.max(13,baseHeight);const facade=p.id==='tokyo_station'?{...p,sign:world.locations.find(l=>l.id==='tokyo_station_hall').sign}:p;makeCityBuilding(meshes,root,{...facade,height},city);}
  skyline(c,city,secondary);landmark(root,meshes,city);movingCityTransport(root,meshes,city);
  return meshes.batch(root);
 }
