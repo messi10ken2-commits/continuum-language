@@ -312,13 +312,13 @@ export function worldMeshes({ quality = "auto" } = {}) {
     for (const group of groups.values()) {
       if (group.length < 2) continue;
       if (group[0].userData.worldSign || new Set(group.map(mesh => mesh.geometry)).size > 1) {
-        const pieces = group.map((mesh) =>
-            mesh.geometry
-              .clone()
-              .applyMatrix4(
-                new THREE.Matrix4().multiplyMatrices(inverse, mesh.matrixWorld),
-              ),
-          ),
+        // Rounded boxes are non-indexed; normalize mixed primitives before merging.
+        const mixedIndices = group.some(mesh => !mesh.geometry.index),
+          pieces = group.map(mesh => {
+            const piece = mixedIndices && mesh.geometry.index
+              ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+            return piece.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse, mesh.matrixWorld));
+          }),
           geometry = mergeGeometries(pieces),
           merged = new THREE.Mesh(geometry, group[0].material);
         pieces.forEach((g) => g.dispose());

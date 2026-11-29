@@ -24,3 +24,14 @@ test('city-local clocks cross day and hour boundaries without mixing regional lo
 test('World speaking rejects a mismatched target language before accepting a visit',async()=>{
  process.env.CONTINUUM_WORLD_PHASE2_ENABLED='true';await assert.rejects(authorizeWorldSpeaking({query(){throw Error('must reject before query');}},'owner',{language:'es',startKey:'00000000-0000-4000-8000-000000000001'},worldScenario('world-en-cafe-order')),e=>e.status===400);
 });
+
+import {worldMeshes} from './continuum-world-scenes.mjs';
+import * as THREE from 'three';
+test('shared static batches merge rounded and indexed primitives safely',()=>{
+ const meshes=worldMeshes({quality:'low'}),root=new THREE.Group();
+ meshes.shape(root,'rounded',0x50798b,[0,0,0],[1,1,1]);
+ meshes.shape(root,'box',0x50798b,[2,0,0],[1,1,1]);
+ meshes.batch(root);assert.equal(root.children.length,1);
+ assert.ok(root.children[0].geometry.getAttribute('position').count>0);
+ meshes.dispose();
+});

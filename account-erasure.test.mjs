@@ -20,6 +20,7 @@ test('owner preview/reauthentication, schema drift and stale-plan guards; actual
   await db.query("INSERT INTO class_events(thread_id,actor_id,assignment_id,kind,detail) VALUES($1,$2,$3,'assignment','{\"private\":\"learner evidence\"}')",[thread,learner.id,assignment]);
   await db.query("INSERT INTO class_messages(thread_id,author_id,body,client_key) VALUES($1,$2,'private learner message','first'),($1,$3,'private teacher message','second')",[thread,learner.id,teacher.id]);
   await db.query("INSERT INTO learner_profiles(user_id,data) VALUES($1,'{\"private\":\"profile\"}'),($2,'{\"untouched\":true}')",[learner.id,other.id]);
+  await db.query("INSERT INTO world_language_profiles(user_id,language,experience_state) VALUES($1,'en','{\"items\":[{\"id\":\"house-coffee\",\"option\":\"iced\"}]}'),($2,'es','{}')",[learner.id,other.id]);
   await db.query("INSERT INTO billing_invoices(id,user_id,subscription_id,amount_paid,currency) VALUES('synthetic-invoice',$1,'synthetic-subscription',100,'usd')",[learner.id]);
   await db.query("INSERT INTO speech_cache(cache_key,audio,provider,model,owner_id) VALUES('owned',decode('0102','hex'),'synthetic','test',$1),('unrelated',decode('0304','hex'),'synthetic','test',$2),('legacy',decode('0506','hex'),'synthetic','test',NULL)",[learner.id,other.id]);
   await api('/account/deletion-request','POST',{password,confirm:true},owner);const ownerRequestId=(await api('/account/deletion-request','GET',null,owner)).data.request.id;assert.equal((await api('/owner/deletion-requests/'+ownerRequestId+'/preview','GET',null,owner)).status,409,'the only platform owner cannot delete their own account');
@@ -44,7 +45,7 @@ test('owner preview/reauthentication, schema drift and stale-plan guards; actual
   const beforeErasureBackup=await db.dumpDataDir(); // Actual synthetic PostgreSQL data-directory export.
   const result=await api('/owner/deletion-requests/'+requestId+'/fulfil','POST',input(),owner);assert.equal(result.status,200,JSON.stringify(result.data));assert.equal(result.data.completed,true);
   assert.equal((await api('/owner/deletion-requests/'+requestId+'/fulfil','POST',input(),owner)).data.receiptId,result.data.receiptId,'repeat fulfilment is idempotent');
-  for(const table of ['users','practice_attempts','learner_profiles','sessions','account_recovery_tokens','speaking_sessions','speech_cache']){const column=table==='users'?'id':table==='speech_cache'?'owner_id':'user_id';assert.equal((await db.query('SELECT count(*)::int AS n FROM '+table+' WHERE '+column+'=$1',[learner.id])).rows[0].n,0,table);}
+  for(const table of ['users','practice_attempts','learner_profiles','world_language_profiles','sessions','account_recovery_tokens','speaking_sessions','speech_cache']){const column=table==='users'?'id':table==='speech_cache'?'owner_id':'user_id';assert.equal((await db.query('SELECT count(*)::int AS n FROM '+table+' WHERE '+column+'=$1',[learner.id])).rows[0].n,0,table);}
   assert.equal((await db.query('SELECT count(*)::int AS n FROM class_messages WHERE thread_id=$1',[thread])).rows[0].n,0);
   assert.equal((await db.query('SELECT count(*)::int AS n FROM class_assignments WHERE thread_id=$1',[thread])).rows[0].n,0);
   const kept=(await db.query('SELECT * FROM class_bookings WHERE id=$1',[booking])).rows[0];assert.equal(kept.status,'cancelled');assert.equal(kept.topic,'');assert.equal(kept.meeting_url,'');assert.notEqual(kept.learner_id,learner.id);
@@ -67,7 +68,7 @@ test('owner preview/reauthentication, schema drift and stale-plan guards; actual
    const journalPhases=[];
    await fulfilAccountErasure(restoredPool,requestId,owner,{...acknowledgements,policyVersion:restoredPreview.policy.version,fingerprint:restoredPreview.fingerprint},{journal:async record=>{journalPhases.push(record.phase);assert.equal(record.userId,learner.id);assert.equal('email' in record,false)}});
    assert.deepEqual(journalPhases,['prepared','committed']);
-   for(const table of ['users','sessions','learner_profiles'])assert.equal((await restored.query('SELECT count(*)::int AS n FROM '+table+' WHERE '+(table==='users'?'id':'user_id')+'=$1',[learner.id])).rows[0].n,0);
+   for(const table of ['users','sessions','learner_profiles','world_language_profiles'])assert.equal((await restored.query('SELECT count(*)::int AS n FROM '+table+' WHERE '+(table==='users'?'id':'user_id')+'=$1',[learner.id])).rows[0].n,0);
    assert.equal((await restored.query('SELECT id FROM users WHERE id=$1',[other.id])).rows.length,1);
    const replay=await drainMailOutbox(restoredPool,{deliver:async()=>{},now:new Date(Date.now()+1000)});assert.equal(replay.delivered,1);
   }finally{await restored.close()}
