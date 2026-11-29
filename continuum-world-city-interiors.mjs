@@ -91,7 +91,7 @@ function cultureRoom(c,city,place,labels){
  const {d,b,bar}=c,books=place.style==='books',music=place.style==='music';
  const cultureCash=city.id==='new-york'||city.id==='london'?(books?'BOOKS · CHECKOUT':'COMMUNITY DESK'):city.id==='madrid'||city.id==='barcelona'?(books?'LIBROS · CAJA':'ACTIVIDADES DEL BARRIO'):(books?'LIVROS · CAIXA':'RECEPÇÃO · ATIVIDADES');
  counter(c,music?'music':'culture',{...labels,cash:cultureCash});
- const title=c.meshes.sign(c.root,books?labels.books:music?labels.music:labels.community,[0,5,-5.91],6,city.accent);title.scale.y*=.4;
+ const title=c.meshes.sign(c.root,books?labels.books:music?labels.music:labels.community,[0,5,-5.91],4,city.accent);title.scale.y*=.4;
  if(books){
   for(const x of[-3.6,3.6]){
    b(0x795b40,[x,2.35,-5.8],[4.5,4.3,.2]);
