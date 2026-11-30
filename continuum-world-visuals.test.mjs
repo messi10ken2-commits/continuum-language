@@ -62,8 +62,7 @@ test("mobile density and shadow cost stay bounded at every quality", () => {
     for (const dpr of [1, 2, 3, 4]) {
       const auto = worldRenderProfile("auto", width, dpr);
       assert.ok(auto.pixelRatio <= 1.25);
-      assert.ok(auto.shadowSize <= 512);
-      if (width < 700) assert.equal(auto.shadowSize, 0);
+      assert.equal(auto.shadowSize, 1024);
       assert.equal(worldRenderProfile("low", width, dpr).shadowSize, 0);
       assert.ok(worldRenderProfile("high", width, dpr).pixelRatio <= 1.75);
     }
@@ -97,8 +96,8 @@ test("authored scenes and full-body companions fit fixed geometry budgets and di
     const positions = storefrontLights.map(light => light.getWorldPosition(new THREE.Vector3())).sort((a,b) => a.x-b.x);
     assert.equal(positions[0].x, -17); assert.equal(positions[1].x, 17);
     assert.ok(positions.every(p => Math.abs(p.z + 5.7) < .001));
-    assert.ok(budget(outdoor).draws < 170, JSON.stringify(budget(outdoor)));
-    assert.ok(budget(outdoor).triangles < 68000, JSON.stringify(budget(outdoor)));
+    assert.ok(budget(outdoor).draws < 180, JSON.stringify(budget(outdoor)));
+    assert.ok(budget(outdoor).triangles < 76000, JSON.stringify(budget(outdoor)));
     // The engine creates a fresh factory per scene, including its 64-slot sign
     // atlas; separate interiors never accumulate signs in an outdoor factory.
     for (const id of ["tokyo_cafe","tokyo_konbini"]) {
@@ -290,17 +289,16 @@ test("scanned PBR maps have pinned contents and quality-specific bounded downloa
   assert.equal(manifest.license, "CC0-1.0");
   assert.equal(manifest.resolution, 1024);
   assert.equal(manifest.files.length, 9);
-  let full = 0, automatic = 0;
+  let full = 0;
   for (const file of manifest.files) {
     const bytes = await readFile(new URL(file.filename, root));
     assert.equal(bytes.length, file.bytes);
     assert.equal(createHash("sha256").update(bytes).digest("hex"), file.sha256);
     assert.equal(bytes[0], 255); assert.equal(bytes[1], 216);
     full += bytes.length;
-    if (file.channel === "color" || (file.channel === "normal" && ["pavement_04", "concrete_wall_001"].includes(file.asset))) automatic += bytes.length;
   }
   assert.ok(full < 4_100_000);
-  assert.ok(automatic < 900_000);
+  // Auto now uses this same bounded scan set; Low requests none of it.
 });
 
 test("linear PBR maps share GPU sources, keep neutral fallbacks and are optional on Low", () => {
@@ -321,6 +319,7 @@ test("linear PBR maps share GPU sources, keep neutral fallbacks and are optional
     const material = automatic.surface("paving", [3, 7]);
     assert.ok(material.isMeshStandardMaterial);
     assert.equal(material.normalMap.colorSpace, THREE.NoColorSpace);
+    assert.ok(material.roughnessMap, "Auto keeps the scanned roughness response");
     assert.deepEqual(material.normalMap.repeat.toArray(), [3,7]);
     let resets = 0;
     material.normalMap.addEventListener("dispose", () => resets++);

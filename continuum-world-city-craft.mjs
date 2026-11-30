@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {addCitySurfaceDetail,paintOccupiedWindow,dressCityStorefront} from './continuum-world-city-detail.mjs';
 import {cityDesigns} from './continuum-world-city-design.mjs';
 export function cityCraft(meshes,root,city,{interior=false}={}){
  const d=cityDesigns[city.id],b=(m,p,s)=>{
@@ -12,7 +13,7 @@ export function cityCraft(meshes,root,city,{interior=false}={}){
  const bar=(m,a,z,width=.055)=>{const va=new THREE.Vector3(...a),vb=new THREE.Vector3(...z),mesh=b(m,va.clone().add(vb).multiplyScalar(.5).toArray(),[width,va.distanceTo(vb),width]);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),vb.sub(va).normalize());return mesh;};
  const arch=(x,y,z,r,material=d.trim)=>{const mesh=meshes.custom(root,new THREE.TorusGeometry(r,.095,5,18,Math.PI),material);mesh.position.set(x,y,z);return mesh;};
  const glow=meshes.special('identity-light-'+city.id,{color:0xffdfab,emissive:0xffcf8d,emissiveIntensity:.2,roughness:.5});glow.userData.tokyoNight={day:.15,night:1.05};
- const glass=meshes.special('identity-glass-'+city.id,{color:0x456873,roughness:.23,metalness:.38});
+ const glass=meshes.canvasMaterial('identity-glass-'+city.id,(ctx,n)=>paintOccupiedWindow(ctx,n,city),{color:0xd0d9d4,roughness:.23,metalness:.28,emissive:0xd6b883,emissiveIntensity:0});glass.emissiveMap=glass.map;glass.userData.tokyoNight={day:0,night:.18};
  const brick=meshes.canvasMaterial('identity-masonry-'+city.id,(ctx,n)=>{ctx.fillStyle='#b9a58c';ctx.fillRect(0,0,n,n);for(let row=0;row<24;row++)for(let col=-1;col<9;col++){ctx.fillStyle=city.id==='london'?['#914c36','#a86043','#b67351'][(row+col+10)%3]:['#7e4937','#945c43','#a67352'][(row+col+10)%3];ctx.fillRect((col+(row%2)/2)*n/8+2,row*n/24+2,n/8-4,n/24-4);}}, {roughness:.92});
  const tile=meshes.canvasMaterial('identity-azulejo-'+city.id,(ctx,n)=>{ctx.fillStyle=city.id==='madrid'?'#e7d3a7':'#f0ece0';ctx.fillRect(0,0,n,n);for(let i=0;i<8;i++)for(let j=0;j<8;j++){const x=i*n/8,y=j*n/8,s=n/8;ctx.strokeStyle=city.id==='madrid'?'#7d392c':'#2a6897';ctx.lineWidth=3;ctx.strokeRect(x+2,y+2,s-4,s-4);ctx.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4,r=k%2?s*.17:s*.4;const px=x+s/2+Math.cos(a)*r,py=y+s/2+Math.sin(a)*r;if(!k)ctx.moveTo(px,py);else ctx.lineTo(px,py);}ctx.closePath();ctx.stroke();}}, {roughness:.45});
  const floor=meshes.canvasMaterial((interior?'identity-room-floor-':'identity-pavement-')+city.id,(ctx,n)=>{
@@ -32,6 +33,7 @@ export function cityCraft(meshes,root,city,{interior=false}={}){
   else {ctx.strokeStyle=city.id==='madrid'?'#e4c29a':'#787e74';ctx.lineWidth=2;for(let r=0;r<16;r++)for(let col=-1;col<9;col++)ctx.strokeRect((col+(r%2)*.5)*n/8,r*n/16,n/8,n/16);}
  },{roughness:.88});
  for(const material of [brick,tile,floor]){material.map.wrapS=material.map.wrapT=THREE.RepeatWrapping;material.map.needsUpdate=true;}
+ addCitySurfaceDetail(meshes,city,{brick,tile,floor,glass},interior);
  const tag=(kind)=>{root.userData.cityFeatures=[...new Set([...(root.userData.cityFeatures||[]),kind])];};
  return {d,b,c,ball,bar,arch,glow,glass,brick,tile,floor,tag,meshes,root};
 }
@@ -47,13 +49,15 @@ export function makeCityBuilding(meshes,parent,place,city){
  const c=cityCraft(meshes,root,city),{d,b,bar,arch,glass,glow}=c,w=place.width,depth=place.depth,height=place.height||10,z=depth/2;
  const stone=meshes.surface('stone',6,d.wall),wood=meshes.surface('wood',4,d.accent),metal=meshes.surface('metal',2,d.metal);
  if(d.facade==='modernista'){
-  const cut=Math.min(1.8,w*.13),shape=new THREE.Shape();const points=[[-w/2,-depth/2],[w/2,-depth/2],[w/2,depth/2-cut],[w/2-cut,depth/2],[-w/2+cut,depth/2],[-w/2,depth/2-cut]];points.forEach(([x,z],i)=>i?shape.lineTo(x,-z):shape.moveTo(x,-z));shape.closePath();const volume=meshes.custom(root,new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false}),stone);volume.rotation.x=-Math.PI/2;
- }else b(['brownstone','victorian'].includes(d.facade)?c.brick:stone,[0,height/2,0],[w,height,depth]);
+  const cut=Math.min(1.8,w*.13),shape=new THREE.Shape();const points=[[-w/2,-depth/2],[w/2,-depth/2],[w/2,depth/2-cut],[w/2-cut,depth/2],[-w/2+cut,depth/2],[-w/2,depth/2-cut]];points.forEach(([x,z],i)=>i?shape.lineTo(x,-z):shape.moveTo(x,-z));shape.closePath();const volume=meshes.custom(root,new THREE.ExtrudeGeometry(shape,{depth:height-4.4,bevelEnabled:false}),stone);volume.rotation.x=-Math.PI/2;volume.position.y=4.4;b(stone,[0,2.2,-.8],[w,4.4,depth-1.6]);for(const side of[-1,1])b(stone,[side*(w/2-.3),2.2,-.45],[.6,4.4,depth-.9]);
+ }else{const paint=['brownstone','victorian'].includes(d.facade)?c.brick:stone;b(paint,[0,(height+4.4)/2,0],[w,height-4.4,depth]);b(paint,[0,2.2,-.75],[w,4.4,depth-1.5]);for(const side of[-1,1])b(paint,[side*(w/2-.2),2.2,0],[.4,4.4,depth]);}
  // Recessed retail ground floor; no Tokyo shell, convenience fascia or menu atlas.
- b(wood,[0,1.9,z+.035],[w-.25,3.8,.09]);
- for(const side of[-1,1]){const x=side*w*.28;b(glass,[x,1.75,z+.09],[w*.31,2.75,.04]);b(glow,[x,2.55,z+.12],[w*.25,.035,.035]);for(const dx of[-1,1])b(d.trim,[x+dx*w*.16,1.75,z+.16],[.1,2.9,.12]);b(d.trim,[x,.32,z+.17],[w*.34,.2,.25]);}
- b(glass,[0,1.45,z+.12],[1.6,2.9,.04]);for(const x of[-.87,.87])b(d.trim,[x,1.5,z+.17],[.12,3,.15]);b(d.trim,[0,3.02,z+.17],[1.85,.12,.15]);b(metal,[.55,1.3,z+.22],[.04,.45,.05]);
- const fascia=meshes.sign(root,place.sign,[0,3.67,z+.2],Math.min(w-.7,10),city.accent);fascia.scale.y*=.44;fascia.name='shop-fascia';
+ b(wood,[0,1.9,z-1.35],[w-.25,3.8,.09]);
+ const clear=dressCityStorefront(meshes,root,place,city,z);
+ for(const side of[-1,1]){const x=side*w*.28;b(clear,[x,1.75,z+.09],[w*.31,2.75,.04]);b(glow,[x,2.55,z+.12],[w*.25,.035,.035]);for(const dx of[-1,1])b(d.trim,[x+dx*w*.16,1.75,z+.16],[.1,2.9,.12]);b(d.trim,[x,.32,z+.17],[w*.34,.2,.25]);}
+ b(clear,[0,1.45,z+.12],[1.6,2.9,.04]);for(const x of[-.87,.87])b(d.trim,[x,1.5,z+.17],[.12,3,.15]);if(d.facade!=='castilian')b(d.trim,[0,3.02,z+.17],[1.85,.12,.15]);b(metal,[.55,1.3,z+.22],[.04,.45,.05]);
+ const fascia=meshes.sign(root,place.sign,[0,3.8,z+.42],Math.min(w-.7,10),city.accent,'#faf4e5',{height:.65});fascia.name='shop-fascia';
+ b(wood,[0,3.8,z+.28],[Math.min(w-.5,10.2),.82,.26]).name='shop-fascia-backing';
  if(d.facade==='modernist'){
   b(0xc2c4b8,[0,4.35,z+.45],[w+.9,.5,2]);for(const x of[-w*.43,w*.43])b(0xb3b9ad,[x,2,0],[.55,4,depth+.5]);
   for(let y=5.8;y<height-1;y+=3){b(glass,[0,y,z+.035],[w-.7,2.05,.07]);for(let x=-w/2+.6;x<w/2;x+=.65)b(d.trim,[x,y,z+.4],[.16,2.6,.65]);b(d.trim,[0,y+1.25,z+.25],[w+.3,.2,.6]);}
@@ -71,9 +75,9 @@ export function makeCityBuilding(meshes,parent,place,city){
    }
   }
  }
- if(d.facade==='castilian')for(const x of[-w*.34,0,w*.34]){arch(x,2.55,z+.44,w*.145);for(const side of[-1,1])b(d.trim,[x+side*w*.145,1.28,z+.45],[.22,2.56,.35]);}
- if(d.facade==='pombaline'){for(const side of[-1,1])b(c.tile,[side*w*.43,2.1,z+.18],[w*.1,3,.035]);for(const side of[-1,1])b(c.tile,[side*w*.43,(height+4.6)/2,z+.09],[w*.1,Math.max(.2,height-4.6),.035]);}
- if(d.facade==='victorian'){for(const x of[-w*.42,w*.42])b(d.trim,[x,1.9,z+.28],[.32,3.8,.5]);for(let y=4.6;y<height;y+=3.15)b(d.trim,[0,y,z+.15],[w+.2,.15,.38]);const canopy=b(d.accent,[0,3.25,z+.72],[w-.5,.1,1.3]);canopy.rotation.x=.12;}
+ if(d.facade==='castilian')for(const x of[-w*.34,0,w*.34]){const r=w*.145,portal=arch(x,1.8,z+.44,r);portal.scale.y=1.1/r;portal.name='storefront-arch';for(const side of[-1,1])b(d.trim,[x+side*r,.9,z+.45],[.22,1.8,.35]).name='storefront-arch-pier';}
+ if(d.facade==='pombaline'){for(const side of[-1,1])b(c.tile,[side*w*.43,2.1,z+.18],[w*.1,2.5,.035]);for(const side of[-1,1])b(c.tile,[side*w*.43,(height+4.6)/2,z+.09],[w*.1,Math.max(.2,height-4.6),.035]);}
+ if(d.facade==='victorian'){for(const x of[-w*.42,w*.42])b(d.trim,[x,1.65,z+.28],[.32,3.3,.5]).name='storefront-arch-pier';for(let y=4.6;y<height;y+=3.15)b(d.trim,[0,y,z+.15],[w+.2,.15,.38]);const canopy=b(d.accent,[0,2.95,z+.72],[w-.5,.1,1.3]);canopy.rotation.x=.22;canopy.name='storefront-canopy';}
  if(d.facade==='brownstone'){for(const side of[-1,1]){const x=side*w*.43;for(let step=0;step<3;step++)b(stone,[x,.12+step*.12,z+.4-step*.18],[.7,.24+step*.24,.65]);}}
  roof(c,w,depth,height);
  for(const side of[-1,1]){b(0x5f6962,[side*(w/2-.15),height/2,z+.28],[.07,height,.08]);}

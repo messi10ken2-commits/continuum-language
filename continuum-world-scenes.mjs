@@ -1,3 +1,4 @@
+import {makeTokyoTower} from './continuum-world-tokyo-tower.mjs';
 import {dressTokyoAtmosphere} from './continuum-world-tokyo-atmosphere.mjs';
 import {dressCafeExterior} from './continuum-world-cafe.mjs';
 import * as THREE from "three";
@@ -38,7 +39,7 @@ export function worldMeshes({ quality = "auto" } = {}) {
   );
   let disposed = false;
   const physical = quality !== "low";
-  const fullPbr = quality === "high" || quality === "medium";
+  const fullPbr = physical;
   let signAtlas, signContext, signTexture;
   const signSlots = new Map();
   const detailMaps = (mat, name, repeat = 1) => {
@@ -179,7 +180,7 @@ export function worldMeshes({ quality = "auto" } = {}) {
     const mesh = new THREE.Mesh(geometries.get(type), material(color, glow));
     mesh.position.set(...position);
     mesh.scale.set(...size);
-    mesh.castShadow = type !== "plane";
+    mesh.castShadow = type !== "plane" && !(mesh.material.transparent && mesh.material.opacity < .5);
     mesh.receiveShadow = true;
     mesh.userData.worldBatch = true;
     parent.add(mesh);
@@ -192,8 +193,10 @@ export function worldMeshes({ quality = "auto" } = {}) {
     width = 5,
     background = "#283a38",
     foreground = "#faf4e5",
+    options = {},
   ) => {
-    const key = `sign:${text}:${background}:${foreground}`;
+    const height=options.height ?? width/4, letteringScale=4*height/width;
+    const key = `sign:${text}:${background}:${foreground}:${letteringScale.toFixed(4)}`;
     if (!signAtlas) {
       signAtlas = document.createElement("canvas");
       signAtlas.width = signAtlas.height = 2048;
@@ -227,10 +230,11 @@ export function worldMeshes({ quality = "auto" } = {}) {
       c.lineWidth = 1;
       if (background !== "#00000000") c.strokeRect(7, 7, 498, 114);
       c.fillStyle = foreground;
-      c.font = `500 ${text.length === 1 ? 100 : 52}px sans-serif`;
+      c.font = `500 ${text.length === 1 ? 100 : options.height ? 76 : 52}px sans-serif`;
       c.textAlign = "center";
       c.textBaseline = "middle";
-      c.fillText(text, 256, 66, 470);
+      c.translate(256,66);c.scale(letteringScale,1);
+      c.fillText(text, 0, 0, 470/letteringScale);
       c.restore();
       signTexture.needsUpdate = true;
       const geometry = new THREE.PlaneGeometry(1, 1),
@@ -249,7 +253,7 @@ export function worldMeshes({ quality = "auto" } = {}) {
       materials.get("sign-atlas"),
     );
     mesh.position.set(...position);
-    mesh.scale.set(width, width / 4, 1);
+    mesh.scale.set(width, height, 1);
     mesh.userData.worldBatch = mesh.userData.worldSign = true;
     parent.add(mesh);
     return mesh;
@@ -366,7 +370,7 @@ export function worldMeshes({ quality = "auto" } = {}) {
     return materials.get("foliage");
   };
   const buildingShade = (parent, x, z, width, depth, height) => {
-    if (quality === "high" || quality === "medium") return;
+    if (physical) return;
     const points = [];
     for (const dx of [-width / 2, width / 2])
       for (const dz of [-depth / 2, depth / 2])
@@ -725,7 +729,8 @@ export function makeOutdoorWorld(meshes) {
   }
   for (let i = 0; i < 9; i++) {
     const x = -36 + i * 9,
-      h = 18 + random() * 37;
+      rawHeight = 18 + random() * 37,
+      h = Math.abs(x)<12?8:rawHeight;
     shape(
       root,
       "box",
@@ -844,5 +849,7 @@ export function makeOutdoorWorld(meshes) {
   stationLayout.streetTrees.forEach((point, index) => makeStreetTree(meshes, root, point.x, point.z, index + 44));
   makeTokyoRoadMarkings(meshes, root);
   dressTokyoAtmosphere(meshes,root);
+  shape(root,'box',surface('concrete',20,0x91968d),[0,-.35,-106],[110,.2,110]);
+  makeTokyoTower(meshes,root);
   return meshes.batch(root);
 }

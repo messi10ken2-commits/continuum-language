@@ -9,6 +9,16 @@ import {makeStreetTree} from './continuum-world-street-art.mjs';
 export function makeOsakaWorld(meshes){
  const root=new THREE.Group(),{shape,surface,sign,special}=meshes;
  root.name='Osaka · Akari Canal';
+ // The canal continues into a distant urban backdrop, beyond the playable banks.
+ shape(root,'box',surface('paving',24,0x8a9189),[0,-.22,0],[98,.14,170]);
+ const distantGlass=special('osaka-distant-rooms',{color:0x4a6067,roughness:.3,metalness:.2,emissive:0xffd19a,emissiveIntensity:0});distantGlass.userData.tokyoNight={day:0,night:.38};
+ for(const end of[-1,1])for(let i=0;i<7;i++){
+  const x=-42+i*14,h=15+(i%3)*6,z=end*62,paint=surface('concrete',3,[0x9b9b90,0x919f9e,0xb2a18e][i%3]);
+  shape(root,'box',paint,[x,h/2,z],[12,h,10]);
+  for(let y=3;y<h-1;y+=3)for(const dx of[-3,0,3])shape(root,'box',distantGlass,[x+dx,y,z-end*5.05],[1.5,1.65,.06]);
+  shape(root,'box',surface('metal',2,0x697771),[x,h+.13,z],[12.4,.24,10.4]);
+ }
+ for(const end of[-1,1])shape(root,'box',special('osaka-distant-water',{color:0x246573,roughness:.24,metalness:.45}),[0,-.18,end*49],[8,.08,42]);
  for(const side of [-1,1])shape(root,'box',surface('paving',24,0x8a9189),[side*17,-.01,0],[26,.14,58]);
  const water=special('osaka-water',{color:0x246573,roughness:.24,metalness:.45});
  shape(root,'box',water,[0,-.18,0],[8,.08,56]);
@@ -40,7 +50,7 @@ export function makeOsakaWorld(meshes){
    shape(g,'box',0xb3b3a1,[x,y-1,.15],[2.2,.1,.35]);
   }
   for(const x of [-4.7,4.7])shape(g,'cylinder',0x626f6c,[x,3.5,.15],[.04,7,.04]);
-  sign(g,p.style==='station'?'東京行き ・ 新幹線':p.style==='food'?'たこ焼き ・ 大阪の味':'大阪みやげ ・ 商い',[0,7.3,.13],7,p.style==='food'?'#973c2b':'#34645d');
+  sign(g,p.style==='station'?'東京行き ・ 新幹線':p.style==='food'?'たこ焼き ・ 大阪の味':'大阪みやげ ・ 商い',[0,7.3,.13],7,p.style==='food'?'#973c2b':'#34645d','#fff5df',{height:.7}).name='osaka-side-fascia';
  }
  // Lantern-lined covered arcade, red noren, upright original signage.
  for(const x of [-21,-17,-13,13,17,21]){

@@ -91,3 +91,53 @@ test('secondary districts contain distinct constructed landmarks and scenery bey
   }finally{m.dispose();}
  }}finally{globalThis.document=previous;}
 });
+
+test('every existing shop keeps arches and canopies clear of its complete sign band',()=>{
+ const previous=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>ctx})};
+ try{for(const language of['en','es','pt']){
+  const world=worldCatalog(language),m=worldMeshes({quality:'low'});
+  try{for(const place of world.locations.filter(p=>p.model!==false&&p.width&&p.id!=='tokyo_park')){
+   const root=makeCityBuilding({...m,batch:r=>r},new THREE.Group(),place,world.city(place.district==='osaka'?'osaka':'outdoors'));
+   const sign=root.getObjectByName('shop-fascia');assert.ok(sign,place.id);
+   // In building-local space: yaw/location must not hide the height collision.
+   const min=sign.position.y-sign.scale.y/2;
+   root.traverse(o=>{if(['storefront-arch','storefront-arch-pier','storefront-canopy'].includes(o.name)){
+    o.updateMatrix();o.geometry.computeBoundingBox();const box=o.geometry.boundingBox.clone().applyMatrix4(o.matrix);
+    assert.ok(box.max.y<min-.06,language+' '+place.id+' '+o.name+' clears fascia');
+   }});
+  }}finally{m.dispose();}
+ }}finally{globalThis.document=previous;}
+});
+
+import {makeTokyoTower} from './continuum-world-tokyo-tower.mjs';
+test('Tokyo Tower is an open lattice beyond the walking boundary with two proportioned observatories',()=>{
+ const previous=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>ctx})};
+ const m=worldMeshes({quality:'low'});
+ try{const root=new THREE.Group(),tower=makeTokyoTower(m,root);root.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(tower);assert.ok(box.max.z< -80);assert.ok(box.max.y>=52);
+  assert.equal(tower.userData.mainDeckRatio,150/333);assert.equal(tower.userData.topDeckRatio,250/333);
+  assert.equal(new THREE.Raycaster(new THREE.Vector3(3,2,-105),new THREE.Vector3(0,0,-1),0,30).intersectObject(tower,true).length,0,'air remains between the four structural legs');
+  assert.ok(metrics(tower).triangles<7500,'distant lattice has a bounded mobile cost');
+ }finally{m.dispose();globalThis.document=previous;}
+});
+
+import {makeOsakaWorld} from './continuum-world-osaka.mjs';
+test('Osaka side fascia clears the top window bays as well as the front signs',()=>{
+ const previous=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>ctx})};const m=worldMeshes({quality:'low'});
+ try{const root=makeOsakaWorld({...m,batch:r=>r});let count=0;root.traverse(o=>{if(o.name==='osaka-side-fascia'){count++;assert.ok(o.position.y-o.scale.y/2>6.5);}});assert.equal(count,3);}
+ finally{m.dispose();globalThis.document=previous;}
+});
+
+import {makeCityVehicle} from './continuum-world-city-vehicles.mjs';
+test('moving street vehicles retain glazing transparency and carry their shadow without entering the cached architecture map',()=>{
+ const previous=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>ctx})};
+ try{for(const language of['en','pt']){const m=worldMeshes({quality:'auto'});
+  try{const vehicle=makeCityVehicle(m,worldCatalog(language).city('osaka'));let glazing=0,contact=0;
+   vehicle.update(.1,35/1.1,false);const position=vehicle.root.position.clone();
+   vehicle.root.traverse(o=>{if(!o.isMesh)return;assert.equal(o.castShadow,false,'a moving object must not freeze into the cached sun map');if(o.material.opacity===.36)glazing++;if(o.geometry.type==='PlaneGeometry'&&o.position.y>.1)contact++;});
+   assert.ok(glazing>0,'fully visible windows keep their authored transparency');assert.ok(contact>0,'a shadow plane follows the vehicle root');
+   vehicle.update(.1,100,true);assert.deepEqual(vehicle.root.position,position,'reduced motion keeps the vehicle still');
+   vehicle.update(.1,0,false);vehicle.root.traverse(o=>{if(o.isMesh)assert.equal(o.material.opacity,0,'all components fade together at the route end');});
+  }finally{m.dispose();}
+ }}finally{globalThis.document=previous;}
+});

@@ -1,3 +1,4 @@
+import {makeCityVehicle} from './continuum-world-city-vehicles.mjs';
 import * as THREE from 'three';
 import {makeStreetTree} from './continuum-world-street-art.mjs';
 import {worldCatalog} from './continuum-world-catalog.mjs';
@@ -36,13 +37,8 @@ function movingCityTransport(root,meshes,city){
  if(!['london','lisboa'].includes(city.id))return;
  meshes.shape(root,'box',meshes.surface('asphalt',14,0x5f6d70),[30,.01,0],[6,.16,78]);
  if(city.id==='lisboa'){for(const x of [29.3,30.7])meshes.shape(root,'box',meshes.surface('metal',2,0x99a9a8),[x,.105,0],[.07,.03,76]);for(const z of [-28,-12,12,28])meshes.shape(root,'box',0x4c6264,[32.4,3,z],[.07,6,.07]);meshes.shape(root,'box',0x4c6264,[30,6,0],[.025,.025,76]);}
- const vehicle=new THREE.Group();root.add(vehicle);const color=city.id==='london'?0xa6382d:0xdbb344,b=(m,p,s)=>meshes.shape(vehicle,'box',m,p,s);
- b(color,[0,1.5,0],[2.4,2.7,7]);b(0x284b5d,[0,1.75,3.54],[1.9,1.15,.03]);for(const side of [-1,1])for(let z=-2.4;z<3;z+=1.25)b(0x486875,[side*1.21,1.85,z],[.03,1,1]);
- if(city.id==='lisboa'){b(0xe9e1c9,[0,2.65,0],[2.5,.3,7.2]);b(0x66746a,[0,3.05,0],[2.4,.35,6.3]);for(const x of[-.8,.8]){b(0xe7d5a1,[x,.85,3.56],[.35,.35,.08]);for(let z=-2.5;z<=2.5;z+=.35)b(0x83674b,[x*1.5,1.15,z],[.06,.25,.2]);}const pole=b(0x354c4c,[0,4.25,-.6],[.06,3.5,.06]);pole.rotation.x=.4;}
- if(city.id==='london'){b(color,[0,3.35,0],[2.4,1.2,7]);for(const side of [-1,1])for(let z=-2.4;z<3;z+=1.25)b(0x486875,[side*1.21,3.4,z],[.03,.8,1]);}
- for(const x of [-1.1,1.1])for(const z of [-2,2])meshes.shape(vehicle,'sphere',0x293b3f,[x,.35,z],[.22,.35,.35]);
- meshes.sign(vehicle,city.id==='london'?'CITY 24':'ELÉTRICO 28',[0,2.7,3.56],1.8,'#253b42');const paints=new Set();vehicle.traverse(o=>{if(o.isMesh){const source=o.material;o.material=meshes.special('city-vehicle-'+city.id+'-'+source.uuid,{color:source.color,map:source.map||null,emissive:source.emissive||0,roughness:.5,transparent:true,opacity:1});paints.add(o.material);}});meshes.batch(vehicle);vehicle.traverse(o=>{o.userData.worldBatch=false;});vehicle.position.x=30;
- root.userData.updateWorldCity=(dt,time,reduced)=>{if(!reduced)vehicle.position.z=-35+(time*1.1%70);const fade=Math.max(0,Math.min(1,(vehicle.position.z+35)/4,(35-vehicle.position.z)/4));paints.forEach(m=>m.opacity=fade);};
+ const vehicle=makeCityVehicle(meshes,city);root.add(vehicle.root);
+ root.userData.updateWorldCity=vehicle.update;
 }
 function palm(c,x,z){c.c(0x8c7958,[x,3,z],[.15,6,.15]);for(let n=0;n<8;n++){const a=n*Math.PI/4,leaf=c.ball(0x54764b,[x+Math.sin(a)*1.1,5.9,z+Math.cos(a)*1.1],[.3,.2,1.9]);leaf.rotation.y=a;leaf.rotation.z=.18;}}
 function foreground(c,city,secondary){
@@ -77,7 +73,7 @@ function foreground(c,city,secondary){
    for(let x=-38;x<=38;x+=1.4){b(d.metal,[x,.65,27],[.055,1.3,.055]);}b(d.metal,[0,1.3,27],[78,.08,.08]);
    if(city.id==='lisboa'){for(const x of[-17,17])b(d.trim,[x,.3,24],[11,.48,3]);}
   }else{
-   for(const side of[-1,1])for(const z of[-19,-7,7,19]){b(d.accent,[side*6,.45,z],[1.1,.8,2.8]);}
+   for(const side of[-1,1])for(const z of[-19,-7,7,19]){const wood=c.meshes.surface('wood',2,0x967c58);for(let n=0;n<5;n++)b(wood,[side*6-.4+n*.2,.51,z],[.15,.1,2.7]);for(const zz of[z-1,z+1])b(d.metal,[side*6,.28,zz],[.75,.46,.1]);for(let n=0;n<3;n++)b(wood,[side*6+side*.46,.76+n*.16,z],[.09,.12,2.7]);}
   }
  }
  for(const sideX of[-6,6])for(const z of secondary?[-5,9,21]:[-9,8,27]){const x=secondary&&z===-5?Math.sign(sideX)*9:sideX;b(d.metal,[x,2.7,z],[.075,5.4,.075]);if(city.id==='madrid'||city.id==='london'){b(d.metal,[x,5.2,z],[.6,.8,.6]);b(c.glow,[x,5.2,z],[.48,.62,.48]);c.meshes.shape(c.root,'cone',d.metal,[x,5.9,z],[.5,.5,.5]);}else b(c.glow,[x,5.4,z],[.65,.13,.45]);const lamp=new THREE.PointLight(0xffdba9,0,13,2);lamp.position.set(x,5,z);lamp.userData.worldLamp=true;lamp.userData.worldLampIntensity=35;lamp.userData.worldLampDistance=13;c.root.add(lamp);}

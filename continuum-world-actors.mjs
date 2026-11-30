@@ -129,7 +129,8 @@ export function makeWorldPerson(
   } else if (color === 0x597b89) {
     shape(body, "box", 0xc7c6aa, [0.09, 1.34, 0.125], [0.06, 0.035, 0.008]);
   }
-  contact(root, 0, 0, 1.15, 0.85);
+  const groundedShadow=contact(root, 0, 0, .82, .58);
+  groundedShadow.position.y=.012;
   const groups = [];
   root.traverse((object) => {
     if (object.isGroup) groups.push(object);
