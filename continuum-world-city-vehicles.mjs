@@ -45,7 +45,10 @@ export function makeCityVehicle(meshes,city){
   for(const x of[-.6,.6])b(0x8d6945,[x,.79,3.6],[.8,.09,.3]);
   meshes.sign(root,'28 · CENTRO',[0,2.7,3.58],1.8,'#253a32','#eee3bb',{height:.3});
  }
- const paints=new Map();root.traverse(o=>{if(o.isMesh){const source=o.material;
+ // Architecture shadows are cached. Moving vehicles use a following contact
+ // shadow instead of baking their first position into that static shadow map.
+ const contact=meshes.contact(root,0,0,2.4,6.9);contact.position.y=.112;
+ const paints=new Map();root.traverse(o=>{if(o.isMesh){o.castShadow=false;const source=o.material;
   const m=meshes.special('vehicle-fade-'+city.id+'-'+source.uuid,{color:source.color,map:source.map||null,roughness:source.roughness??.6,metalness:source.metalness??0,transparent:true,opacity:source.opacity??1,depthWrite:source.depthWrite});
   o.material=m;paints.set(m,source.opacity??1);
  }});meshes.batch(root);root.traverse(o=>{o.userData.worldBatch=false;});root.position.x=30;

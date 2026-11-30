@@ -127,3 +127,17 @@ test('Osaka side fascia clears the top window bays as well as the front signs',(
  try{const root=makeOsakaWorld({...m,batch:r=>r});let count=0;root.traverse(o=>{if(o.name==='osaka-side-fascia'){count++;assert.ok(o.position.y-o.scale.y/2>6.5);}});assert.equal(count,3);}
  finally{m.dispose();globalThis.document=previous;}
 });
+
+import {makeCityVehicle} from './continuum-world-city-vehicles.mjs';
+test('moving street vehicles retain glazing transparency and carry their shadow without entering the cached architecture map',()=>{
+ const previous=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>ctx})};
+ try{for(const language of['en','pt']){const m=worldMeshes({quality:'auto'});
+  try{const vehicle=makeCityVehicle(m,worldCatalog(language).city('osaka'));let glazing=0,contact=0;
+   vehicle.update(.1,35/1.1,false);const position=vehicle.root.position.clone();
+   vehicle.root.traverse(o=>{if(!o.isMesh)return;assert.equal(o.castShadow,false,'a moving object must not freeze into the cached sun map');if(o.material.opacity===.36)glazing++;if(o.geometry.type==='PlaneGeometry'&&o.position.y>.1)contact++;});
+   assert.ok(glazing>0,'fully visible windows keep their authored transparency');assert.ok(contact>0,'a shadow plane follows the vehicle root');
+   vehicle.update(.1,100,true);assert.deepEqual(vehicle.root.position,position,'reduced motion keeps the vehicle still');
+   vehicle.update(.1,0,false);vehicle.root.traverse(o=>{if(o.isMesh)assert.equal(o.material.opacity,0,'all components fade together at the route end');});
+  }finally{m.dispose();}
+ }}finally{globalThis.document=previous;}
+});
