@@ -228,5 +228,8 @@ jobs:
         if: always()
         with:
           name: continuum-world-realism-${{ matrix.width }}
-          path: .media-build/world-realism-qa-${{ matrix.width }}/*
+          retention-days: 7
+          path: |
+            .media-build/world-realism-qa-${{ matrix.width }}/*.png
+            .media-build/world-realism-qa-${{ matrix.width }}/results.json
           if-no-files-found: ignore
