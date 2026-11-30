@@ -42,6 +42,7 @@ test('shop fascia stays above the door frame and below the first upper window',(
 
 import {makeAirportBoarding} from './continuum-world-airport.mjs';
 import {makeEuropeanBoarding} from './continuum-world-european-rail.mjs';
+import {makeExpansionInterior} from './continuum-world-expansion-interiors.mjs';
 import {makeStationBoarding} from './continuum-world-transit.mjs';
 test('all four boarding connectors bury their end caps within the lobby wall, eliminating coplanar joints',()=>{
  const previous=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>ctx})};
@@ -49,6 +50,9 @@ test('all four boarding connectors bury their end caps within the lobby wall, el
   const m=worldMeshes({quality:'low'}),raw={...m,batch:r=>r};
   try{const root=new THREE.Group();if(language==='ja')makeStationBoarding(root,raw);else(language==='es'?makeEuropeanBoarding:makeAirportBoarding)(root,raw,worldCatalog(language).routes[0]);
    let count=0;root.updateMatrixWorld(true);root.traverse(o=>{if(o.name.startsWith('boarding-connector-')){count++;const bounds=new THREE.Box3().setFromObject(o);assert.ok(bounds.max.z< -6.09&&bounds.max.z> -6.3,language+' cap inside .3m lobby wall');}});assert.equal(count,3);
+   for(const scene of ['tokyo_station_hall','osaka_station_hall']){const lobby=language==='ja'?makeExpansionInterior(scene,raw):makeInternationalInterior(raw,language,scene);lobby.updateMatrixWorld(true);
+   const left=new THREE.Box3().setFromObject(lobby.getObjectByName('boarding-lobby-wall')),right=new THREE.Box3().setFromObject(lobby.getObjectByName('boarding-lobby-right')),header=new THREE.Box3().setFromObject(lobby.getObjectByName('boarding-lobby-header'));
+   assert.ok(header.min.x>=left.max.x-1e-6&&header.max.x<=right.min.x+1e-6,language+' '+scene+' header never overlaps the coplanar wall faces');}
   }finally{m.dispose();}
  }}finally{globalThis.document=previous;}
 });
@@ -70,8 +74,9 @@ test('aircraft have curved open shells, swept wings and transverse engine axes; 
 });
 test('secondary districts contain distinct constructed landmarks and scenery beyond the walkable bounds',()=>{
  const previous=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>ctx})};
- try{for(const [language,landmarks]of [['en',['elizabeth-tower','tower-bridge','london-eye']],['es',['sagrada-familia','sagrada-bell-tower','boqueria-market']],['pt',['rua-augusta-arch','belem-tower','tagus-suspension-bridge']]]){
+ try{for(const [language,landmarks]of [['en',['elizabeth-tower','tower-bridge','london-eye']],['es',['sagrada-familia','sagrada-bell-tower','boqueria-market','arc-de-triomf']],['pt',['rua-augusta-arch','belem-tower','tagus-suspension-bridge']]]){
   const m=worldMeshes({quality:'low'});try{const root=makeInternationalCity({...m,batch:r=>r},language,'osaka');root.updateMatrixWorld(true);for(const name of landmarks){const object=root.getObjectByName(name);assert.ok(object,name);const box=new THREE.Box3().setFromObject(object);assert.ok(box.max.y>3,name+' has architectural height');assert.ok(box.max.z< -25||box.min.z>24,name+' outside player path');}
+   if(language==='es'){const arch=root.getObjectByName('arc-de-triomf'),direction=new THREE.Vector3(0,0,1);assert.equal(new THREE.Raycaster(new THREE.Vector3(0,3,60),direction,0,10).intersectObject(arch).length,0,'triumphal arch has a genuinely open portal');assert.ok(new THREE.Raycaster(new THREE.Vector3(0,11,60),direction,0,10).intersectObject(arch).length>0);}
    assert.ok(worldPath('osaka',{x:-7,z:6},{x:17,z:20.5}).length);
   }finally{m.dispose();}
  }}finally{globalThis.document=previous;}

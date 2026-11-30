@@ -59,6 +59,16 @@ export function makeDistrictLandmarks(root,meshes,city){
   for(const x of[-29,-22,-15]){arch(x,6.5,25.2,3.3,0x3a625b);for(const side of[-1,1])b(0x3a625b,[x+side*3.3,3.2,25.2],[.2,6.4,.2]);}
   meshes.sign(root,'MERCAT · FLORS I FRUITA',[-22,5.2,24.9],10,'#3e5a48');
   for(let i=0;i<15;i++){const a=(i/14-.5)*Math.PI,x=Math.sin(a)*2.6,z=14+Math.cos(a)*2.6;const bench=b([0x478f9b,0xe1c377,0xc57a58,0x689863][i%4],[x,.65,z],[.7,.36,.8]);bench.rotation.y=a;b(c.tile,[x,1,z],[.65,.6,.22]).rotation.y=a;}
+  // Arc de Triomf closes the reverse vista instead of exposing an empty map edge.
+  const archBrick=meshes.special('barcelona-triumphal-brick',{map:c.brick.map,color:0xe4a078,roughness:.9,emissive:0xa86440,emissiveIntensity:0});archBrick.userData.tokyoNight={day:0,night:.15};
+  const outline=new THREE.Shape();outline.moveTo(-6,0);outline.lineTo(6,0);outline.lineTo(6,14);outline.lineTo(-6,14);outline.closePath();
+  const opening=new THREE.Path();opening.moveTo(-3,0);opening.lineTo(-3,6);opening.absarc(0,6,3,Math.PI,0,true);opening.lineTo(3,0);opening.closePath();outline.holes.push(opening);
+  const triumph=meshes.custom(root,new THREE.ExtrudeGeometry(outline,{depth:3,bevelEnabled:false,curveSegments:20}),archBrick);triumph.position.z=64;triumph.name='arc-de-triomf';
+  b(stone,[0,14.1,65.5],[13,.5,3.6]);b(stone,[0,12.7,63.85],[10.5,.65,.18]);
+  const archBand=meshes.custom(root,new THREE.TorusGeometry(3.2,.18,6,32,Math.PI),stone);archBand.position.set(0,6,63.75);
+  for(const x of[-4.8,4.8]){b(stone,[x,.5,65.5],[2.8,1,3.7]);b(archBrick,[x,6,63.78],[.6,11,.3]);c.ball(stone,[x,10.9,63.6],[.65,.65,.1]);for(const z of[64.2,66.8]){c.c(archBrick,[x,15.2,z],[.65,2,.65]);c.c(stone,[x,16.3,z],[.85,.25,.85]);cone(archBrick,[x,17.2,z],[.8,1.6,.8]);}}
+  for(let x=-4;x<=4;x+=1)c.ball(stone,[x,12.7,63.7],[.32,.23,.08]);
+  const archTitle=meshes.sign(root,'BARCELONA',[0,11.4,63.7],5.7,'#985e45');archTitle.rotation.y=Math.PI;
   kiosk(c,'FLORS · RAMBLA',0,-13,0x497d65);
   for(const x of[-1.6,1.6]){c.c(0xb57c55,[x,.5,8],[.42,.9,.42]);c.ball(0x4e7b4c,[x,1.4,8],[.8,.7,.8]);}
  }else if(city.id==='lisboa'){

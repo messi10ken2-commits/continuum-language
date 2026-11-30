@@ -131,7 +131,7 @@ export function makeCityInterior(meshes,language,scene){
  const station=place.style==='station',market=place.style==='arcade',courtyard=place.style==='community'&&city.id==='madrid';const h=market||station||city.id==='sao-paulo'?6.8:city.id==='new-york'?6.2:5.5;
  const wall=city.id==='new-york'||city.id==='london'?c.brick:meshes.surface('concrete',5,city.id==='madrid'?0xe9c99e:city.id==='sao-paulo'?0xb8beb2:0xe6dfc8);
  b(c.floor,[0,-.1,0],[14,.2,12]);
- if(station){b(wall,[-1.75,h/2,-6.15],[10.5,h,.3]).name='boarding-lobby-wall';b(wall,[6.75,h/2,-6.15],[.5,h,.3]);b(wall,[4.8,(h+4.1)/2,-6.15],[3.4,h-4.1,.3]);}
+ if(station){b(wall,[-1.75,h/2,-6.15],[10.5,h,.3]).name='boarding-lobby-wall';b(wall,[6.75,h/2,-6.15],[.5,h,.3]).name='boarding-lobby-right';b(wall,[5,(h+4.1)/2,-6.15],[3,h-4.1,.3]).name='boarding-lobby-header';}
  else if(!courtyard)b(wall,[0,h/2,-6.15],[14.3,h,.3]);
  for(const side of[-1,1]){b(wall,[side*7.15,h/2,0],[.3,h,12]);
   if(scene==='tokyo_cafe'||scene==='tokyo_konbini'){

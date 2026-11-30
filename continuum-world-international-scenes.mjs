@@ -96,7 +96,7 @@ export function makeInternationalCity(meshes,language,scene='outdoors'){
  const world=worldCatalog(language),city=world.city(scene),d=cityDesigns[city.id],root=new THREE.Group(),c=cityCraft(meshes,root,city),secondary=scene==='osaka';
  root.name=city.name+' · '+city.area;root.userData={worldCity:city.id,worldLanguage:language,cityDesign:d.revision,cityArchitecture:d.facade,cityFeatures:[...d.features],streetProgram:d.street};
  const waterfront=secondary&&city.id!=='barcelona';
- c.b(c.floor,[0,secondary?-.04:-.1,secondary?(waterfront?-43:-33):-3],[100,.2,secondary?(waterfront?140:160):100]);
+ c.b(c.floor,[0,secondary?-.04:-.1,secondary?(waterfront?-43:-11.5):-3],[100,.2,secondary?(waterfront?140:203):100]);
  if(!secondary)c.b(c.floor,[0,-.037,-20.5],[22,.2,15]);
  foreground(c,city,secondary);
  const places=world.locations.filter(p=>(p.district||'tokyo')===(secondary?'osaka':'tokyo')&&p.id!=='tokyo_park'&&p.model!==false);

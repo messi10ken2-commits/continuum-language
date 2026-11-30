@@ -33,7 +33,7 @@ try{for(const name of(process.env.QA_BROWSERS||'chromium,webkit').split(','))for
   await page.goto(base+'?shot='+shot+(night?'&night=1':''));await ready();await noOverflow();
   if(['vehicle','tail','joint','cabin'].includes(shot))assert.equal(await page.locator('.cw-renderer').getAttribute('data-world-vehicle'),language==='es'?'iberian-intercity':language==='pt'?'lusophone-twinjet':'atlantic-widebody');
   await page.screenshot({path:new URL('detail-'+width+'-'+shot+(night?'-night':'')+'.png',dir).pathname});
-  if(['vista','tail'].includes(shot)&&!night){await page.mouse.move(width*.52,430);await page.mouse.down();await page.mouse.move(width*.52,385,{steps:12});await page.mouse.up();await page.waitForFunction(()=>Number(document.querySelector('.cw-renderer').dataset.pitch)<0);await page.screenshot({path:new URL('detail-'+width+'-'+shot+'-up.png',dir).pathname});}
+  if(['vista','tail'].includes(shot)&&!night){await page.mouse.move(width*.52,430);await page.mouse.down();await page.mouse.move(width*.52,shot==='tail'?350:385,{steps:12});await page.mouse.up();await page.waitForFunction(()=>Number(document.querySelector('.cw-renderer').dataset.pitch)<0);await page.screenshot({path:new URL('detail-'+width+'-'+shot+'-up.png',dir).pathname});}
 
  }
  await page.goto(base+'?scene=tokyo_cafe&browse=true');await ready();assert.ok(Number(await page.locator('.cw-renderer').getAttribute('data-customers'))>0);
