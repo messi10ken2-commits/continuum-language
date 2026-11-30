@@ -4,7 +4,7 @@ import {worldMeshes} from './continuum-world-scenes.mjs';
 import {worldCatalog} from './continuum-world-catalog.mjs';
 import {makeInternationalCity,makeInternationalInterior} from './continuum-world-international-scenes.mjs';
 import {worldScenario} from './continuum-world-missions.mjs';
-import {worldScenes,worldPath,isWorldWalkable,clearWorldCameraSegment} from './continuum-world-model.mjs';
+import {worldScenes,worldPath,isWorldWalkable,clearWorldCameraSegment,worldCameraBoom} from './continuum-world-model.mjs';
 // Geometry-only canvas double. Browser evidence is required for painted pixels.
 const noop=()=>{},ctx=new Proxy({measureText:()=>({width:100}),createLinearGradient:()=>({addColorStop:noop}),createRadialGradient:()=>({addColorStop:noop}),getImageData:()=>({data:new Uint8ClampedArray(1024*1024*4)})},{get:(target,key)=>target[key]||noop});
 function metrics(root){let triangles=0,meshes=0;root.traverse(o=>{if(o.isMesh){meshes++;const g=o.geometry;triangles+=(g.index?g.index.count:g.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);for(const attribute of Object.values(g.attributes))for(const n of attribute.array)assert.ok(Number.isFinite(n));}});return {triangles,meshes};}
@@ -58,7 +58,11 @@ test('all four boarding connectors bury their end caps within the lobby wall, el
    assert.equal(clearWorldCameraSegment(scene,{x:0,z:0},{x:12,z:0}),false,'camera stays inside the concourse wall');
    assert.equal(clearWorldCameraSegment(scene,{x:0,z:0},{x:0,z:-4.8}),true,'camera still clears low service furniture');
    assert.equal(clearWorldCameraSegment(scene,{x:4.8,z:-4.2},{x:4.8,z:-11.7}),true,'open corridor remains clear');
-   assert.equal(clearWorldCameraSegment(scene,{x:8,z:-11.7},{x:8,z:-16.5}),true,'open boarding doorway remains clear');}
+   assert.equal(clearWorldCameraSegment(scene,{x:8,z:-11.7},{x:8,z:-16.5}),true,'open boarding doorway remains clear');
+   const pivot={x:4.8,y:1.25,z:-8},desired={x:10.6,y:2.4,z:-8},arm=worldCameraBoom(scene,pivot,desired);
+   assert.ok(clearWorldCameraSegment(scene,pivot,arm));assert.ok(arm.x>6.29&&arm.x<=6.3,'boom stops at the wall without a coarse gap');
+   assert.ok(Math.abs((arm.y-pivot.y)/(arm.x-pivot.x)-(desired.y-pivot.y)/(desired.x-pivot.x))<1e-8,'retraction preserves the viewing angle');
+   assert.equal(clearWorldCameraSegment(scene,pivot,{...arm,x:arm.x+.012}),false,'boom cannot extend through the wall');}
   }finally{m.dispose();}
  }}finally{globalThis.document=previous;}
 });

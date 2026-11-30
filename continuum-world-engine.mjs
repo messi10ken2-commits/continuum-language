@@ -14,6 +14,7 @@ import {
 import {
   clearWorldSegment,
   clearWorldCameraSegment,
+  worldCameraBoom,
   isWorldWalkable,
   moveWorldActor,
   movementVector,
@@ -553,16 +554,8 @@ export async function createWorldEngine(
     // Detailed rooms have a ceiling. Keep the boom inside even at maximum tilt.
     if (indoor) desiredCamera.y = Math.min(3.35, desiredCamera.y);
     // Shorten the camera boom before it crosses a wall, then keep it in the walkable volume.
-    const ground = { x: desiredCamera.x, z: desiredCamera.z };
-    for (let fraction = 1; fraction >= 0; fraction -= 0.08) {
-      ground.x = position.x + (desiredCamera.x - position.x) * fraction;
-      ground.z = position.z + (desiredCamera.z - position.z) * fraction;
-      if (clearWorldCameraSegment(initial.scene, position, ground, 0.18)) {
-        desiredCamera.x = ground.x;
-        desiredCamera.z = ground.z;
-        break;
-      }
-    }
+    const arm=worldCameraBoom(initial.scene,cameraTarget,desiredCamera,.18);
+    desiredCamera.set(arm.x,indoor?Math.min(3.35,arm.y):arm.y,arm.z);
     const talking=settings.talking;
     if(talking){
       const npcPoint={x:talking.x,z:talking.z};

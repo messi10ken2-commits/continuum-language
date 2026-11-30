@@ -266,6 +266,20 @@ export function clearWorldCameraSegment(scene, from, to, radius=.18) {
   const t=(6-radius-from.z)/(to.z-from.z),x=from.x+(to.x-from.x)*t;
   return t>=0&&t<=1&&Math.abs(x)<=1.02;
 }
+// Resolve the longest clear boom continuously; coarse 8% steps caused jumps
+// beside walls. Interpolate height too, retaining the viewing angle as it retracts.
+export function worldCameraBoom(scene,from,to,radius=.18){
+ let fraction=1;
+ if(!clearWorldCameraSegment(scene,from,to,radius)){
+  let low=0,high=1;
+  for(let i=0;i<10;i++){
+   const middle=(low+high)/2,point={x:from.x+(to.x-from.x)*middle,z:from.z+(to.z-from.z)*middle};
+   if(clearWorldCameraSegment(scene,from,point,radius))low=middle;else high=middle;
+  }
+  fraction=low;
+ }
+ return {x:from.x+(to.x-from.x)*fraction,y:from.y+(to.y-from.y)*fraction,z:from.z+(to.z-from.z)*fraction,fraction};
+}
 // Bounded grid search is used only when the companion's direct path is obstructed.
 export function worldPath(scene, from, to) {
   if (!isWorldWalkable(scene, from) || !isWorldWalkable(scene, to)) return [];
