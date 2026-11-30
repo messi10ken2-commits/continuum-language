@@ -1,29 +1,57 @@
 import * as THREE from 'three';
-// Uses the same measured accessible connector and boarding point as rail halls.
+// All families retain the measured, level gate → lounge → doorway route.
 export function makeAirportBoarding(root,meshes,route){
- const {shape,surface,sign}=meshes,steel=surface('metal',2,0x8a989e),wall=surface('concrete',4,0xd9e0dc),box=(m,p,s)=>shape(root,'box',m,p,s);
- box(surface('tile',8,0xc5d0cc),[4.8,-.1,-8],[3.4,.2,4]);
- for(const x of [3,6.6]){box(wall,[x,2.4,-8],[.2,4.8,4]);for(const z of [-7,-8.5])box(0x597b86,[x-.012,2.4,z],[.22,1.8,1.1]);}
- box(wall,[4.8,4.85,-8],[3.8,.1,4]);
- for(const x of [3.55,6.05]){box(steel,[x,.52,-7.4],[.48,1.04,1.8]);box(0x263f49,[x,1.08,-7.1],[.32,.06,.38]);const gate=box(0x4c928b,[x+(x<4.8?.35:-.35),.7,-7.1],[.55,.45,.06]);gate.userData.worldGate={side:x<4.8?1:-1,home:gate.position.x};gate.userData.worldBatch=false;}
+ const portuguese=route.language==='pt',accent=portuguese?0x287367:0x25465e,seat=portuguese?0x5c796d:0x3f546c;
+ const {shape,surface,sign}=meshes,steel=surface('metal',2,0x8a989e),wall=surface('concrete',4,0xd9e0dc),b=(m,p,s,name)=>{const o=shape(root,'box',m,p,s);if(name)o.name=name;return o;};
+ b(surface('tile',8,0xc5d0cc),[4.8,-.1,-8],[3.4,.2,4]);
+ // Caps finish inside the lobby wall thickness, never on its front face.
+ for(const x of [3,6.6])b(wall,[x,2.4,-8.12],[.2,4.8,4],'boarding-connector-wall');
+ b(wall,[4.8,4.85,-8.12],[3.8,.1,4],'boarding-connector-roof');
+ for(const x of [3.55,6.05]){b(steel,[x,.52,-7.4],[.48,1.04,1.8]);b(accent,[x,1.08,-7.1],[.32,.06,.38]);const gate=b(0x4c928b,[x+(x<4.8?.35:-.35),.7,-7.1],[.55,.45,.06]);gate.userData.worldGate={side:x<4.8?1:-1,home:gate.position.x};gate.userData.worldBatch=false;}
  sign(root,route.platform+' →',[4.8,3.4,-6.4],3,'#24485c');
- box(surface('tile',8,0xb3c1c2),[7,-.15,-12],[28,.3,4]);
- for(const x of [-6,0,16,20])box(steel,[x,2.5,-10.4],[.2,5,.2]);
- box(steel,[7,5,-12],[28,.12,5]);
- for(const x of [-2,6,14]){shape(root,'box',0xf4f2df,[x,4.86,-12],[4,.04,.35],true);sign(root,route.toName,[x,3.6,-12.5],3.6,'#24485c');}
- const skin=meshes.special('world-aircraft-skin',{color:0xe8eeee,roughness:.31,metalness:.24}),blue=0x315f7d;
- box(skin,[8,-.06,-16.2],[25.4,.12,4.3]);box(skin,[8,3.5,-16.2],[25.4,.2,4.4]);box(skin,[8,1.75,-18.45],[25.4,3.5,.18]);
- for(const[x,w]of[[1.1,11.8],[14.9,11.8]]){box(skin,[x,.6,-14],[w,1.2,.18]);box(blue,[x,1.12,-13.89],[w,.15,.035]);box(skin,[x,3.1,-14],[w,.6,.18]);}
- for(let x=-3.8;x<20;x+=2.2){if(x>6.5&&x<9.5)continue;box(skin,[x+1.05,2.05,-14],[.3,1.5,.18]);const window=shape(root,'rounded',0x50798b,[x,2.05,-14.015],[1.05,.82,.07]);window.scale.x=.8;box(0x50798b,[x,2.05,-18.32],[.9,.75,.065]);}
- box(steel,[8,.025,-14.02],[1.9,.05,.4]);for(const x of [7,9])box(steel,[x,1.65,-14],[.12,3.3,.22]);
- for(const x of [-2,1,4,12,15,18]){box(0x3d596b,[x,.5,-17.4],[1.5,.2,.8]);box(0x3d596b,[x,.95,-17.75],[1.5,.9,.16]);box(0xd8d8ce,[x,1.4,-17.76],[1.3,.18,.12]);box(steel,[x,.22,-17.4],[.7,.4,.5]);}
- for(const z of [-14.5,-17.8])box(skin,[8,2.9,z],[24,.35,.55]);
- sign(root,route.toName,[8,2,-18.3],3,'#24485c');sign(root,'E8',[8,3.1,-13.87],1.3,'#24485c');
- // Readable aircraft silhouette beyond the passenger cabin, outside walk bounds.
- const nose=shape(root,'sphere',skin,[-7.2,1.6,-16.2],[3.1,1.8,2.05]);
- box(0x233e4b,[-8.3,2.25,-15.5],[1.8,.55,1.1]);
- const wing=box(skin,[10,.45,-22],[11,.18,8]);wing.rotation.y=-.2;
- const fin=box(blue,[20,4.6,-16.3],[3.5,4,.18]);fin.rotation.z=-.3;
- for(const x of [5,14]){const engine=shape(root,'cylinder',steel,[x,-.1,-23],[.85,2.4,.85]);engine.rotation.x=Math.PI/2;shape(root,'sphere',0x263d46,[x,-.1,-21.8],[.62,.62,.08]);}
- root.userData.transportMode='flight';
+ b(surface('tile',8,0xb3c1c2),[7,-.15,-12],[28,.3,4]);
+ // A glazed departure lounge replaces the railway platform and tracks.
+ const glass=meshes.special('airport-gate-glass',{color:0x85a7b1,transparent:true,opacity:.2,roughness:.15,depthWrite:false});
+ for(const[x,w]of[[-1,16],[15,12]]){b(glass,[x,2,-14],[w,4,.06]);b(steel,[x,.3,-13.94],[w,.15,.12]);b(steel,[x,4,-13.94],[w,.1,.12]);}
+ for(const x of [-6,-2,2,6,10,14,18,20])b(steel,[x,2.5,-13.94],[.09,5,.12]);
+ b(wall,[7,5.1,-12],[28,.2,4]);
+ for(const x of [-2,14]){shape(root,'box',0xf4f2df,[x,4.96,-12],[5,.04,.5],true);sign(root,route.toName,[x,3.9,-13.82],3.6,'#24485c');}
+ sign(root,portuguese?'PORTA E8 · EMBARQUE':'GATE E8 · BOARDING',[8,3.65,-13.8],3.2,'#24485c');
+ const skin=meshes.special('aircraft-skin-'+route.language,{color:portuguese?0xf0eee1:0xe8eeee,roughness:.3,metalness:.24}),inner=meshes.special('aircraft-cabin-'+route.language,{color:0xe3ded1,side:THREE.BackSide,roughness:.7});
+ // Circular fuselage, with a genuinely open door section. Axis X, nose left.
+ const radius=portuguese?2.23:2.35,cy=1.35,cz=-16.8;
+ function shell(x0,x1,a0,a1,mat,r,name){
+  const points=[],uv=[],indices=[],segments=32;
+  for(const x of[x0,x1])for(let j=0;j<=segments;j++){const a=a0+(a1-a0)*j/segments;points.push(x,cy+r*Math.cos(a),cz+r*Math.sin(a));uv.push((x-x0)/(x1-x0),j/segments);}
+  for(let j=0;j<segments;j++){const a=j,b=j+segments+1;indices.push(a,a+1,b,a+1,b+1,b);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();const o=meshes.custom(root,g,mat);o.name=name;return o;
+ }
+ for(const[x0,x1,a0,a1]of[[-4.7,6.9,0,Math.PI*2],[9.1,20.7,0,Math.PI*2],[6.9,9.1,-Math.PI,0],[6.9,9.1,0,.78],[6.9,9.1,2.23,Math.PI]]){
+  shell(x0,x1,a0,a1,skin,radius,'aircraft-fuselage');shell(x0,x1,a0,a1,inner,radius-.075,'aircraft-cabin-liner');
+ }
+ b(surface('carpet',5,0x586768),[8,-.06,-16.2],[25.4,.12,4.3]);
+ for(const z of[-14.55,-18.12])b(skin,[8,2.8,z],[24,.36,.5]);
+ for(const x of[-3.5,-1.3,.9,3.1,5.3,10.5,12.7,14.9,17.1,19.3]){
+  // Raised oval frames sit centimetres above the curved skin; no coplanar decals.
+  for(const side of[-1,1]){const a=side*1.32,z=cz+radius*Math.sin(a),y=cy+radius*Math.cos(a);const frame=shape(root,'sphere',0xb3bfc0,[x,y,z],[.4,.52,.08]);frame.rotation.x=-side*.25;const pane=shape(root,'sphere',0x3b657b,[x,y,z+side*.08],[.3,.4,.055]);pane.rotation.x=-side*.25;}
+ }
+ // Seat pods face forward along the fuselage, within the existing seat footprints.
+ for(const x of[-2,1,4,12,15,18]){b(steel,[x,.23,-17.4],[.9,.4,.65]);shape(root,'rounded',seat,[x,.56,-17.4],[1,.22,.68]);shape(root,'rounded',seat,[x+.48,1.08,-17.4],[.2,1,.72]);b(0xd4c5a5,[x+.35,1.52,-17.4],[.16,.18,.59]);for(const z of[-17.77,-17.03])b(accent,[x,.85,z],[1.2,.12,.06]);}
+ for(const x of[6.96,9.04])b(steel,[x,1.55,-14.42],[.12,3.1,.38]);b(steel,[8,.025,-14.25],[2,.05,.8]);
+ for(const x of[6.98,9.02])for(let z=-14.1;z>-14.6;z-=.12)b(0x707c7d,[x,1.65,z],[.08,3.3,.055]);
+ sign(root,portuguese?'SAÍDA':'EXIT',[8,2.9,-14.26],1.3,'#245f53');
+ // Tapered cockpit, swept wings, nacelles and empennage are structural geometry.
+ const nose=shape(root,'sphere',skin,[-6.25,1.35,cz],[portuguese?2.1:3,2.12,radius]);nose.name='aircraft-nose';
+ const cockpit=shape(root,'sphere',0x263c48,[-7.15,2.15,cz+.35],[1.15,.55,1.7]);cockpit.name='aircraft-cockpit';
+ for(const side of[-1,1]){
+  const s=new THREE.Shape();s.moveTo(1.5,0);s.lineTo(13,0);s.lineTo(17,side*11);s.lineTo(14.8,side*11);s.lineTo(6.5,side*2);s.closePath();
+  const wing=meshes.custom(root,new THREE.ExtrudeGeometry(s,{depth:.16,bevelEnabled:false}),skin);wing.rotation.x=-Math.PI/2;wing.position.set(0,.1,cz);wing.name='aircraft-swept-wing';
+  const engine=shape(root,'cylinder',steel,[10,-.3,cz+side*6.5],[.9,2.8,.9]);engine.rotation.z=Math.PI/2;engine.name='aircraft-engine';
+  const intake=shape(root,'cylinder',0x253c44,[8.55,-.3,cz+side*6.5],[.73,.055,.73]);intake.rotation.z=Math.PI/2;
+  const stabilizer=b(accent,[21,1.4,cz+side*3],[5,.16,6]);stabilizer.rotation.y=side*.3;stabilizer.name='aircraft-tailplane';
+  if(portuguese){const tip=b(accent,[16.1,1,cz+side*10.8],[1.7,1.8,.13]);tip.rotation.z=-.2;}
+ }
+ const tailShape=new THREE.Shape();tailShape.moveTo(18,1.3);tailShape.lineTo(23,1.3);tailShape.lineTo(portuguese?22:23,8.4);tailShape.lineTo(20.5,7.8);tailShape.closePath();const fin=meshes.custom(root,new THREE.ExtrudeGeometry(tailShape,{depth:.2,bevelEnabled:false}),accent);fin.position.z=cz-.1;fin.name='aircraft-fin';
+ sign(root,route.toName,[8,2,-18.24],3,'#24485c');
+ root.userData.transportMode='flight';root.userData.vehicleModel=portuguese?'lusophone-twinjet':'atlantic-widebody';
 }

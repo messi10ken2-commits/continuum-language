@@ -98,6 +98,7 @@ export async function createWorldEngine(
     return null;
   }
   scene.add(environment);
+  host.dataset.worldVehicle=environment.userData.vehicleModel||'';
   host.dataset.worldDesign=environment.userData.cityDesign||"japan-original";
   host.dataset.worldArchitecture=environment.userData.cityArchitecture||"japan-original";
   host.dataset.worldStreet=environment.userData.streetProgram||"interior";
@@ -205,8 +206,8 @@ export async function createWorldEngine(
     slowSamples = 0;
   let position = { ...initial.position },
     yaw = initial.yaw,
-    pitch = 0.2,
-    cameraYaw = initial.yaw, cameraPitch = .2, followSpeed = 0, joyWeight = 0,
+    pitch = language!=='ja'&&initial.scene==='osaka'?.1:.2,
+    cameraYaw = initial.yaw, cameraPitch = pitch, followSpeed = 0, joyWeight = 0,
     companionPosition = worldCompanionSpawn(initial.scene, position);
   if (!isWorldWalkable(initial.scene, companionPosition))
     companionPosition = { ...position };
@@ -477,6 +478,7 @@ export async function createWorldEngine(
     const quietHours=hourForCrowd<6||hourForCrowd>=19;
     pedestrians.forEach((pedestrian,i)=>{pedestrian.actor.root.visible=!quietHours||i<Math.max(1,Math.ceil(pedestrians.length/2));if(pedestrian.actor.root.visible)pedestrian.update(dt,walkTime,reduced,[position,companionPosition]);});
     environment.userData.updateWorldCity?.(dt,walkTime,reduced);
+    environment.userData.updateWorldDistrict?.(dt,walkTime,reduced);
     customers.forEach(c=>c.update(dt,walkTime,reduced,[position,companionPosition]));
     life.update(dt,walkTime,{...settings,localHour:worldHour(language,initial.scene),reduced,fps,position,companion:companionPosition});
     host.dataset.weather=life.root.userData.weather;host.dataset.customers=String(customers.length);host.dataset.traffic=String(life.root.userData.traffic);
