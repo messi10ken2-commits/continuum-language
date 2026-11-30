@@ -1,3 +1,4 @@
+import {isPlatformOwner} from './profiles-api.mjs';
 import {worldCatalog} from './continuum-world-catalog.mjs';
 import {worldState,writeWorldState,validWorldLanguage} from './continuum-world-state.mjs';
 import {worldLocationsFor,internationalWorlds,worldHour,worldDayFor} from './continuum-world-international-data.mjs';
@@ -118,7 +119,15 @@ export async function handleWorld({route,req,res,pool,required,json,send,fail,li
  const user=await required(req,'learner');
  const language=new URL(req.url,'http://localhost').searchParams.get('language')||'ja';if(!validWorldLanguage(language))fail(400,'Choose a supported World language');
  const catalog=worldCatalog(language),worldLocations=catalog.locations,worldDistricts=catalog.districts,worldRailRoutes=catalog.routes,worldMissions=catalog.missions;
- const worldStory=(...args)=>worldStoryBase(...args,language),allowedWorldChoice=(...args)=>allowedWorldChoiceBase(...args,language),experienceView=value=>experienceViewBase(value,language),availableWorldMissions=(awards)=>availableWorldMissionsBase(awards,worldDayFor(language),language);
+ // Exploration preview is granted only to the authenticated, configured owner.
+ // It projects access, never mission awards, XP, learning evidence or consent.
+ const unrestrictedExploration=isPlatformOwner(user);
+ const worldStory=(...args)=>{
+  const story=worldStoryBase(...args,language);
+  return unrestrictedExploration?{...story,places:story.places.map(p=>({...p,unlocked:true})),districts:story.districts.map(d=>({...d,unlocked:true})),choices:story.choices.map(c=>({...c,unlocked:true}))}:story;
+ };
+ const allowedWorldChoice=(id,option,awards)=>unrestrictedExploration?catalog.choices.some(c=>c.id===id&&c.options.some(o=>o.id===option)):allowedWorldChoiceBase(id,option,awards,language);
+ const experienceView=value=>experienceViewBase(value,language),availableWorldMissions=awards=>availableWorldMissionsBase(awards,worldDayFor(language),language).map(m=>unrestrictedExploration?{...m,locked:false}:m);
 
  if(route==='/api/world/learning'&&req.method==='GET'){const lang=language;res.setHeader('Cache-Control','private, no-store');send(res,200,{records:await worldLearningRecords(pool,user.id,language)});return true;}
  const privacyWrite=(route==='/api/world/memory-consent'&&req.method==='PUT')||(/^\/api\/world\/npc-memories(?:\/[a-f0-9-]{36})?$/.test(route)&&req.method==='DELETE');
@@ -131,9 +140,9 @@ export async function handleWorld({route,req,res,pool,required,json,send,fail,li
   const assessment=(await pool.query("SELECT result FROM assessments WHERE user_id=$1 AND language=$2 AND completed_at IS NOT NULL ORDER BY completed_at DESC LIMIT 1",[user.id,language])).rows[0]?.result;
   const level=assessment?.level||profile?.level;
   const memories=(await pool.query('SELECT id,npc_id,summary,expires_at FROM world_npc_memories WHERE user_id=$1 AND language=$2 ORDER BY created_at DESC LIMIT 50',[user.id,language])).rows;
-  send(res,200,{enabled:true,language,available:!!(process.env.GEMINI_API_KEY||process.env.OPENAI_API_KEY),level:['A1','A2','B1','B2','C1'].includes(level)?level:'A1',settings:worldConversationSettings(p.conversation_settings),journey:worldStory(awards,p.story_choices,p.memory_enabled),experience:experienceView(p.experience_state),consent:{enabled:p.memory_enabled,version:p.memory_version},missions:availableWorldMissions(awards),xp:awards.reduce((n,a)=>n+a.xp,0),achievements:worldMissions.filter(m=>m.type==='main'&&awards.some(a=>a.mission_id===m.id)).map(m=>m.id),memories,records:await worldLearningRecords(pool,user.id,language)});return true;
+  send(res,200,{enabled:true,language,unrestrictedExploration,available:!!(process.env.GEMINI_API_KEY||process.env.OPENAI_API_KEY),level:['A1','A2','B1','B2','C1'].includes(level)?level:'A1',settings:worldConversationSettings(p.conversation_settings),journey:worldStory(awards,p.story_choices,p.memory_enabled),experience:experienceView(p.experience_state),consent:{enabled:p.memory_enabled,version:p.memory_version},missions:availableWorldMissions(awards),xp:awards.reduce((n,a)=>n+a.xp,0),achievements:worldMissions.filter(m=>m.type==='main'&&awards.some(a=>a.mission_id===m.id)).map(m=>m.id),memories,records:await worldLearningRecords(pool,user.id,language)});return true;
  }
- if(route==='/api/world/experience'&&req.method==='POST'){limited(req,'world-experience-'+user.id,40);send(res,200,await worldExperienceAction({pool,userId:user.id,data:await json(req),fail,language}));return true;}
+ if(route==='/api/world/experience'&&req.method==='POST'){limited(req,'world-experience-'+user.id,40);send(res,200,await worldExperienceAction({pool,userId:user.id,data:await json(req),fail,language,unrestrictedExploration}));return true;}
  if(route==='/api/world/journey-choice'&&req.method==='PUT'){
   limited(req,'world-choice-'+user.id,30);const d=await json(req);if(!d||typeof d!=='object'||Array.isArray(d))fail(400,'Choose a valid World destination');
   await billingTransaction(pool,async c=>{const state=await policy(c,user.id,true,language);const awards=(await c.query('SELECT mission_id,day FROM world_awards WHERE user_id=$1',[user.id])).rows;
@@ -145,7 +154,7 @@ export async function handleWorld({route,req,res,pool,required,json,send,fail,li
   limited(req,'world-travel-'+user.id,20);const d=await json(req);if(!d||typeof d!=='object'||Array.isArray(d))fail(400,'Choose a valid World destination');const district=worldDistricts.find(x=>x.id===d.district);
   if(!district)fail(400,'Choose a valid World destination');
   const awards=(await pool.query('SELECT mission_id,day FROM world_awards WHERE user_id=$1',[user.id])).rows;
-  if(district.requires&&!awards.some(a=>a.mission_id===district.requires))fail(409,'Complete the preceding mission first');
+  if(!unrestrictedExploration&&district.requires&&!awards.some(a=>a.mission_id===district.requires))fail(409,'Complete the preceding mission first');
   const legacyReturn=language==='ja'&&district.id==='tokyo'&&d.scene==='osaka_arcade'&&isWorldWalkable(d.scene,d.position)&&worldInteraction(d.scene,d.position)?.type==='talk';
   if(d.accessible!==true&&!legacyReturn){const route=worldRailRoutes.find(r=>r.to===district.id),interaction=worldInteraction(d.scene,d.position||{});
    if(d.scene!==route?.scene||!isWorldWalkable(d.scene,d.position)||interaction?.type!=='board'||interaction.district!==district.id)fail(409,'Follow the station signs and board the train, or use list view');}

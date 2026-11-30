@@ -5,7 +5,7 @@ import {internationalReceipt} from './continuum-world-international-experience.m
 import {billingTransaction} from './billing-api.mjs';
 import {worldStock,worldEvents,cleanExperience,experienceView,worldBrowsePoint} from './continuum-world-experience.mjs';
 import {worldLocations,isWorldWalkable} from './continuum-world-model.mjs';
-export async function worldExperienceAction({pool,userId,data,fail,language='ja'}){
+export async function worldExperienceAction({pool,userId,data,fail,language='ja',unrestrictedExploration=false}){
  const worldStock=worldStockFor(language),worldEvents=worldEventsFor(language),worldLocations=worldLocationsFor(language);
  if(!data||typeof data!=='object'||Array.isArray(data)||!['order','event'].includes(data.kind))fail(400,'Choose a valid World activity');
  const action=data.kind==='order'?worldStock.find(s=>s.id===data.id):worldEvents.find(e=>e.id===data.id);
@@ -15,7 +15,7 @@ export async function worldExperienceAction({pool,userId,data,fail,language='ja'
  return billingTransaction(pool,async c=>{
   const p=await worldState(c,userId,language,true);
   const awards=(await c.query('SELECT mission_id FROM world_awards WHERE user_id=$1',[userId])).rows;
-  if(place.requires&&!awards.some(a=>a.mission_id===place.requires))fail(409,'Complete the preceding mission first');
+  if(!unrestrictedExploration&&place.requires&&!awards.some(a=>a.mission_id===place.requires))fail(409,'Complete the preceding mission first');
   const state=cleanExperience(p.experience_state,language),at=new Date().toISOString();let received=false;
   if(data.kind==='order'){
    if(!state.items.some(i=>i.id===action.id&&i.option===data.option)){state.items.push({id:action.id,option:data.option,at});received=true;}
