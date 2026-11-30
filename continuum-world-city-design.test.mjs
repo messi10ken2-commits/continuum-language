@@ -4,7 +4,7 @@ import {worldMeshes} from './continuum-world-scenes.mjs';
 import {worldCatalog} from './continuum-world-catalog.mjs';
 import {makeInternationalCity,makeInternationalInterior} from './continuum-world-international-scenes.mjs';
 import {worldScenario} from './continuum-world-missions.mjs';
-import {worldScenes,worldPath} from './continuum-world-model.mjs';
+import {worldScenes,worldPath,isWorldWalkable,clearWorldCameraSegment,worldCameraBoom} from './continuum-world-model.mjs';
 // Geometry-only canvas double. Browser evidence is required for painted pixels.
 const noop=()=>{},ctx=new Proxy({measureText:()=>({width:100}),createLinearGradient:()=>({addColorStop:noop}),createRadialGradient:()=>({addColorStop:noop}),getImageData:()=>({data:new Uint8ClampedArray(1024*1024*4)})},{get:(target,key)=>target[key]||noop});
 function metrics(root){let triangles=0,meshes=0;root.traverse(o=>{if(o.isMesh){meshes++;const g=o.geometry;triangles+=(g.index?g.index.count:g.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);for(const attribute of Object.values(g.attributes))for(const n of attribute.array)assert.ok(Number.isFinite(n));}});return {triangles,meshes};}
@@ -37,5 +37,57 @@ test('shop fascia stays above the door frame and below the first upper window',(
  try{for(const language of ['en','es','pt'])for(const scene of ['outdoors','osaka']){
   const world=worldCatalog(language),city=world.city(scene),place=world.locations.find(p=>p.city===city.id&&p.id!=='tokyo_park'&&p.model!==false),m=worldMeshes({quality:'low'});
   try{const building=makeCityBuilding(m,new THREE.Group(),place,city),fascia=building.getObjectByName('shop-fascia');assert.ok(fascia.position.y-fascia.scale.y/2>3.02);assert.ok(fascia.position.y+fascia.scale.y/2<4.5);}finally{m.dispose();}
+ }}finally{globalThis.document=previous;}
+});
+
+import {makeAirportBoarding} from './continuum-world-airport.mjs';
+import {makeEuropeanBoarding} from './continuum-world-european-rail.mjs';
+import {makeExpansionInterior} from './continuum-world-expansion-interiors.mjs';
+import {makeStationBoarding} from './continuum-world-transit.mjs';
+test('all four boarding connectors bury their end caps within the lobby wall, eliminating coplanar joints',()=>{
+ const previous=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>ctx})};
+ try{for(const language of ['ja','en','es','pt']){
+  const m=worldMeshes({quality:'low'}),raw={...m,batch:r=>r};
+  try{const root=new THREE.Group();if(language==='ja')makeStationBoarding(root,raw);else(language==='es'?makeEuropeanBoarding:makeAirportBoarding)(root,raw,worldCatalog(language).routes[0]);
+   let count=0;root.updateMatrixWorld(true);root.traverse(o=>{if(o.name.startsWith('boarding-connector-')){count++;const bounds=new THREE.Box3().setFromObject(o);assert.ok(bounds.max.z< -6.09&&bounds.max.z> -6.3,language+' cap inside .3m lobby wall');}});assert.equal(count,3);
+   for(const scene of ['tokyo_station_hall','osaka_station_hall']){const lobby=language==='ja'?makeExpansionInterior(scene,raw):makeInternationalInterior(raw,language,scene);lobby.updateMatrixWorld(true);
+   const left=new THREE.Box3().setFromObject(lobby.getObjectByName('boarding-lobby-wall')),right=new THREE.Box3().setFromObject(lobby.getObjectByName('boarding-lobby-right')),header=new THREE.Box3().setFromObject(lobby.getObjectByName('boarding-lobby-header'));
+   assert.ok(header.min.x>=left.max.x-1e-6&&header.max.x<=right.min.x+1e-6,language+' '+scene+' header never overlaps the coplanar wall faces');
+   assert.equal(isWorldWalkable(scene,{x:4.8,z:-8}),true);assert.equal(isWorldWalkable(scene,{x:6.4,z:-8}),false,'actors cannot enter the visible right wall');
+   assert.equal(clearWorldCameraSegment(scene,{x:4.8,z:-8},{x:6.7,z:-8}),false,'camera cannot cross the visible connector wall');
+   assert.equal(clearWorldCameraSegment(scene,{x:0,z:0},{x:12,z:0}),false,'camera stays inside the concourse wall');
+   assert.equal(clearWorldCameraSegment(scene,{x:0,z:0},{x:0,z:-4.8}),true,'camera still clears low service furniture');
+   assert.equal(clearWorldCameraSegment(scene,{x:4.8,z:-4.2},{x:4.8,z:-11.7}),true,'open corridor remains clear');
+   assert.equal(clearWorldCameraSegment(scene,{x:8,z:-11.7},{x:8,z:-16.5}),true,'open boarding doorway remains clear');
+   const pivot={x:4.8,y:1.25,z:-8},desired={x:10.6,y:2.4,z:-8},arm=worldCameraBoom(scene,pivot,desired);
+   assert.ok(clearWorldCameraSegment(scene,pivot,arm));assert.ok(arm.x>6.29&&arm.x<=6.3,'boom stops at the wall without a coarse gap');
+   assert.ok(Math.abs((arm.y-pivot.y)/(arm.x-pivot.x)-(desired.y-pivot.y)/(desired.x-pivot.x))<1e-8,'retraction preserves the viewing angle');
+   assert.equal(clearWorldCameraSegment(scene,pivot,{...arm,x:arm.x+.012}),false,'boom cannot extend through the wall');}
+  }finally{m.dispose();}
+ }}finally{globalThis.document=previous;}
+});
+test('aircraft have curved open shells, swept wings and transverse engine axes; Iberian train has short cab and pantograph',()=>{
+ const previous=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>ctx})};
+ try{for(const language of ['en','es','pt']){
+  const m=worldMeshes({quality:'low'});try{const root=new THREE.Group();(language==='es'?makeEuropeanBoarding:makeAirportBoarding)(root,{...m,batch:r=>r},worldCatalog(language).routes[0]);root.updateMatrixWorld(true);
+   if(language==='es'){const cab=root.getObjectByName('intercity-short-cab');assert.ok(new THREE.Box3().setFromObject(cab).getSize(new THREE.Vector3()).x<5);assert.ok(root.getObjectByName('intercity-pantograph'));assert.equal(root.getObjectByName('aircraft-swept-wing'),undefined);}
+   else{const shell=root.getObjectByName('aircraft-fuselage'),g=shell.geometry;assert.ok(new Set(Array.from(g.attributes.position.array).filter((_,i)=>i%3===1).map(y=>y.toFixed(2))).size>15);const wing=root.getObjectByName('aircraft-swept-wing');assert.ok(new THREE.Box3().setFromObject(wing).getSize(new THREE.Vector3()).z>10);assert.ok(root.getObjectByName('aircraft-fin'));const engine=root.getObjectByName('aircraft-engine');assert.ok(Math.abs(engine.rotation.z-Math.PI/2)<.001);}
+   // Raycast authored solids, not just the logical collision map: no skin spans the open door.
+   const ray=new THREE.Raycaster(new THREE.Vector3(8,1.2,-13),new THREE.Vector3(0,0,-1),0,3.4);
+   assert.equal(ray.intersectObject(root,true).length,0,language+' physically open doorway');
+   const aisle=new THREE.Raycaster(new THREE.Vector3(-4.2,1.2,-16.2),new THREE.Vector3(1,0,0),0,24);
+   assert.equal(aisle.intersectObject(root,true).length,0,language+' cabin aisle clear of nose, coupling and tail geometry');
+   // Actual door gap and flush threshold remain clear across every vehicle.
+   assert.ok(worldPath('tokyo_station_hall',{x:4.8,z:-5},{x:8,z:-15.8}).length);
+  }finally{m.dispose();}
+ }}finally{globalThis.document=previous;}
+});
+test('secondary districts contain distinct constructed landmarks and scenery beyond the walkable bounds',()=>{
+ const previous=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>ctx})};
+ try{for(const [language,landmarks]of [['en',['elizabeth-tower','tower-bridge','london-eye']],['es',['sagrada-familia','sagrada-bell-tower','boqueria-market','arc-de-triomf']],['pt',['rua-augusta-arch','belem-tower','tagus-suspension-bridge']]]){
+  const m=worldMeshes({quality:'low'});try{const root=makeInternationalCity({...m,batch:r=>r},language,'osaka');root.updateMatrixWorld(true);for(const name of landmarks){const object=root.getObjectByName(name);assert.ok(object,name);const box=new THREE.Box3().setFromObject(object);assert.ok(box.max.y>3,name+' has architectural height');assert.ok(box.max.z< -25||box.min.z>24,name+' outside player path');}
+   if(language==='es'){const arch=root.getObjectByName('arc-de-triomf'),direction=new THREE.Vector3(0,0,1);assert.equal(new THREE.Raycaster(new THREE.Vector3(0,3,60),direction,0,10).intersectObject(arch).length,0,'triumphal arch has a genuinely open portal');assert.ok(new THREE.Raycaster(new THREE.Vector3(0,11,60),direction,0,10).intersectObject(arch).length>0);}
+   assert.ok(worldPath('osaka',{x:-7,z:6},{x:17,z:20.5}).length);
+  }finally{m.dispose();}
  }}finally{globalThis.document=previous;}
 });

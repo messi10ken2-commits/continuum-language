@@ -15,9 +15,9 @@ export function makeExpansionInterior(id,meshes,override=null){
  const panel=(text,p,w=3,bg='#294a49')=>sign(root,text,p,w,bg,['#e5daca','#e7dfcb'].includes(bg)?'#344843':'#faf4e5');
  box(surface('tile',8,0xd8d2c3),[0,-.1,0],[14,.2,12]);
  if(place.style==='station'){
-  box(wall,[-1.75,2.6,-6.15],[10.5,5.2,.3]);
-  box(wall,[6.75,2.6,-6.15],[.5,5.2,.3]);
-  box(wall,[4.8,4.65,-6.15],[3.4,1.1,.3]);
+  box(wall,[-1.75,2.6,-6.15],[10.5,5.2,.3]).name='boarding-lobby-wall';
+  box(wall,[6.75,2.6,-6.15],[.5,5.2,.3]).name='boarding-lobby-right';
+  box(wall,[5,4.65,-6.15],[3,1.1,.3]).name='boarding-lobby-header';
  }else box(wall,[0,2.6,-6.15],[14.3,5.2,.3]);
  for(const side of [-1,1]){
   box(wall,[side*7.15,2.6,0],[.3,5.2,12]);

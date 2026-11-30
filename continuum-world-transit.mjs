@@ -2,22 +2,23 @@ export const worldRailRoutes=[{scene:'tokyo_station_hall',from:'tokyo',to:'osaka
 // Ground-level accessible connector: gates → signed concourse → platform →
 // open train doorway. Rendered solids and colliders use these same coordinates.
 export const stationBoarding={x:8,z:-15.8};
-export const stationTransitObstacles=[
+const stationWalls=[
  {x:-1.75,z:-6.15,width:10.5,depth:.3},{x:6.75,z:-6.15,width:.5,depth:.3},
- {x:-1.85,z:-8,width:10.3,depth:3.6},{x:14,z:-8,width:14,depth:3.6},
+ {x:-1.85,z:-8.16,width:10.3,depth:3.92},{x:13.74,z:-8.16,width:14.52,depth:3.92},
  {x:14,z:0,width:14,depth:12},
  {x:-1,z:-14,width:16,depth:.18},{x:15,z:-14,width:12,depth:.18},
  {x:7,z:-18.4,width:28,depth:.2},
  {x:-5.9,z:-16.2,width:2.2,depth:4.4},{x:20.7,z:-16.2,width:.2,depth:4.4},
- ...[-2,1,4,12,15,18].map(x=>({x,z:-17.4,width:1.5,depth:.8})),
 ];
+// Tall structure blocks both actors and camera; seats only constrain actors.
+export const stationTransitObstacles=[...stationWalls.map(w=>({...w,cameraSolid:true})),...[-2,1,4,12,15,18].map(x=>({x,z:-17.4,width:1.5,depth:.8}))];
 export function makeStationBoarding(root,meshes,scene='tokyo_station_hall',override=null){
  const route=override||worldRailRoutes.find(r=>r.scene===scene);if(!route)throw Error('Unknown station');
  const {shape,surface,sign}=meshes,steel=surface('metal',1,0x8d999b),wall=surface('concrete',3,0xd6d8cf);
  const b=(m,p,s)=>shape(root,'box',m,p,s);
  b(surface('tile',8,0xc6cbc7),[4.8,-.1,-8],[3.4,.2,4]);
- for(const x of [3,6.6])b(wall,[x,2.4,-8],[.2,4.8,4]);
- b(wall,[4.8,4.85,-8],[3.8,.1,4]);
+ for(const x of [3,6.58]){const wallMesh=b(wall,[x,2.4,-8.12],[.2,4.8,4]);wallMesh.name='boarding-connector-wall';}
+ b(wall,[4.8,4.85,-8.12],[3.8,.1,4]).name='boarding-connector-roof';
  // Ticket gates flank a clear 1.5 m aisle rather than a fake impassable bar.
  for(const x of [3.55,6.05]){
   b(steel,[x,.52,-7.4],[.48,1.04,1.8]);b(0x254c63,[x,1.06,-7.1],[.32,.04,.38]);

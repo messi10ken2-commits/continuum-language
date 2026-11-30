@@ -159,7 +159,7 @@ export async function handleWorld({route,req,res,pool,required,json,send,fail,li
   if(d.accessible!==true&&!legacyReturn){const route=worldRailRoutes.find(r=>r.to===district.id),interaction=worldInteraction(d.scene,d.position||{});
    if(d.scene!==route?.scene||!isWorldWalkable(d.scene,d.position)||interaction?.type!=='board'||interaction.district!==district.id)fail(409,'Follow the station signs and board the train, or use list view');}
   const experience=await recordWorldTrip(pool,user.id,district.id,language);
-  send(res,200,{experience,route:worldRailRoutes.find(r=>r.to===district.id),scene:district.scene,position:{...worldScenes[district.scene].spawn},yaw:district.id==='osaka'?-.55:0});return true;
+  send(res,200,{experience,route:worldRailRoutes.find(r=>r.to===district.id),scene:district.scene,position:{...worldScenes[district.scene].spawn},yaw:district.id==='osaka'?(language==='ja'?-.55:-.13):0});return true;
  }
  if(route==='/api/world/settings'&&req.method==='PUT'){
   limited(req,'world-settings-'+user.id,30);const d=await json(req);

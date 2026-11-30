@@ -14,6 +14,7 @@ import {
 import {
   clearWorldSegment,
   clearWorldCameraSegment,
+  worldCameraBoom,
   isWorldWalkable,
   moveWorldActor,
   movementVector,
@@ -98,6 +99,7 @@ export async function createWorldEngine(
     return null;
   }
   scene.add(environment);
+  host.dataset.worldVehicle=environment.userData.vehicleModel||'';
   host.dataset.worldDesign=environment.userData.cityDesign||"japan-original";
   host.dataset.worldArchitecture=environment.userData.cityArchitecture||"japan-original";
   host.dataset.worldStreet=environment.userData.streetProgram||"interior";
@@ -205,8 +207,8 @@ export async function createWorldEngine(
     slowSamples = 0;
   let position = { ...initial.position },
     yaw = initial.yaw,
-    pitch = 0.2,
-    cameraYaw = initial.yaw, cameraPitch = .2, followSpeed = 0, joyWeight = 0,
+    pitch = language!=='ja'&&initial.scene==='osaka'?.05:.2,
+    cameraYaw = initial.yaw, cameraPitch = pitch, followSpeed = 0, joyWeight = 0,
     companionPosition = worldCompanionSpawn(initial.scene, position);
   if (!isWorldWalkable(initial.scene, companionPosition))
     companionPosition = { ...position };
@@ -338,7 +340,7 @@ export async function createWorldEngine(
     if (!dragging || dragging.id !== event.pointerId) return;
     yaw -= (event.clientX - dragging.x) * 0.006;
     pitch = Math.max(
-      0.2,
+      -.45,
       Math.min(0.85, pitch + (event.clientY - dragging.y) * 0.004),
     );
     dragging = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -477,6 +479,7 @@ export async function createWorldEngine(
     const quietHours=hourForCrowd<6||hourForCrowd>=19;
     pedestrians.forEach((pedestrian,i)=>{pedestrian.actor.root.visible=!quietHours||i<Math.max(1,Math.ceil(pedestrians.length/2));if(pedestrian.actor.root.visible)pedestrian.update(dt,walkTime,reduced,[position,companionPosition]);});
     environment.userData.updateWorldCity?.(dt,walkTime,reduced);
+    environment.userData.updateWorldDistrict?.(dt,walkTime,reduced);
     customers.forEach(c=>c.update(dt,walkTime,reduced,[position,companionPosition]));
     life.update(dt,walkTime,{...settings,localHour:worldHour(language,initial.scene),reduced,fps,position,companion:companionPosition});
     host.dataset.weather=life.root.userData.weather;host.dataset.customers=String(customers.length);host.dataset.traffic=String(life.root.userData.traffic);
@@ -539,26 +542,20 @@ export async function createWorldEngine(
         destination.z,
       );
     }
-    cameraTarget.set(position.x, 1.25, position.z);
+    // Lift the look target for upward views while keeping the camera above paving.
+    const lookLift=Math.max(0,.05-cameraPitch)*(indoor?5.8:4.6);
+    cameraTarget.set(position.x, 1.25+lookLift, position.z);
     const distanceCamera = indoor ? 5.8 : 4.6;
     desiredCamera.set(
       position.x + Math.sin(cameraYaw) * distanceCamera,
-      1.25 + Math.sin(cameraPitch) * distanceCamera,
+      1.25 + Math.sin(Math.max(.05,cameraPitch)) * distanceCamera,
       position.z + Math.cos(cameraYaw) * distanceCamera,
     );
     // Detailed rooms have a ceiling. Keep the boom inside even at maximum tilt.
     if (indoor) desiredCamera.y = Math.min(3.35, desiredCamera.y);
     // Shorten the camera boom before it crosses a wall, then keep it in the walkable volume.
-    const ground = { x: desiredCamera.x, z: desiredCamera.z };
-    for (let fraction = 1; fraction >= 0; fraction -= 0.08) {
-      ground.x = position.x + (desiredCamera.x - position.x) * fraction;
-      ground.z = position.z + (desiredCamera.z - position.z) * fraction;
-      if (clearWorldCameraSegment(initial.scene, position, ground, 0.18)) {
-        desiredCamera.x = ground.x;
-        desiredCamera.z = ground.z;
-        break;
-      }
-    }
+    const arm=worldCameraBoom(initial.scene,cameraTarget,desiredCamera,.18);
+    desiredCamera.set(arm.x,indoor?Math.min(3.35,arm.y):arm.y,arm.z);
     const talking=settings.talking;
     if(talking){
       const npcPoint={x:talking.x,z:talking.z};

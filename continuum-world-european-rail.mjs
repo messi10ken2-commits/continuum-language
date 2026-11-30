@@ -1,10 +1,11 @@
+import * as THREE from 'three';
 export function makeEuropeanBoarding(root,meshes,route){
 if(!route)throw Error('Unknown station');
  const {shape,surface,sign}=meshes,steel=surface('metal',1,0x8d999b),wall=surface('concrete',3,0xd6d8cf);
  const b=(m,p,s)=>shape(root,'box',m,p,s);
  b(surface('tile',8,0xc6cbc7),[4.8,-.1,-8],[3.4,.2,4]);
- for(const x of [3,6.6])b(wall,[x,2.4,-8],[.2,4.8,4]);
- b(wall,[4.8,4.85,-8],[3.8,.1,4]);
+ for(const x of [3,6.58])b(wall,[x,2.4,-8.12],[.2,4.8,4]).name='boarding-connector-wall';
+ b(wall,[4.8,4.85,-8.12],[3.8,.1,4]).name='boarding-connector-roof';
  // Ticket gates flank a clear 1.5 m aisle rather than a fake impassable bar.
  for(const x of [3.55,6.05]){
   b(steel,[x,.52,-7.4],[.48,1.04,1.8]);b(0x254c63,[x,1.06,-7.1],[.32,.04,.38]);
@@ -32,26 +33,34 @@ if(!route)throw Error('Unknown station');
  // Fictional Spanish intercity carriage, with a real level boarding gap.
  const white=meshes.special('iberian-rail-enamel',{color:0xe9eded,roughness:.3,metalness:.18,emissive:0x263439,emissiveIntensity:.16}),blue=0x853e68;
  b(white,[8,-.06,-16.2],[25.4,.12,4.3]);
- b(white,[8,3.5,-16.2],[25.4,.2,4.4]);
+ const roof=shape(root,'rounded',white,[8,3.35,-16.2],[25.4,.7,4.4]);roof.name='intercity-rounded-roof';
  b(white,[8,1.75,-18.45],[25.4,3.5,.18]);
  for(const [x,w]of [[1.1,11.8],[14.9,11.8]]){
-  b(white,[x,.65,-14],[w,1.3,.18]);b(blue,[x,1.15,-13.89],[w,.32,.035]);
+  b(white,[x,.65,-14],[w,1.3,.18]);b(blue,[x,.8,-13.86],[w,.4,.045]);b(0x263e49,[x,2.03,-13.88],[w,1.25,.06]);
   b(white,[x,3.1,-14],[w,.6,.18]);
  }
  for(let x=-3.8;x<20;x+=2.2){
   if(x>6.5&&x<9.5)continue;
   b(white,[x+1.05,2.05,-14],[.3,1.5,.18]);
-  b(0x3a5d6d,[x,2.05,-14.015],[1.45,.86,.065]);
+  b(0x3a5d6d,[x,2.05,-13.82],[1.45,.86,.065]);
   b(0x3a5d6d,[x,2.05,-18.32],[1.45,.86,.065]);
  }
  b(steel,[8,.025,-14.02],[1.9,.05,.4]);
  for(const x of [7,9])b(steel,[x,1.65,-14],[.12,3.3,.22]);
  sign(root,'COCHE 8',[8,3.12,-13.87],1.5,'#244b68');
  for(const x of [-2,1,4,12,15,18]){
-  b(0x6a566b,[x,.5,-17.4],[1.5,.2,.8]);b(0x6a566b,[x,.95,-17.75],[1.5,.9,.16]);
-  b(0xd8d5c8,[x,1.4,-17.76],[1.3,.18,.12]);b(steel,[x,.22,-17.4],[.7,.4,.5]);
+  b(steel,[x,.22,-17.4],[.8,.4,.6]);shape(root,'rounded',0x794353,[x,.54,-17.4],[1.1,.2,.7]);
+  shape(root,'rounded',0x794353,[x+.5,1.05,-17.4],[.18,1,.74]);b(0xe8ddd0,[x+.39,1.43,-17.4],[.1,.25,.59]);
+  for(const z of [-17.76,-17.04])b(steel,[x,.8,z],[1.2,.08,.055]);
  }
+ shape(root,'box',0xf4edd9,[8,2.96,-16.2],[24,.04,.32],true);
+ for(const x of[0,15]){const light=new THREE.PointLight(0xfff2d9,14,13,1.5);light.position.set(x,2.7,-16.2);root.add(light);}
  b(steel,[8,2.7,-17.8],[24,.08,.7]);
- b(0x853e68,[-4.6,1.55,-16.2],[.25,3.2,4.2]);b(0x853e68,[20.6,1.55,-16.2],[.25,3.2,4.2]);
+ const cab=shape(root,'rounded',white,[-6.75,1.55,-16.2],[3.7,3.2,4.15]);cab.rotation.z=-.08;cab.name='intercity-short-cab';
+ b(0x263e49,[-8.55,2.05,-16.2],[.12,1.25,3.1]).rotation.z=-.15;
+ for(let x=-5.4;x< -4.79;x+=.2)b(0x38454b,[x,1.65,-16.2],[.08,3.2,4.3]).name='intercity-articulation';
+ for(const x of [1,2.5]){const arm=b(steel,[x,4.15,-16.2],[1.9,.08,.08]);arm.rotation.z=x===1?.55:-.55;arm.name='intercity-pantograph';}b(steel,[1.75,4.7,-16.2],[2.2,.07,.55]);
+ root.userData.vehicleModel='iberian-intercity';root.userData.transportMode='train';
+ b(0x853e68,[-4.85,1.55,-16.2],[.1,3.2,4.2]);b(0x853e68,[20.7,1.55,-16.2],[.2,3.2,4.2]);
  sign(root,route.boarding,[8,2,-18.3],3,'#244b68');
 }
