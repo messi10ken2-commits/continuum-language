@@ -1,0 +1,28 @@
+name: World local visual runtime
+on:
+  push:
+    branches: ['codex/world-local-runtime-20261130']
+    paths: ['.github/workflows/world-local-runtime.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.node-version'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Package headless visual QA runtime
+        run: |
+          cd "$HOME/.cache/ms-playwright"
+          tar -czf /tmp/world-browser.tgz chromium_headless_shell-*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: world-browser-runtime
+          path: /tmp/world-browser.tgz
+          retention-days: 1
