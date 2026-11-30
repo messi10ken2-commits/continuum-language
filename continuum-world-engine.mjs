@@ -1,3 +1,4 @@
+import {makeCitySkyBackdrops} from './continuum-world-city-sky.mjs';
 import {worldCatalog} from './continuum-world-catalog.mjs';
 import {worldHour} from './continuum-world-international-data.mjs';
 import {makeWorldLife,customerRoute,animateWorldStaff} from './continuum-world-life.mjs';
@@ -157,7 +158,7 @@ export async function createWorldEngine(
   );
   scene.add(marker, beacon);
   scene.background = new THREE.Color(0xc6d7e0);
-  scene.fog = new THREE.Fog(0xc6d7e0, indoor ? 22 : 60, indoor ? 48 : 150);
+  scene.fog = new THREE.Fog(0xc6d7e0, indoor ? 22 : 75, indoor ? 48 : 210);
   const hemisphere = new THREE.HemisphereLight(0xc9e3f1, 0x686151, 1.5),
     sun = new THREE.DirectionalLight(0xffefce, 3.1);
   sun.position.set(-25, 36, 18);
@@ -178,6 +179,7 @@ export async function createWorldEngine(
   if(indoor&&environment.userData.cityLight){fill.color.set(environment.userData.cityLight.color);fill.intensity=environment.userData.cityLight.power;}
   scene.add(fill);
   const physical = meshes.physical;
+  const backdrops = indoor ? null : makeCitySkyBackdrops(meshes);
   const skyTexture = physical&&!session ? makeWorldSky() : null;
   let reflection = null;
   if(physical&&session)scene.environment=session.environment(makeWorldSky);
@@ -207,7 +209,7 @@ export async function createWorldEngine(
     slowSamples = 0;
   let position = { ...initial.position },
     yaw = initial.yaw,
-    pitch = language!=='ja'&&initial.scene==='osaka'?.05:.2,
+    pitch = indoor ? .2 : .1,
     cameraYaw = initial.yaw, cameraPitch = pitch, followSpeed = 0, joyWeight = 0,
     companionPosition = worldCompanionSpawn(initial.scene, position);
   if (!isWorldWalkable(initial.scene, companionPosition))
@@ -503,10 +505,11 @@ export async function createWorldEngine(
             : worldHour(language,initial.scene),
       night = hour < 6 || hour >= 19;
     const sky = indoor ? 0xb4b4ab : night ? 0x172638 : 0xc6d7e0;
-    scene.background.set(sky);
+    if (backdrops) scene.background = night ? backdrops.night : backdrops.day;
+    else scene.background.set(sky);
     scene.fog.color.set(sky);
     scene.environmentIntensity = night && !indoor ? 0.15 : indoor ? (convenienceStore ? .65 : .4) : .7;
-    hemisphere.intensity = night && !indoor ? 0.95 : indoor ? (convenienceStore ? 1.9 : 1.35) : 1.55;
+    hemisphere.intensity = night && !indoor ? 0.95 : indoor ? (convenienceStore ? 1.9 : 1.35) : 1.2;
     sun.intensity = night && !indoor ? 0.25 : indoor ? (convenienceStore ? 1.1 : 1.6) : 3.1;
     sun.color.set(night && !indoor ? 0xb9cfff : 0xffefce);
     renderer.toneMappingExposure =

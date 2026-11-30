@@ -140,7 +140,7 @@ export function upgradeWorldPeople(
               map: old.map || null,
               side: THREE.FrontSide,
               ...(physical
-                ? { roughness: old.roughness ?? 0.85, metalness: 0,
+                ? { roughness: /skin/i.test(old.name) ? .63 : /eye/i.test(old.name) ? .15 : /hair/i.test(old.name) ? .68 : .87, metalness: 0,
                     ...(/shirt|trousers|backpack/.test(old.name) && o.geometry.attributes.uv && fabric?.map ? {bumpMap:fabric.map,bumpScale:.002}: {}) }
                 : {}),
             });
@@ -170,8 +170,20 @@ export function upgradeWorldPeople(
 
 export function worldPersonPose(body) {
   const bones = new Map();
+  const eyes=[];
   body.traverse((o) => {
     if (o.isBone) bones.set(o.name, o);
+    if(o.isMesh && o.material?.name==='World eyes'){
+      const g=o.geometry,p=g.attributes.position;
+      if(!g.morphAttributes.position?.length){
+        const centers=[{sum:0,count:0},{sum:0,count:0}];
+        for(let i=0;i<p.count;i++){const c=centers[p.getX(i)<0?0:1];c.sum+=p.getY(i);c.count++;}
+        const delta=new Float32Array(p.count*3);
+        for(let i=0;i<p.count;i++){const c=centers[p.getX(i)<0?0:1];delta[i*3+1]=(c.sum/Math.max(1,c.count)-p.getY(i))*.94;}
+        g.morphTargetsRelative=true;g.morphAttributes.position=[new THREE.BufferAttribute(delta,3)];
+      }
+      o.updateMorphTargets();eyes.push(o);
+    }
   });
   body.updateMatrixWorld(true);
   for (const [name, bone] of bones) {
@@ -185,5 +197,10 @@ export function worldPersonPose(body) {
       );
     }
   }
-  return makeGroundedGait(body, bones);
+  const gait=makeGroundedGait(body,bones),offset=(body.uuid.charCodeAt(0)%7)*.43;
+  return(time,speed,reduced)=>{
+    gait(time,speed,reduced);
+    const phase=(time+offset)%4.7,blink=reduced?0:phase<.18?Math.sin(phase/.18*Math.PI):0;
+    for(const eye of eyes)eye.morphTargetInfluences[0]=blink;
+  };
 }

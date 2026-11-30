@@ -280,7 +280,9 @@ test('real shipped rigs plant support feet, clear swing feet and remain heading 
       };
       const soleRest=soleHeights();
       assert.ok(soleRest.every(Number.isFinite),'test measures the actual shipped shoe vertices');
-      const animate=worldPersonPose(scene);let maximumLift=0,stationarySteps=0,flightFrames=0,previous;
+      const animate=worldPersonPose(scene);
+      const eyes=[];scene.traverse(o=>{if(o.isMesh&&o.material?.name==='World eyes')eyes.push(o);});assert.ok(eyes.length);let blinkFrames=0;
+      let maximumLift=0,stationarySteps=0,flightFrames=0,previous;
       const handReach=()=>['l','r'].map(side=>['index','middle','ring','pinky'].reduce((sum,finger)=>{
         const hand=scene.getObjectByName('hand_'+side),tip=scene.getObjectByName(finger+'_03_'+side);
         return sum+hand.worldToLocal(tip.getWorldPosition(new THREE.Vector3())).length();
@@ -292,6 +294,8 @@ test('real shipped rigs plant support feet, clear swing feet and remain heading 
         root.position.x+=Math.sin(root.rotation.y)*speed/60;
         root.position.z+=Math.cos(root.rotation.y)*speed/60;
         animate(t,speed,false);root.updateMatrixWorld(true);
+        if(eyes.some(e=>e.morphTargetInfluences[0]>.5))blinkFrames++;
+        for(const e of eyes)assert.ok(e.morphTargetInfluences[0]>=0&&e.morphTargetInfluences[0]<=1);
         const positions=feet.map(f=>f.getWorldPosition(new THREE.Vector3()));
         positions.forEach((p,n)=>{
           assert.ok(p.toArray().every(Number.isFinite));
@@ -310,9 +314,10 @@ test('real shipped rigs plant support feet, clear swing feet and remain heading 
       }
       assert.ok(maximumLift>.32 && maximumLift<.50, String(maximumLift));
       assert.ok(flightFrames>8,"running has a real flight phase with both shoes off the ground");
-      assert.ok(stationarySteps>100);
+      assert.ok(stationarySteps>100);assert.ok(blinkFrames>0&&blinkFrames<25,'brief natural blinks, not a repetitive closed-eye pose');
       for(let i=0;i<120;i++){t+=1/60;animate(t,0,false);}
       animate(t+.1,0,true);root.updateMatrixWorld(true);
+      eyes.forEach(e=>assert.equal(e.morphTargetInfluences[0],0,'reduced motion keeps eyes open'));
       feet.forEach((f,n)=>assert.ok(Math.abs(f.getWorldPosition(new THREE.Vector3()).y-restY[n])<.00001));
       handReach().forEach((reach,n)=>assert.ok(Math.abs(reach-restHands[n])<.00001,'reduced motion restores the resting hand pose'));
     }

@@ -91,3 +91,32 @@ test('secondary districts contain distinct constructed landmarks and scenery bey
   }finally{m.dispose();}
  }}finally{globalThis.document=previous;}
 });
+
+test('every existing shop keeps arches and canopies clear of its complete sign band',()=>{
+ const previous=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>ctx})};
+ try{for(const language of['en','es','pt']){
+  const world=worldCatalog(language),m=worldMeshes({quality:'low'});
+  try{for(const place of world.locations.filter(p=>p.model!==false&&p.width&&p.id!=='tokyo_park')){
+   const root=makeCityBuilding({...m,batch:r=>r},new THREE.Group(),place,world.city(place.district==='osaka'?'osaka':'outdoors'));
+   const sign=root.getObjectByName('shop-fascia');assert.ok(sign,place.id);
+   // In building-local space: yaw/location must not hide the height collision.
+   const min=sign.position.y-sign.scale.y/2;
+   root.traverse(o=>{if(['storefront-arch','storefront-arch-pier','storefront-canopy'].includes(o.name)){
+    o.updateMatrix();o.geometry.computeBoundingBox();const box=o.geometry.boundingBox.clone().applyMatrix4(o.matrix);
+    assert.ok(box.max.y<min-.06,language+' '+place.id+' '+o.name+' clears fascia');
+   }});
+  }}finally{m.dispose();}
+ }}finally{globalThis.document=previous;}
+});
+
+import {makeTokyoTower} from './continuum-world-tokyo-tower.mjs';
+test('Tokyo Tower is an open lattice beyond the walking boundary with two proportioned observatories',()=>{
+ const previous=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>ctx})};
+ const m=worldMeshes({quality:'low'});
+ try{const root=new THREE.Group(),tower=makeTokyoTower(m,root);root.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(tower);assert.ok(box.max.z< -80);assert.ok(box.max.y>=52);
+  assert.equal(tower.userData.mainDeckRatio,150/333);assert.equal(tower.userData.topDeckRatio,250/333);
+  assert.equal(new THREE.Raycaster(new THREE.Vector3(3,2,-105),new THREE.Vector3(0,0,-1),0,30).intersectObject(tower,true).length,0,'air remains between the four structural legs');
+  assert.ok(metrics(tower).triangles<7500,'distant lattice has a bounded mobile cost');
+ }finally{m.dispose();globalThis.document=previous;}
+});
