@@ -16,7 +16,7 @@ export function makeStationBoarding(root,meshes,scene='tokyo_station_hall',overr
  const {shape,surface,sign}=meshes,steel=surface('metal',1,0x8d999b),wall=surface('concrete',3,0xd6d8cf);
  const b=(m,p,s)=>shape(root,'box',m,p,s);
  b(surface('tile',8,0xc6cbc7),[4.8,-.1,-8],[3.4,.2,4]);
- for(const x of [3,6.6]){const wallMesh=b(wall,[x,2.4,-8.12],[.2,4.8,4]);wallMesh.name='boarding-connector-wall';}
+ for(const x of [3,6.58]){const wallMesh=b(wall,[x,2.4,-8.12],[.2,4.8,4]);wallMesh.name='boarding-connector-wall';}
  b(wall,[4.8,4.85,-8.12],[3.8,.1,4]).name='boarding-connector-roof';
  // Ticket gates flank a clear 1.5 m aisle rather than a fake impassable bar.
  for(const x of [3.55,6.05]){

@@ -206,7 +206,7 @@ export async function createWorldEngine(
     slowSamples = 0;
   let position = { ...initial.position },
     yaw = initial.yaw,
-    pitch = language!=='ja'&&initial.scene==='osaka'?.1:.2,
+    pitch = language!=='ja'&&initial.scene==='osaka'?.05:.2,
     cameraYaw = initial.yaw, cameraPitch = pitch, followSpeed = 0, joyWeight = 0,
     companionPosition = worldCompanionSpawn(initial.scene, position);
   if (!isWorldWalkable(initial.scene, companionPosition))
@@ -339,7 +339,7 @@ export async function createWorldEngine(
     if (!dragging || dragging.id !== event.pointerId) return;
     yaw -= (event.clientX - dragging.x) * 0.006;
     pitch = Math.max(
-      0.2,
+      indoor ? .2 : -.45,
       Math.min(0.85, pitch + (event.clientY - dragging.y) * 0.004),
     );
     dragging = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -541,11 +541,13 @@ export async function createWorldEngine(
         destination.z,
       );
     }
-    cameraTarget.set(position.x, 1.25, position.z);
+    // Lift the look target for upward views while keeping the camera above paving.
+    const lookLift=!indoor?Math.max(0,.05-cameraPitch)*4.6:0;
+    cameraTarget.set(position.x, 1.25+lookLift, position.z);
     const distanceCamera = indoor ? 5.8 : 4.6;
     desiredCamera.set(
       position.x + Math.sin(cameraYaw) * distanceCamera,
-      1.25 + Math.sin(cameraPitch) * distanceCamera,
+      1.25 + Math.sin(indoor?cameraPitch:Math.max(.05,cameraPitch)) * distanceCamera,
       position.z + Math.cos(cameraYaw) * distanceCamera,
     );
     // Detailed rooms have a ceiling. Keep the boom inside even at maximum tilt.

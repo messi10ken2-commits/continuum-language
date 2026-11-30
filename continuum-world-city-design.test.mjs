@@ -58,6 +58,9 @@ test('aircraft have curved open shells, swept wings and transverse engine axes; 
   const m=worldMeshes({quality:'low'});try{const root=new THREE.Group();(language==='es'?makeEuropeanBoarding:makeAirportBoarding)(root,{...m,batch:r=>r},worldCatalog(language).routes[0]);root.updateMatrixWorld(true);
    if(language==='es'){const cab=root.getObjectByName('intercity-short-cab');assert.ok(new THREE.Box3().setFromObject(cab).getSize(new THREE.Vector3()).x<5);assert.ok(root.getObjectByName('intercity-pantograph'));assert.equal(root.getObjectByName('aircraft-swept-wing'),undefined);}
    else{const shell=root.getObjectByName('aircraft-fuselage'),g=shell.geometry;assert.ok(new Set(Array.from(g.attributes.position.array).filter((_,i)=>i%3===1).map(y=>y.toFixed(2))).size>15);const wing=root.getObjectByName('aircraft-swept-wing');assert.ok(new THREE.Box3().setFromObject(wing).getSize(new THREE.Vector3()).z>10);assert.ok(root.getObjectByName('aircraft-fin'));const engine=root.getObjectByName('aircraft-engine');assert.ok(Math.abs(engine.rotation.z-Math.PI/2)<.001);}
+   // Raycast authored solids, not just the logical collision map: no skin spans the open door.
+   const ray=new THREE.Raycaster(new THREE.Vector3(8,1.2,-13),new THREE.Vector3(0,0,-1),0,3.4);
+   assert.equal(ray.intersectObject(root,true).length,0,language+' physically open doorway');
    // Actual door gap and flush threshold remain clear across every vehicle.
    assert.ok(worldPath('tokyo_station_hall',{x:4.8,z:-5},{x:8,z:-15.8}).length);
   }finally{m.dispose();}

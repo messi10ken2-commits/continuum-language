@@ -7,6 +7,8 @@ export function makeDistrictLandmarks(root,meshes,city){
  const named=(o,name)=>(o.name=name,o);
  const cone=(m,p,s)=>meshes.shape(root,'cone',m,p,s);
  const window=(x,y,z,w=1,h=2)=>b(glass,[x,y,z],[w,h,.08]);
+ const vistaStart=root.children.length;
+ const deepenVista=()=>{for(const o of root.children.slice(vistaStart))o.position.z-=34;};
  function columns(x,z,w,h,count,paint=stone){for(let i=0;i<count;i++){const xx=x-w/2+w*i/(count-1);b(paint,[xx,h/2,z],[.35,h,.5]);b(paint,[xx,h,z],[.7,.28,.8]);}}
  function clock(x,y,z,r){const face=c.c(0xf0e6c9,[x,y,z],[r,.1,r]);face.rotation.x=Math.PI/2;for(let n=0;n<12;n++){const a=n*Math.PI/6;const tick=b(0x334345,[x+Math.sin(a)*r*.8,y+Math.cos(a)*r*.8,z+.07],[.07,.2,.04]);tick.rotation.z=-a;}bar(0x334345,[x,y,z+.12],[x+.6*r,y+.2*r,z+.12],.09);bar(0x334345,[x,y,z+.13],[x-.15*r,y+.65*r,z+.13],.065);}
  if(city.id==='london'){
@@ -17,6 +19,7 @@ export function makeDistrictLandmarks(root,meshes,city){
   for(const y of[2,6,10,14,18])b(0xa89977,[0,y,-41],[5,.23,5]);
   for(const x of[-1.8,1.8])b(stone,[x,12,-38.47],[.35,23,.4]);
   clock(0,18,-38.5,1.6);b(0x56675d,[0,21.3,-41],[4.6,1,4.6]);cone(0x56675d,[0,24,-41],[3.4,5,3.4]);bar(0xb3a165,[0,26,-41],[0,28,-41],.1);
+  deepenVista();const riverStart=root.children.length;
   // Eye: an open wheel with individual capsules, not a solid billboard.
   const wheel=new THREE.Group();wheel.name='london-eye';wheel.position.set(-19,14,43);root.add(wheel);
   const ring=meshes.custom(wheel,new THREE.TorusGeometry(12,.16,6,64),0xd1d7d0);ring.name='eye-rim';
@@ -28,6 +31,7 @@ export function makeDistrictLandmarks(root,meshes,city){
   named(b(0x81958e,[19,4.2,45],[34,.6,6]),'tower-bridge');
   for(const x of[8,30]){b(stone,[x,8,45],[4,16,5]);window(x,10,47.55,1.4,4);for(const dx of[-1.6,1.6])cone(0x63766c,[x+dx,18,45],[1.1,4,1.1]);}
   b(0x85a6a9,[19,13.8,45],[23,.65,2]);for(const x of[8,30])for(const end of[-1,1])bar(0x8db3b4,[x,14,45],[x+end*12,4.5,45],.16);
+  for(const o of root.children.slice(riverStart))o.position.z+=35;
   // Red kiosk and telephone box occupy the blocked median.
   named(b(0xa5362c,[-2.4,1.5,-10],[1.15,3,1.15]),'red-telephone-box');
   for(const x of[-2.65,-2.15])for(const y of[.6,1.3,2])window(x,y,-9.4,.36,.48);
@@ -45,10 +49,11 @@ export function makeDistrictLandmarks(root,meshes,city){
    cone(stone,[x,h+1.3,z],[1,2.6,1]);c.ball([0x7f9a63,0xc38d45,0xb56445][Math.abs(Math.round(x))%3],[x,h+2.6,z],[.6,.8,.6]);
   }
   bar(0xe0d2aa,[-1.2,33,-47],[1.2,33,-47],.3);bar(0xe0d2aa,[0,31.5,-47],[0,34.4,-47],.3);
+  deepenVista();
   // Market canopy and Modernista mosaic court frame the street.
   named(b(0x54726b,[-22,8,30],[17,.3,9]),'boqueria-market');
-  for(const x of[-29,-22,-15]){arch(x,6.5,23.4,3.3,0x3a625b);for(const side of[-1,1])b(0x3a625b,[x+side*3.3,3.2,23.4],[.2,6.4,.2]);}
-  meshes.sign(root,'MERCAT · FLORS I FRUITA',[-22,5.2,23.1],10,'#3e5a48');
+  for(const x of[-29,-22,-15]){arch(x,6.5,25.2,3.3,0x3a625b);for(const side of[-1,1])b(0x3a625b,[x+side*3.3,3.2,25.2],[.2,6.4,.2]);}
+  meshes.sign(root,'MERCAT · FLORS I FRUITA',[-22,5.2,24.9],10,'#3e5a48');
   for(let i=0;i<15;i++){const a=(i/14-.5)*Math.PI,x=Math.sin(a)*2.6,z=14+Math.cos(a)*2.6;const bench=b([0x478f9b,0xe1c377,0xc57a58,0x689863][i%4],[x,.65,z],[.7,.36,.8]);bench.rotation.y=a;b(c.tile,[x,1,z],[.65,.6,.22]).rotation.y=a;}
   kiosk(c,'FLORS · RAMBLA',0,-13,0x497d65);
   for(const x of[-1.6,1.6]){c.c(0xb57c55,[x,.5,8],[.42,.9,.42]);c.ball(0x4e7b4c,[x,1.4,8],[.8,.7,.8]);}
@@ -56,8 +61,9 @@ export function makeDistrictLandmarks(root,meshes,city){
   // Praça do Comércio: yellow arcades and an open triumphal arch in the vista.
   for(const x of[-14,14]){named(b(0xd6ad50,[x,6,-44],[18,12,7]),'comercio-frontage');b(stone,[x,3.6,-40.4],[18,.5,.6]);for(let dx=-7;dx<=7;dx+=3.5){window(x+dx,8,-40.44,1.3,2.5);window(x+dx,2,-40.44,2.3,3);arch(x+dx,3,-40.28,1.15,stone);}}
   for(const x of[-4.4,4.4]){named(b(stone,[x,6,-42],[2.6,12,5]),'rua-augusta-arch');b(stone,[x,1,-39.3],[3.2,2,1]);}
-  arch(0,8,-39.2,3.1,stone);b(stone,[0,12,-42],[11.5,2.2,5]);columns(0,-39.35,9,11,6);b(stone,[0,14,-42],[12.6,.8,5.7]);
+  arch(0,8,-39.2,3.1,stone);b(stone,[0,12,-42],[11.5,2.2,5]);for(const x of[-4.4,4.4])columns(x,-39.2,1.6,11,2);b(stone,[0,14,-42],[12.6,.8,5.7]);
   clock(0,13,-39.1,.85);for(const x of[-4.4,0,4.4]){c.c(stone,[x,16,-42],[.4,2,.4]);c.ball(stone,[x,17.3,-42],[.45,.45,.45]);}cone(stone,[0,18.1,-42],[1.7,1.7,1.3]);
+  deepenVista();const riverStart=root.children.length;
   // Belém's crenellations, loggia and corner turrets look back across the river.
   named(b(stone,[-22,7,39],[7,14,7]),'belem-tower');b(stone,[-22,2.5,35],[12,5,9]);
   for(const x of[-27,-22,-17])arch(x,4.1,30.4,1.3,stone);
@@ -65,7 +71,9 @@ export function makeDistrictLandmarks(root,meshes,city){
   for(let x=-25;x<=-19;x+=1)b(stone,[x,14.6,35.4],[.5,1,.6]);for(const y of[6,10])for(const x of[-24,-20])window(x,y,35.44,1,1.8);
   named(b(0xa65543,[13,7,55],[66,.6,4]),'tagus-suspension-bridge');
   for(const x of[-5,31]){for(const z of[53.2,56.8])b(0xa65543,[x,14,z],[.6,28,.6]);for(const y of[8,17,24])b(0xa65543,[x,y,55],[.5,.5,4]);}
-  for(const z of[53.2,56.8])for(let x=-18;x<45;x+=2){const h=9+13*Math.pow((x-13)/31,2);bar(0xa65543,[x,7.3,z],[x,h,z],.045);bar(0xa65543,[x,h,z],[x+2,9+13*Math.pow((x+2-13)/31,2),z],.09);}
+  const suspensionHeight=x=>x< -5?8+(x+18)/13*19:x<=31?10+17*((x-13)/18)**2:27-(x-31)/14*19;
+  for(const z of[53.2,56.8])for(let x=-18;x<44;x+=2){const h=suspensionHeight(x);bar(0xa65543,[x,7.3,z],[x,h,z],.045);bar(0xa65543,[x,h,z],[x+2,suspensionHeight(x+2),z],.09);}
+  for(const o of root.children.slice(riverStart))o.position.z+=35;
   kiosk(c,'QUIOSQUE · CAFÉ',0,12,0x397b68);
   for(let n=0;n<7;n++)b(c.tile,[0,.12+n*.12,-18-n*.6],[5,.24+n*.24,.7]);
   for(const x of[-2,2])bar(d.metal,[x,1,-18],[x,2,-22],.06);

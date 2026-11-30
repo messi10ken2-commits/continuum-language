@@ -73,7 +73,7 @@ function foreground(c,city,secondary){
   // the river is a broad skyline element beyond the river-side street.
   for(const z of[-14.5,14.5]){b(city.id==='barcelona'?0xb8b39b:d.trim,[0,.18,z],[8,.36,21]);for(const zz of[z-7,z,z+7]){if(city.id==='barcelona')makeStreetTree(c.meshes,c.root,0,zz,zz+50);else{b(0x577b51,[0,.46,zz],[6,.25,3]);for(const x of[-2,2])c.ball(0x617c53,[x,.8,zz],[.8,.5,1]);}}}
   if(city.id!=='barcelona'){
-   const river=c.meshes.special('identity-river-'+city.id,{color:city.id==='london'?0x517b80:0x518e9d,roughness:.22,metalness:.4});b(river,[0,-.55,54],[170,.1,55]);
+   const river=c.meshes.special('identity-river-'+city.id,{color:city.id==='london'?0x517b80:0x518e9d,roughness:.22,metalness:.4});b(river,[0,-.55,74],[170,.1,95]);
    for(let x=-38;x<=38;x+=1.4){b(d.metal,[x,.65,27],[.055,1.3,.055]);}b(d.metal,[0,1.3,27],[78,.08,.08]);
    if(city.id==='lisboa'){for(const x of[-17,17])b(d.trim,[x,.3,24],[11,.48,3]);}
   }else{
@@ -85,7 +85,7 @@ function foreground(c,city,secondary){
 function skyline(c,city,secondary){
  const {b,d}=c;
  for(let i=0;i<11;i++){
-  const x=-62+i*12,z=secondary?-68:-61;let h=city.id==='sao-paulo'?27+(i%4)*12:city.id==='new-york'?18+(i%4)*9:city.id==='barcelona'?15+(i%3)*4:11+(i%4)*2;
+  const x=-62+i*12,z=secondary?-110:-61;let h=city.id==='sao-paulo'?27+(i%4)*12:city.id==='new-york'?18+(i%4)*9:city.id==='barcelona'?15+(i%3)*4:11+(i%4)*2;
   const paint=city.id==='lisboa'?[0xe5c46d,0xd7c4af,0xd6ae91][i%3]:city.palette[i%3];b(c.meshes.surface('concrete',5,paint),[x,h/2,z],[10,h,10]);
   for(let y=3;y<h;y+=3)for(const dx of[-3,0,3])b(c.glass,[x+dx,y,z+5.04],[city.id==='sao-paulo'?2.1:1.2,1.6,.04]);
   if(['london','lisboa','madrid'].includes(city.id))for(const side of[-1,1]){const roof=b(d.roof,[x,h+.9,z+side*2.5],[10.6,.15,5.3]);roof.rotation.x=side*.35;}
