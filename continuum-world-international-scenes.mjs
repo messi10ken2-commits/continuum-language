@@ -80,7 +80,7 @@ function foreground(c,city,secondary){
    for(const side of[-1,1])for(const z of[-19,-7,7,19]){b(d.accent,[side*6,.45,z],[1.1,.8,2.8]);}
   }
  }
- for(const x of[-6,6])for(const z of secondary?[-5,9,21]:[-9,8,27]){b(d.metal,[x,2.7,z],[.075,5.4,.075]);if(city.id==='madrid'||city.id==='london'){b(d.metal,[x,5.2,z],[.6,.8,.6]);b(c.glow,[x,5.2,z],[.48,.62,.48]);c.meshes.shape(c.root,'cone',d.metal,[x,5.9,z],[.5,.5,.5]);}else b(c.glow,[x,5.4,z],[.65,.13,.45]);const lamp=new THREE.PointLight(0xffdba9,0,13,2);lamp.position.set(x,5,z);lamp.userData.worldLamp=true;lamp.userData.worldLampIntensity=35;lamp.userData.worldLampDistance=13;c.root.add(lamp);}
+ for(const sideX of[-6,6])for(const z of secondary?[-5,9,21]:[-9,8,27]){const x=secondary&&z===-5?Math.sign(sideX)*9:sideX;b(d.metal,[x,2.7,z],[.075,5.4,.075]);if(city.id==='madrid'||city.id==='london'){b(d.metal,[x,5.2,z],[.6,.8,.6]);b(c.glow,[x,5.2,z],[.48,.62,.48]);c.meshes.shape(c.root,'cone',d.metal,[x,5.9,z],[.5,.5,.5]);}else b(c.glow,[x,5.4,z],[.65,.13,.45]);const lamp=new THREE.PointLight(0xffdba9,0,13,2);lamp.position.set(x,5,z);lamp.userData.worldLamp=true;lamp.userData.worldLampIntensity=35;lamp.userData.worldLampDistance=13;c.root.add(lamp);}
 }
 function skyline(c,city,secondary){
  const {b,d}=c;
@@ -96,7 +96,7 @@ export function makeInternationalCity(meshes,language,scene='outdoors'){
  const world=worldCatalog(language),city=world.city(scene),d=cityDesigns[city.id],root=new THREE.Group(),c=cityCraft(meshes,root,city),secondary=scene==='osaka';
  root.name=city.name+' · '+city.area;root.userData={worldCity:city.id,worldLanguage:language,cityDesign:d.revision,cityArchitecture:d.facade,cityFeatures:[...d.features],streetProgram:d.street};
  const waterfront=secondary&&city.id!=='barcelona';
- c.b(c.floor,[0,secondary?-.04:-.1,waterfront?-13:-3],[100,.2,waterfront?80:100]);
+ c.b(c.floor,[0,secondary?-.04:-.1,secondary?(waterfront?-43:-33):-3],[100,.2,secondary?(waterfront?140:160):100]);
  if(!secondary)c.b(c.floor,[0,-.037,-20.5],[22,.2,15]);
  foreground(c,city,secondary);
  const places=world.locations.filter(p=>(p.district||'tokyo')===(secondary?'osaka':'tokyo')&&p.id!=='tokyo_park'&&p.model!==false);

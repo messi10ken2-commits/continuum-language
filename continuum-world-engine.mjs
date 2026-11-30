@@ -339,7 +339,7 @@ export async function createWorldEngine(
     if (!dragging || dragging.id !== event.pointerId) return;
     yaw -= (event.clientX - dragging.x) * 0.006;
     pitch = Math.max(
-      indoor ? .2 : -.45,
+      -.45,
       Math.min(0.85, pitch + (event.clientY - dragging.y) * 0.004),
     );
     dragging = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -542,12 +542,12 @@ export async function createWorldEngine(
       );
     }
     // Lift the look target for upward views while keeping the camera above paving.
-    const lookLift=!indoor?Math.max(0,.05-cameraPitch)*4.6:0;
+    const lookLift=Math.max(0,.05-cameraPitch)*(indoor?5.8:4.6);
     cameraTarget.set(position.x, 1.25+lookLift, position.z);
     const distanceCamera = indoor ? 5.8 : 4.6;
     desiredCamera.set(
       position.x + Math.sin(cameraYaw) * distanceCamera,
-      1.25 + Math.sin(indoor?cameraPitch:Math.max(.05,cameraPitch)) * distanceCamera,
+      1.25 + Math.sin(Math.max(.05,cameraPitch)) * distanceCamera,
       position.z + Math.cos(cameraYaw) * distanceCamera,
     );
     // Detailed rooms have a ceiling. Keep the boom inside even at maximum tilt.

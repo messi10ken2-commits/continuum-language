@@ -53,12 +53,14 @@ if(!route)throw Error('Unknown station');
   shape(root,'rounded',0x794353,[x+.5,1.05,-17.4],[.18,1,.74]);b(0xe8ddd0,[x+.39,1.43,-17.4],[.1,.25,.59]);
   for(const z of [-17.76,-17.04])b(steel,[x,.8,z],[1.2,.08,.055]);
  }
+ shape(root,'box',0xf4edd9,[8,2.96,-16.2],[24,.04,.32],true);
+ for(const x of[0,15]){const light=new THREE.PointLight(0xfff2d9,14,13,1.5);light.position.set(x,2.7,-16.2);root.add(light);}
  b(steel,[8,2.7,-17.8],[24,.08,.7]);
- const cab=shape(root,'rounded',white,[-6.3,1.55,-16.2],[3.7,3.2,4.15]);cab.rotation.z=-.08;cab.name='intercity-short-cab';
- b(0x263e49,[-7.65,2.05,-16.2],[.12,1.25,3.1]).rotation.z=-.15;
- for(let x=-5;x<0;x+=.2)b(0x38454b,[x,1.65,-16.2],[.08,3.2,4.3]).name='intercity-articulation';
+ const cab=shape(root,'rounded',white,[-6.75,1.55,-16.2],[3.7,3.2,4.15]);cab.rotation.z=-.08;cab.name='intercity-short-cab';
+ b(0x263e49,[-8.55,2.05,-16.2],[.12,1.25,3.1]).rotation.z=-.15;
+ for(let x=-5.4;x< -4.79;x+=.2)b(0x38454b,[x,1.65,-16.2],[.08,3.2,4.3]).name='intercity-articulation';
  for(const x of [1,2.5]){const arm=b(steel,[x,4.15,-16.2],[1.9,.08,.08]);arm.rotation.z=x===1?.55:-.55;arm.name='intercity-pantograph';}b(steel,[1.75,4.7,-16.2],[2.2,.07,.55]);
  root.userData.vehicleModel='iberian-intercity';root.userData.transportMode='train';
- b(0x853e68,[-4.6,1.55,-16.2],[.25,3.2,4.2]);b(0x853e68,[20.6,1.55,-16.2],[.25,3.2,4.2]);
+ b(0x853e68,[-4.85,1.55,-16.2],[.1,3.2,4.2]);b(0x853e68,[20.7,1.55,-16.2],[.2,3.2,4.2]);
  sign(root,route.boarding,[8,2,-18.3],3,'#244b68');
 }

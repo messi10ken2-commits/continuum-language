@@ -61,6 +61,8 @@ test('aircraft have curved open shells, swept wings and transverse engine axes; 
    // Raycast authored solids, not just the logical collision map: no skin spans the open door.
    const ray=new THREE.Raycaster(new THREE.Vector3(8,1.2,-13),new THREE.Vector3(0,0,-1),0,3.4);
    assert.equal(ray.intersectObject(root,true).length,0,language+' physically open doorway');
+   const aisle=new THREE.Raycaster(new THREE.Vector3(-4.2,1.2,-16.2),new THREE.Vector3(1,0,0),0,24);
+   assert.equal(aisle.intersectObject(root,true).length,0,language+' cabin aisle clear of nose, coupling and tail geometry');
    // Actual door gap and flush threshold remain clear across every vehicle.
    assert.ok(worldPath('tokyo_station_hall',{x:4.8,z:-5},{x:8,z:-15.8}).length);
   }finally{m.dispose();}

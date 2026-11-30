@@ -3,14 +3,16 @@ import {cityCraft,makeCityBuilding} from './continuum-world-city-craft.mjs';
 // Compressed city panoramas, authored outside the existing walkable boundary.
 // Small street furnishings stay inside the two solid, planted medians.
 export function makeDistrictLandmarks(root,meshes,city){
- const c=cityCraft(meshes,root,city),{b,bar,arch,d,glass}=c,stone=meshes.surface('stone',5,city.id==='barcelona'?0xc6ad81:0xc7bc9f);
+ const c=cityCraft(meshes,root,city),{b,bar,arch,d,glass}=c;
+ const masonry=meshes.surface('stone',5,0xffffff),stone=meshes.special('landmark-floodlit-stone-'+city.id,{color:city.id==='barcelona'?0xc6ad81:0xc7bc9f,map:masonry.map,roughness:.85,emissive:0xd8b680,emissiveIntensity:0});
+ stone.userData.tokyoNight={day:0,night:.24};
  const named=(o,name)=>(o.name=name,o);
  const cone=(m,p,s)=>meshes.shape(root,'cone',m,p,s);
  const window=(x,y,z,w=1,h=2)=>b(glass,[x,y,z],[w,h,.08]);
  const vistaStart=root.children.length;
  const deepenVista=()=>{for(const o of root.children.slice(vistaStart))o.position.z-=34;};
  function columns(x,z,w,h,count,paint=stone){for(let i=0;i<count;i++){const xx=x-w/2+w*i/(count-1);b(paint,[xx,h/2,z],[.35,h,.5]);b(paint,[xx,h,z],[.7,.28,.8]);}}
- function clock(x,y,z,r){const face=c.c(0xf0e6c9,[x,y,z],[r,.1,r]);face.rotation.x=Math.PI/2;for(let n=0;n<12;n++){const a=n*Math.PI/6;const tick=b(0x334345,[x+Math.sin(a)*r*.8,y+Math.cos(a)*r*.8,z+.07],[.07,.2,.04]);tick.rotation.z=-a;}bar(0x334345,[x,y,z+.12],[x+.6*r,y+.2*r,z+.12],.09);bar(0x334345,[x,y,z+.13],[x-.15*r,y+.65*r,z+.13],.065);}
+ function clock(x,y,z,r){const face=c.c(c.glow,[x,y,z],[r,.1,r]);face.rotation.x=Math.PI/2;for(let n=0;n<12;n++){const a=n*Math.PI/6;const tick=b(0x334345,[x+Math.sin(a)*r*.8,y+Math.cos(a)*r*.8,z+.07],[.07,.2,.04]);tick.rotation.z=-a;}bar(0x334345,[x,y,z+.12],[x+.6*r,y+.2*r,z+.12],.09);bar(0x334345,[x,y,z+.13],[x-.15*r,y+.65*r,z+.13],.065);}
  if(city.id==='london'){
   named(b(stone,[0,5.8,-47],[35,11.6,7]),'westminster-palace');
   for(let x=-16;x<=16;x+=2){window(x,6,-43.44,.8,4);b(stone,[x,10,-43.1],[.24,4,.6]);cone(0x68776c,[x,13,-43.1],[.45,2,.45]);}
@@ -22,14 +24,16 @@ export function makeDistrictLandmarks(root,meshes,city){
   deepenVista();const riverStart=root.children.length;
   // Eye: an open wheel with individual capsules, not a solid billboard.
   const wheel=new THREE.Group();wheel.name='london-eye';wheel.position.set(-19,14,43);root.add(wheel);
-  const ring=meshes.custom(wheel,new THREE.TorusGeometry(12,.16,6,64),0xd1d7d0);ring.name='eye-rim';
+  const eyeLight=meshes.special('eye-architectural-light',{color:0xd1d7d0,emissive:0x799fc8,emissiveIntensity:.04});eyeLight.userData.tokyoNight={day:.04,night:.8};
+  const ring=meshes.custom(wheel,new THREE.TorusGeometry(12,.16,6,64),eyeLight);ring.name='eye-rim';
   for(let i=0;i<24;i++){const a=i*Math.PI/12,x=Math.cos(a)*12,y=Math.sin(a)*12;const spoke=meshes.shape(wheel,'box',0xa2b6b2,[x/2,y/2,0],[.035,12,.035]);spoke.rotation.z=a-Math.PI/2;meshes.shape(wheel,'sphere',0x72959c,[x,y,0],[.75,.5,.4]);}
+  b(stone,[-19,-.3,43],[15,.6,6]);
   bar(0xd2d6ce,[-24,0,44],[-19,14,43],.5);bar(0xd2d6ce,[-13,0,44],[-19,14,43],.5);
   // Keep the rotating assembly separate from static material batches.
   meshes.batch(wheel);wheel.traverse(o=>o.userData.worldBatch=false);
   root.userData.updateWorldDistrict=(dt,time,reduced)=>{if(!reduced)wheel.rotation.z=time*.015;};
   named(b(0x81958e,[19,4.2,45],[34,.6,6]),'tower-bridge');
-  for(const x of[8,30]){b(stone,[x,8,45],[4,16,5]);window(x,10,47.55,1.4,4);for(const dx of[-1.6,1.6])cone(0x63766c,[x+dx,18,45],[1.1,4,1.1]);}
+  for(const x of[8,30]){b(stone,[x,-.35,45],[6,.7,7]);b(stone,[x,8,45],[4,16,5]);window(x,10,47.55,1.4,4);for(const dx of[-1.6,1.6])cone(0x63766c,[x+dx,18,45],[1.1,4,1.1]);}
   b(0x85a6a9,[19,13.8,45],[23,.65,2]);for(const x of[8,30])for(const end of[-1,1])bar(0x8db3b4,[x,14,45],[x+end*12,4.5,45],.16);
   for(const o of root.children.slice(riverStart))o.position.z+=35;
   // Red kiosk and telephone box occupy the blocked median.
@@ -65,12 +69,13 @@ export function makeDistrictLandmarks(root,meshes,city){
   clock(0,13,-39.1,.85);for(const x of[-4.4,0,4.4]){c.c(stone,[x,16,-42],[.4,2,.4]);c.ball(stone,[x,17.3,-42],[.45,.45,.45]);}cone(stone,[0,18.1,-42],[1.7,1.7,1.3]);
   deepenVista();const riverStart=root.children.length;
   // Belém's crenellations, loggia and corner turrets look back across the river.
+  b(stone,[-22,-.4,38],[14,.8,15]);
   named(b(stone,[-22,7,39],[7,14,7]),'belem-tower');b(stone,[-22,2.5,35],[12,5,9]);
   for(const x of[-27,-22,-17])arch(x,4.1,30.4,1.3,stone);
   for(const x of[-25.5,-18.5])for(const z of[35.5,42.5]){c.c(stone,[x,13,z],[.7,5,.7]);cone(0x97937c,[x,16,z],[.9,1,.9]);}
   for(let x=-25;x<=-19;x+=1)b(stone,[x,14.6,35.4],[.5,1,.6]);for(const y of[6,10])for(const x of[-24,-20])window(x,y,35.44,1,1.8);
   named(b(0xa65543,[13,7,55],[66,.6,4]),'tagus-suspension-bridge');
-  for(const x of[-5,31]){for(const z of[53.2,56.8])b(0xa65543,[x,14,z],[.6,28,.6]);for(const y of[8,17,24])b(0xa65543,[x,y,55],[.5,.5,4]);}
+  for(const x of[-5,31]){b(stone,[x,-.4,55],[2,.8,5]);for(const z of[53.2,56.8])b(0xa65543,[x,14,z],[.6,28,.6]);for(const y of[8,17,24])b(0xa65543,[x,y,55],[.5,.5,4]);}
   const suspensionHeight=x=>x< -5?8+(x+18)/13*19:x<=31?10+17*((x-13)/18)**2:27-(x-31)/14*19;
   for(const z of[53.2,56.8])for(let x=-18;x<44;x+=2){const h=suspensionHeight(x);bar(0xa65543,[x,7.3,z],[x,h,z],.045);bar(0xa65543,[x,h,z],[x+2,suspensionHeight(x+2),z],.09);}
   for(const o of root.children.slice(riverStart))o.position.z+=35;
