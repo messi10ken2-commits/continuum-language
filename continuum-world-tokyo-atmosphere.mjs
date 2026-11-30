@@ -60,12 +60,6 @@ export function dressTokyoAtmosphere(meshes,root) {
    shape(root,'box',concrete,[x+dx,y-.82,z+.11],[1.88,.10,.26]);
   }
  }
- // Light inside the distant blocks gives parallax and depth after dark.
- for(let i=0;i<9;i++) {
-  const x=-36+i*9;
-  for(let y=3;y<(Math.abs(x)<12?7:18);y+=3.2)for(let dx=-2;dx<=2;dx+=2)if((i+dx+Math.round(y))%3)
-   shape(root,'plane',(i+dx)%2?warm:cool,[x+dx,y,-48.36],[1.12,1.45,1]);
- }
  // Small overhead service runs sag between utility poles along the east
  // sidewalk. These never enter the camera/player collision volume.
  for(const z of [-22,9,27]) {

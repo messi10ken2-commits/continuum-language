@@ -32,10 +32,10 @@ export function makeDotonboriLandmarks(root,meshes){
   b(0x263d42,[0,1.5,.04],[7.6,2.8,.08]);
   for(const x of [-3.8,0,3.8])b(metal,[x,1.6,.13],[.1,3.2,.18]);
   b(surface('fabric',2,[0x963e30,0x345951,0xc29a56][i%3]),[0,3.35,.7],[8.5,.16,1.6]);
-  sign(g,name,[0,4.4,.13],7.6,['#8d332c','#1e5354','#9c772b'][i%3]);
-  sign(g,sub,[0,2.7,.19],6.2,'#e0c598','#443729');
+  sign(g,name,[0,4.4,.13],7.6,['#8d332c','#1e5354','#9c772b'][i%3],'#fff5df',{height:.65});
+  sign(g,sub,[0,2.7,.19],6.2,'#e0c598','#443729',{height:.4});
   for(const x of [-2.8,-1.4,1.4,2.8]){
-   const lantern=shape(g,'sphere',0xe4b676,[x,2.4,.8],[.22,.36,.22],true);lantern.material.userData.tokyoNight={day:.12,night:.7};
+   const lantern=shape(g,'sphere',0xe4b676,[x,2,.8],[.22,.36,.22],true);lantern.material.userData.tokyoNight={day:.12,night:.7};
   }
   for(const x of [-2.5,2.5]){
    b(0x363f3e,[x,.5,.45],[1.5,1,.6]);b(0xc09b63,[x,1.02,.45],[1.6,.06,.7]);

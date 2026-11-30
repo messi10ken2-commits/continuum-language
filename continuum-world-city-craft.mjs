@@ -62,9 +62,9 @@ export function makeCityBuilding(meshes,parent,place,city){
   b(0xc2c4b8,[0,4.35,z+.45],[w+.9,.5,2]);for(const x of[-w*.43,w*.43])b(0xb3b9ad,[x,2,0],[.55,4,depth+.5]);
   for(let y=5.8;y<height-1;y+=3){b(glass,[0,y,z+.035],[w-.7,2.05,.07]);for(let x=-w/2+.6;x<w/2;x+=.65)b(d.trim,[x,y,z+.4],[.16,2.6,.65]);b(d.trim,[0,y+1.25,z+.25],[w+.3,.2,.6]);}
  }else{
-  const bays=d.facade==='brownstone'?3:Math.max(2,Math.floor(w/3.1)),step=(w-1.2)/bays;
+  const usable=d.facade==='modernista'?w-2*Math.min(1.8,w*.13)-.5:w-1.2,bays=d.facade==='brownstone'?3:Math.max(2,Math.floor(usable/3.1)),step=usable/bays;
   for(let row=0,y=5.6;y<height-1;y+=3.15,row++)for(let col=0;col<bays;col++){
-   const x=-(w-1.2)/2+step*(col+.5),ww=Math.min(1.75,step-.5),projection=d.facade==='victorian'&&col%2===0?.48:0;
+   const x=-usable/2+step*(col+.5),ww=Math.min(1.75,step-.5),projection=d.facade==='victorian'&&col%2===0?.48:0;
    b(d.trim,[x,y,z+.08+projection],[ww+.22,2.18,.18]);b(glass,[x,y,z+.19+projection],[ww,1.95,.06]);b(glow,[x,y+.55,z+.23+projection],[ww-.18,.035,.035]);b(d.trim,[x,y,z+.26+projection],[.065,2,.08]);b(d.trim,[x,y-.97,z+.36+projection],[ww+.4,.12,.5]);
    if(d.facade==='brownstone'){b(d.wall,[x,y+1.2,z+.28],[ww+.65,.3,.45]);if(col===bays-1){b(metal,[x,y-1.04,z+.8],[ww+.6,.09,1.2]);for(let n=0;n<5;n++)b(metal,[x-ww/2+n*ww/4,y-.57,z+1.36],[.035,.85,.035]);b(metal,[x,y-.12,z+1.36],[ww+.6,.05,.05]);if(row>0){bar(metal,[x-ww/2,y-1,z+.8],[x+ww/2,y-4.15,z+.8],.05);for(let n=0;n<8;n++)b(metal,[x-ww/2+n*ww/8,y-1-n*3.15/8,z+.8],[.48,.055,.58]);}}}
    if(d.facade==='castilian'||d.facade==='pombaline'){
