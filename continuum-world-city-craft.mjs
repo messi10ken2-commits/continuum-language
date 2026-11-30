@@ -77,7 +77,7 @@ export function makeCityBuilding(meshes,parent,place,city){
  }
  if(d.facade==='castilian')for(const x of[-w*.34,0,w*.34]){const r=w*.145,portal=arch(x,1.8,z+.44,r);portal.scale.y=1.1/r;portal.name='storefront-arch';for(const side of[-1,1])b(d.trim,[x+side*r,.9,z+.45],[.22,1.8,.35]).name='storefront-arch-pier';}
  if(d.facade==='pombaline'){for(const side of[-1,1])b(c.tile,[side*w*.43,2.1,z+.18],[w*.1,2.5,.035]);for(const side of[-1,1])b(c.tile,[side*w*.43,(height+4.6)/2,z+.09],[w*.1,Math.max(.2,height-4.6),.035]);}
- if(d.facade==='victorian'){for(const x of[-w*.42,w*.42])b(d.trim,[x,1.9,z+.28],[.32,3.8,.5]);for(let y=4.6;y<height;y+=3.15)b(d.trim,[0,y,z+.15],[w+.2,.15,.38]);const canopy=b(d.accent,[0,2.95,z+.72],[w-.5,.1,1.3]);canopy.rotation.x=.22;canopy.name='storefront-canopy';}
+ if(d.facade==='victorian'){for(const x of[-w*.42,w*.42])b(d.trim,[x,1.65,z+.28],[.32,3.3,.5]).name='storefront-arch-pier';for(let y=4.6;y<height;y+=3.15)b(d.trim,[0,y,z+.15],[w+.2,.15,.38]);const canopy=b(d.accent,[0,2.95,z+.72],[w-.5,.1,1.3]);canopy.rotation.x=.22;canopy.name='storefront-canopy';}
  if(d.facade==='brownstone'){for(const side of[-1,1]){const x=side*w*.43;for(let step=0;step<3;step++)b(stone,[x,.12+step*.12,z+.4-step*.18],[.7,.24+step*.24,.65]);}}
  roof(c,w,depth,height);
  for(const side of[-1,1]){b(0x5f6962,[side*(w/2-.15),height/2,z+.28],[.07,height,.08]);}
