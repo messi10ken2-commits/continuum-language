@@ -136,7 +136,14 @@ try {
       );
       if(settings.motion) {
         await page.evaluate(run=>{window.worldInput={x:0,z:-1,run};},settings.motion==='run');
-        await page.waitForFunction(z=>JSON.parse(document.getElementById('world').dataset.position).z<z-1.3,settings.position.z,{timeout:30000});
+        // SwiftShader may queue a slow frame after the pose has already advanced.
+        // Poll state independently of RAF; retain the actual 1.3m movement gate.
+        try {
+          await page.waitForFunction(z=>JSON.parse(document.getElementById('world').dataset.position).z<z-1.3,settings.position.z,{polling:100,timeout:60000});
+        } catch(error) {
+          console.error('World motion state',await page.locator('#world').evaluate(e=>({...e.dataset})));
+          throw error;
+        }
       }
       assert.ok(!(await page.evaluate(() => window.worldFailure)));
       const data = await page
