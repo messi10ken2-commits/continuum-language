@@ -1,3 +1,4 @@
+import {makeBackgroundBuilding} from './continuum-world-background-buildings.mjs';
 import {makeTokyoTower} from './continuum-world-tokyo-tower.mjs';
 import {dressTokyoAtmosphere} from './continuum-world-tokyo-atmosphere.mjs';
 import {dressCafeExterior} from './continuum-world-cafe.mjs';
@@ -583,7 +584,7 @@ export function shopBuilding(
     [0, 3.86, face + 0.12],
     [width + 0.1, 0.65, 0.28],
   );
-  if (!detailed) sign(group, text, [0, 3.86, face + 0.275], Math.min(width - 1, 7), fascia);
+  if (!detailed) sign(group, text, [0, 3.86, face + 0.275], Math.min(width - 1, 7), fascia, "#fff5df", {height:.55}).name="japanese-shop-fascia";
   for (let y = 5.6; y < height - 1; y += 3) {
     shape(group, "box", frame, [0, y - 1.05, face + 0.1], [width, 0.12, 0.2]);
     if (!detailed&&!international) for (let dx = -width / 2 + 1.3; dx < width / 2 - 0.5; dx += 2.4) {
@@ -653,6 +654,7 @@ export function shopBuilding(
   else if(id === "tokyo_cafe") dressCafeExterior(meshes,group,{width,depth});
   else dressShopfront(meshes, group, { width, depth, id, sign: text });
   if (detailed&&!international) dressTokyoBlock(meshes, group, {width, depth, height, id});
+  if(!id.startsWith("osaka_"))makeBackgroundBuilding(meshes,group,{x:0,z:0,width,depth,height:height-3.6,base:3.6,color:color||0xc6c5be,claddingOnly:true});
   contact(group, 0, face + 0.2, width, 3, 0.3);
 }
 
@@ -717,30 +719,13 @@ export function makeOutdoorWorld(meshes) {
       z = -62 + random() * 116,
       w = 7 + random() * 8,
       h = 17 + random() * 34;
-    shape(
-      root,
-      "box",
-      surface("concrete", 3, [0xa6b0b3, 0xb7b8b4, 0x8e9a9f][i % 3]),
-      [x, h / 2, z],
-      [w, h, 8],
-    );
-    for (let y = 3; y < h - 1; y += 3.2)
-      shape(root, "box", 0x526b7a, [x, y, z + 4.025], [w - 0.7, 1.5, 0.04]);
+    makeBackgroundBuilding(meshes,root,{x,z,width:w,depth:8,height:h,color:[0xa6b0b3,0xb7b8b4,0x8e9a9f][i%3]});
   }
   for (let i = 0; i < 9; i++) {
     const x = -36 + i * 9,
       rawHeight = 18 + random() * 37,
       h = Math.abs(x)<12?8:rawHeight;
-    shape(
-      root,
-      "box",
-      surface("concrete", 3, 0xa7b0b5),
-      [x, h / 2, -53],
-      [7, h, 9],
-    );
-    for (let y = 3; y < h - 1; y += 3.2)
-      for (let dx = -2; dx <= 2; dx += 2)
-        shape(root, "box", 0x647d8b, [x + dx, y, -48.45], [1.3, 1.7, 0.08]);
+    makeBackgroundBuilding(meshes,root,{x,z:-53,width:7,depth:9,height:h,color:0xa7b0b5});
   }
   shape(root, "box", surface("grass", 10), [19, 0.005, 16], [19, 0.05, 17]);
   shape(

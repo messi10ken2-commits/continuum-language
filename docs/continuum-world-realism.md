@@ -13,3 +13,13 @@ People retain the shipped reference rig and clothing. Surface roughness distingu
 `node --test --test-concurrency=2 continuum-world*.test.mjs` checks geometry, sign clearance, tower openings, rig grounding, reduced-motion blinks and resource disposal. `scripts/qa-continuum-world-realism.mjs` renders Auto at 390 and 1280 pixels across all eight cities, night scenes, the reported Madrid frontage, street vehicles and four bookshop interiors. Existing international browser suites cover boarding and both directions of travel. Screenshot metrics are software-renderer evidence, not physical-phone performance measurements.
 
 This is an authored mobile 3D world with richer physical lighting and construction, not a claim of photographic asset fidelity or geographically exact city reconstruction.
+
+## Facade attachment follow-up
+
+New York's stepped tower previously placed every window on the lowest tier's depth and width. Each tier now owns four bounded facade planes; Barcelona's chamfered buildings use their actual flat frontage width. Background buildings across the eight cities have repeatable masonry/window bays on every elevation, window reveals and sills, selective night room lights, roof cornices and equipment. Tokyo's existing upper side/rear walls receive the same treatment. Distant Tokyo room lights are authored with the buildings rather than a separate coordinate loop. The existing geometry limits remain unchanged.
+
+The São Paulo community room's opaque decorative glass front coincided exactly with the concrete wall at Z=-6. Removing that redundant surface eliminates the reported interference between the artwork frames. Japanese fascia text now fits the physical backing. Osaka's arcade canopy and lanterns sit below the whole lettering band; smaller commercial signs use explicit heights too.
+
+Regression checks cover setback facade bounds, four-sided elevations, repeat wrapping up the entire height, chamfer clearance, the single São Paulo wall surface and an unobstructed sight line to Osaka's fascia. The Auto screenshot sweep now includes five reported-angle views (New York looking up, Tokyo background sides at night, Osaka's fascia and two São Paulo wall angles), for 24 scenes at each viewport width.
+
+Screenshot motion QA retains its 1.3 m movement assertion and samples state independently of animation-frame delivery, with a 60 s software-renderer deadline and state diagnostics on failure. The navigation harness waits for React's initial effects before network-idle, so document replacement does not race startup API reads in WebKit. Runtime errors remain failures; production movement, rendering and networking are not changed by these harness adjustments.

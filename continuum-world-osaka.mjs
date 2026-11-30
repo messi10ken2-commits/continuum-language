@@ -1,3 +1,4 @@
+import {makeBackgroundBuilding} from './continuum-world-background-buildings.mjs';
 import * as THREE from 'three';
 import {shopBuilding} from './continuum-world-scenes.mjs';
 import {expansionLocations} from './continuum-world-districts.mjs';
@@ -11,12 +12,9 @@ export function makeOsakaWorld(meshes){
  root.name='Osaka · Akari Canal';
  // The canal continues into a distant urban backdrop, beyond the playable banks.
  shape(root,'box',surface('paving',24,0x8a9189),[0,-.22,0],[98,.14,170]);
- const distantGlass=special('osaka-distant-rooms',{color:0x4a6067,roughness:.3,metalness:.2,emissive:0xffd19a,emissiveIntensity:0});distantGlass.userData.tokyoNight={day:0,night:.38};
  for(const end of[-1,1])for(let i=0;i<7;i++){
-  const x=-42+i*14,h=15+(i%3)*6,z=end*62,paint=surface('concrete',3,[0x9b9b90,0x919f9e,0xb2a18e][i%3]);
-  shape(root,'box',paint,[x,h/2,z],[12,h,10]);
-  for(let y=3;y<h-1;y+=3)for(const dx of[-3,0,3])shape(root,'box',distantGlass,[x+dx,y,z-end*5.05],[1.5,1.65,.06]);
-  shape(root,'box',surface('metal',2,0x697771),[x,h+.13,z],[12.4,.24,10.4]);
+  const x=-42+i*14,h=15+(i%3)*6,z=end*62;
+  makeBackgroundBuilding(meshes,root,{x,z,width:12,depth:10,height:h,city:'osaka',color:[0x9b9b90,0x919f9e,0xb2a18e][i%3]});
  }
  for(const end of[-1,1])shape(root,'box',special('osaka-distant-water',{color:0x246573,roughness:.24,metalness:.45}),[0,-.18,end*49],[8,.08,42]);
  for(const side of [-1,1])shape(root,'box',surface('paving',24,0x8a9189),[side*17,-.01,0],[26,.14,58]);
@@ -54,7 +52,8 @@ export function makeOsakaWorld(meshes){
  }
  // Lantern-lined covered arcade, red noren, upright original signage.
  for(const x of [-21,-17,-13,13,17,21]){
-  const lantern=shape(root,'sphere',0xeebd7d,[x,3,-7.85],[.35,.5,.35],true);
+  const lantern=shape(root,'sphere',0xeebd7d,[x,2.75,-7.85],[.35,.35,.35],true);
+  shape(root,'box',0x405353,[x,3.17,-7.85],[.025,.14,.025]);
   lantern.material.userData.tokyoNight={day:.1,night:.7};
   shape(root,'box',surface('fabric',1,0xa24a35),[x,2.7,-8.7],[1.7,.55,.035]);
  }
@@ -71,16 +70,15 @@ export function makeOsakaWorld(meshes){
   const panel=meshes.custom(group,geometry,neon);panel.position.z=.025;
  }
  // A sheltered shop entrance reads as a small shotengai, with a clear aisle.
- shape(root,'box',surface('metal',1,0x647b76),[17,3.9,-8],[11.8,.15,1.8]);
- for(const x of [11.2,22.8])shape(root,'box',surface('metal',1,0x647b76),[x,1.95,-8],[.12,3.9,.12]);
+ shape(root,'box',surface('metal',1,0x647b76),[17,3.28,-8],[11.8,.15,1.8]);
+ for(const x of [11.2,22.8])shape(root,'box',surface('metal',1,0x647b76),[x,1.64,-8],[.12,3.28,.12]);
  sign(root,'戎橋 / EBISUBASHI',[0,.7,-3.82],2.8,'#56635c');
  sign(root,'商店街',[17,5.8,-7.9],4,'#724c37');
  makeDotonboriLandmarks(root,meshes);
  for(const x of [-23,23])for(const z of [6,18])makeStreetTree(meshes,root,x,z,Math.abs(x+z));
  for(const side of [-1,1])for(let i=0;i<6;i++){
   const z=-27+i*11,x=side*35,h=12+(i%3)*5;
-  shape(root,'box',surface('concrete',3,[0xa4a395,0x8d9b98][i%2]),[x,h/2,z],[12,h,9]);
-  for(let y=3;y<h;y+=3)shape(root,'box',0x465f67,[x,y,z+4.6],[10,1.2,.08]);
+  makeBackgroundBuilding(meshes,root,{x,z,width:12,depth:9,height:h,city:'osaka',color:[0x9b9b90,0x919f9e,0xb2a18e][i%3]});
  }
  for(const x of [-5.5,5.5])for(const z of [-5,9,20]){
   shape(root,'cylinder',0x405353,[x,2.5,z],[.06,5,.06]);

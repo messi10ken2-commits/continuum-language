@@ -27,12 +27,14 @@ try{
  for(const language of['ja','en','es','pt'])shots.push([language+'-night',{language,scene:language==='ja'?'outdoors':'osaka',position:{x:-8,z:language==='ja'?10:-2},time:'night'}]);
  shots.push(['madrid-fascia',{language:'es',scene:'outdoors',position:{x:-8,z:-2},yaw:.6}],['london-bus',{language:'en',scene:'osaka',position:{x:20,z:4},yaw:-1.5}],['lisboa-tram',{language:'pt',scene:'osaka',position:{x:20,z:4},yaw:-1.5}]);
  for(const language of['ja','en','es','pt'])shots.push([language+'-interior',{language,scene:'tokyo_bookshop',position:{x:0,z:2}}]);
+ shots.push(['ny-setback-windows',{language:'en',scene:'outdoors',position:{x:-8,z:-21},yaw:.5,lookUp:140}],['tokyo-background-sides',{language:'ja',scene:'outdoors',position:{x:8,z:12},yaw:-1.45,time:'night',lookUp:110}],['osaka-fascia-clearance',{language:'ja',scene:'osaka',position:{x:17,z:-5},yaw:0,time:'night'}],['sao-paulo-wall',{language:'pt',scene:'tokyo_asahi',position:{x:0,z:-1.6},yaw:0}],['sao-paulo-wall-oblique',{language:'pt',scene:'tokyo_asahi',position:{x:2,z:-1.6},yaw:.3}]);
  const only=(process.env.QA_WORLD_REALISM_SHOTS||'').split(',').filter(Boolean);
  for(const[name,settings]of shots){
   if(only.length&&!only.includes(name))continue;
   console.log('Rendering',name,width);await page.evaluate(s=>window.mountWorld(s),settings);
   await page.waitForFunction(()=>window.worldSnapshot?.draws>3,null,{timeout:120000});
   await page.waitForFunction(()=>{const d=document.getElementById('world').dataset;return d.materialsPending==='0'&&Number(d.peopleLoaded)===Number(d.peopleTotal);},null,{timeout:120000});
+  if(settings.lookUp){const height=width<700?844:800;await page.mouse.move(width*.55,height*.65);await page.mouse.down();await page.mouse.move(width*.55,height*.65-settings.lookUp,{steps:12});await page.mouse.up();}
   const before=await page.locator('#world').getAttribute('data-world-frames');await page.waitForFunction(n=>Number(document.getElementById('world').dataset.worldFrames)>=Number(n)+3,before,{timeout:120000});
   const data=await page.locator('#world').evaluate(e=>({...e.dataset}));assert.ok(Number(data.pixelRatio)>=.6&&Number(data.pixelRatio)<=1.25);assert.ok(Number(data.drawCalls)<500);assert.ok(Number(data.triangles)<300000);assert.ok(!await page.evaluate(()=>window.worldFailure));
   await page.evaluate(()=>window.worldEngine.setActive(false));const png=await page.locator('canvas').evaluate(c=>c.toDataURL('image/png'));await writeFile(new URL(name+'.png',dir),Buffer.from(png.split(',')[1],'base64'));results.push({name,width,...data});

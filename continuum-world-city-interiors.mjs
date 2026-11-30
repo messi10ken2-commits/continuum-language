@@ -122,7 +122,7 @@ function cultureRoom(c,city,place,labels){
   for(const side of[-1,1]){b(d.trim,[side*6.1,2.2,-4.5],[1.1,2.6,.15]);b([d.accent,0xb68857][side<0?0:1],[side*6.1,2.2,-4.39],[.85,2.3,.03]);}
   if(city.id==='madrid'){
    for(const x of[-5.5,0,5.5]){c.arch(x,4.5,-6.1,2,d.trim);for(const side of[-1,1])b(d.trim,[x+side*2,2.25,-6.1],[.23,4.5,.25]);}b(c.floor,[0,-.05,-9.5],[14,.1,7]);c.c(d.trim,[0,.4,-9],[1.5,.8,1.5]);c.c(0x508b8e,[0,.85,-9],[1.3,.04,1.3]);
-  }else if(city.id==='sao-paulo'){for(const x of[-6.2,6.2]){b(0xa3ada3,[x,2.9,-4.5],[.65,5.8,.65]);}b(0xb54334,[0,5.8,-5],[14,.7,1]);b(c.glass,[0,3.3,-6.02],[11,4.2,.04]);}
+  }else if(city.id==='sao-paulo'){for(const x of[-6.2,6.2]){b(0xa3ada3,[x,2.9,-4.5],[.65,5.8,.65]);}b(0xb54334,[0,5.8,-5],[14,.7,1]);}
  }
 }
 export function makeCityInterior(meshes,language,scene){

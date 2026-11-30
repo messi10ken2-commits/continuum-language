@@ -141,3 +141,42 @@ test('moving street vehicles retain glazing transparency and carry their shadow 
   }finally{m.dispose();}
  }}finally{globalThis.document=previous;}
 });
+
+test('background windows stay on all four faces and each New York setback carries its own elevations',()=>{
+ const previous=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>ctx})};const m=worldMeshes({quality:'low'});
+ try{const root=makeInternationalCity({...m,batch:r=>r},'en','outdoors'),tiers=[];root.traverse(o=>{if(o.userData.backgroundBuilding&&o.position.x===-28&&o.position.z===-55)tiers.push(o);});
+  assert.deepEqual(tiers.map(o=>o.userData.backgroundBuilding.width),[18,13,8]);
+  for(const tier of tiers){tier.updateMatrixWorld(true);const body=new THREE.Box3().setFromObject(tier.getObjectByName('background-body'));let count=0;
+   tier.traverse(o=>{if(o.name!=='attached-background-facade')return;count++;assert.equal(o.material.map.wrapS,THREE.RepeatWrapping);assert.equal(o.material.map.wrapT,THREE.RepeatWrapping);assert.equal(o.material.emissiveMap.wrapT,THREE.RepeatWrapping);const a=o.userData.attachment,box=new THREE.Box3().setFromObject(o);
+    assert.ok(box.min.y>=body.min.y-1e-5&&box.max.y<=body.max.y+1e-5,'windows never extend above their tier');
+    if(a.axis==='z'){assert.ok(box.min.x>=body.min.x-1e-5&&box.max.x<=body.max.x+1e-5);assert.ok(Math.abs(Math.abs(box.min.z-tier.position.z)-a.offset*Math.sign(a.offset))<1e-5);}
+    else assert.ok(box.min.z>=body.min.z-1e-5&&box.max.z<=body.max.z+1e-5);
+   });assert.equal(count,4,'side and rear elevations are populated too');
+  }
+ }finally{m.dispose();globalThis.document=previous;}
+});
+
+test('São Paulo community wall has one visible wall surface between the framed artworks',()=>{
+ const previous=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>ctx})};const m=worldMeshes({quality:'auto'});
+ try{const room=makeInternationalInterior({...m,batch:r=>r},'pt','tokyo_asahi');room.updateMatrixWorld(true);
+  for(const x of[-1.9,1.9]){const hits=new THREE.Raycaster(new THREE.Vector3(x,2.8,-5.3),new THREE.Vector3(0,0,-1),0,1).intersectObject(room,true);
+   assert.equal(hits.filter(h=>Math.abs(h.point.z+6)<.005).length,1,'no opaque decorative glass coincides with the concrete wall');}
+ }finally{m.dispose();globalThis.document=previous;}
+});
+
+test('Japanese shop letters fit their backing and Osaka canopy stays below the complete sign band',()=>{
+ const previous=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>ctx})};const m=worldMeshes({quality:'low'});
+ try{const raw={...m,batch:r=>r},root=makeOsakaWorld(raw);let count=0;root.traverse(o=>{if(o.name==='japanese-shop-fascia'){count++;assert.equal(o.scale.y,.55);assert.ok(o.position.y-o.scale.y/2>3.5);}});assert.equal(count,3);
+  const sign=root.children.find(g=>g.position.x===17&&g.position.z===-14)?.getObjectByName('japanese-shop-fascia');assert.ok(sign);
+  root.updateMatrixWorld(true);const target=new THREE.Vector3();sign.getWorldPosition(target);const eye=new THREE.Vector3(17,2,-2),direction=target.clone().sub(eye),distance=direction.length();
+  const hits=new THREE.Raycaster(eye,direction.normalize(),0,distance-.03).intersectObject(root,true);
+  assert.equal(hits.filter(h=>h.object.geometry?.type==='BoxGeometry'&&h.object.position.y>3).length,0,'canopy cannot cross the sign sight line');
+ }finally{m.dispose();globalThis.document=previous;}
+});
+
+test('Barcelona upper windows stay on the flat frontage between chamfered corners',()=>{
+ const previous=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>ctx})};const m=worldMeshes({quality:'low'});
+ try{for(const width of[8,10,11,15,18]){const place={id:'scenic-corner',x:0,z:0,width,depth:10,height:16,sign:'ART I DISSENY'},root=makeCityBuilding({...m,batch:r=>r},new THREE.Group(),place,worldCatalog('es').city('osaka'));root.updateMatrixWorld(true);const edge=width/2-Math.min(1.8,width*.13);let count=0;
+  root.traverse(o=>{if(o.isMesh&&o.material.name==='identity-glass-barcelona'&&o.position.y>4.4){count++;const box=new THREE.Box3().setFromObject(o);assert.ok(box.min.x>=-edge&&box.max.x<=edge,'no window extends over the chamfered wall edge');}});assert.ok(count>0);
+ }}finally{m.dispose();globalThis.document=previous;}
+});

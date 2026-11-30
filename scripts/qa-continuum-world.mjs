@@ -16,7 +16,7 @@ import '../../styles.css';import '../../features.css';import '../../journey.css'
 const params=new URLSearchParams(location.search),layout=params.get('layout')||'illustrated';
 setInterfaceLanguage(params.get('locale')||'en');
 const user={id:params.get('user')||'world-qa',role:params.get('role')||'learner'};
-function Harness(){const [enabled,setEnabled]=useState(params.get('flag')!=='off');useEffect(()=>{const disable=()=>setEnabled(false);window.addEventListener('qa-world-disable',disable);return()=>window.removeEventListener('qa-world-disable',disable)},[]);return <JourneyLayoutContext.Provider value={{layout}}><div className={"app journey-app learner-journey continuum-ui"+(layout==="illustrated"?" illustrated-world approved-illustrated ui-illustrated":" ui-photo")}><aside><button>Outside world navigation</button></aside><main><div className="content" style={{transform:"translateZ(0)"}}><PracticeStudio user={user} language={params.get('language')||'ja'} features={{continuumWorldTokyoBeta:enabled?undefined:false}}/></div></main></div></JourneyLayoutContext.Provider>;}
+function Harness(){const [enabled,setEnabled]=useState(params.get('flag')!=='off');useEffect(()=>{window.qaHarnessMounted=true;const disable=()=>setEnabled(false);window.addEventListener('qa-world-disable',disable);return()=>window.removeEventListener('qa-world-disable',disable)},[]);return <JourneyLayoutContext.Provider value={{layout}}><div className={"app journey-app learner-journey continuum-ui"+(layout==="illustrated"?" illustrated-world approved-illustrated ui-illustrated":" ui-photo")}><aside><button>Outside world navigation</button></aside><main><div className="content" style={{transform:"translateZ(0)"}}><PracticeStudio user={user} language={params.get('language')||'ja'} features={{continuumWorldTokyoBeta:enabled?undefined:false}}/></div></main></div></JourneyLayoutContext.Provider>;}
 createRoot(document.getElementById('root')).render(<Harness/>);
 `,
 );
@@ -124,7 +124,10 @@ try {
       });
       const go = async (url) => {
         await page.waitForLoadState("networkidle");
+        // The studio menu can paint before passive effects start their API reads.
+        // Wait for the committed harness before considering the page settled.
         await page.goto(url);
+        await page.waitForFunction(()=>window.qaHarnessMounted===true);
         await page.waitForLoadState("networkidle");
       };
       for (const query of [
