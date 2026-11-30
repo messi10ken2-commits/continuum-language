@@ -289,17 +289,16 @@ test("scanned PBR maps have pinned contents and quality-specific bounded downloa
   assert.equal(manifest.license, "CC0-1.0");
   assert.equal(manifest.resolution, 1024);
   assert.equal(manifest.files.length, 9);
-  let full = 0, automatic = 0;
+  let full = 0;
   for (const file of manifest.files) {
     const bytes = await readFile(new URL(file.filename, root));
     assert.equal(bytes.length, file.bytes);
     assert.equal(createHash("sha256").update(bytes).digest("hex"), file.sha256);
     assert.equal(bytes[0], 255); assert.equal(bytes[1], 216);
     full += bytes.length;
-    if (file.channel === "color" || (file.channel === "normal" && ["pavement_04", "concrete_wall_001"].includes(file.asset))) automatic += bytes.length;
   }
   assert.ok(full < 4_100_000);
-  assert.ok(automatic < 900_000);
+  // Auto now uses this same bounded scan set; Low requests none of it.
 });
 
 test("linear PBR maps share GPU sources, keep neutral fallbacks and are optional on Low", () => {
@@ -320,6 +319,7 @@ test("linear PBR maps share GPU sources, keep neutral fallbacks and are optional
     const material = automatic.surface("paving", [3, 7]);
     assert.ok(material.isMeshStandardMaterial);
     assert.equal(material.normalMap.colorSpace, THREE.NoColorSpace);
+    assert.ok(material.roughnessMap, "Auto keeps the scanned roughness response");
     assert.deepEqual(material.normalMap.repeat.toArray(), [3,7]);
     let resets = 0;
     material.normalMap.addEventListener("dispose", () => resets++);

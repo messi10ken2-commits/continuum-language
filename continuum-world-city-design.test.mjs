@@ -120,3 +120,10 @@ test('Tokyo Tower is an open lattice beyond the walking boundary with two propor
   assert.ok(metrics(tower).triangles<7500,'distant lattice has a bounded mobile cost');
  }finally{m.dispose();globalThis.document=previous;}
 });
+
+import {makeOsakaWorld} from './continuum-world-osaka.mjs';
+test('Osaka side fascia clears the top window bays as well as the front signs',()=>{
+ const previous=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>ctx})};const m=worldMeshes({quality:'low'});
+ try{const root=makeOsakaWorld({...m,batch:r=>r});let count=0;root.traverse(o=>{if(o.name==='osaka-side-fascia'){count++;assert.ok(o.position.y-o.scale.y/2>6.5);}});assert.equal(count,3);}
+ finally{m.dispose();globalThis.document=previous;}
+});
