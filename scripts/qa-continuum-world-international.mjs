@@ -49,6 +49,25 @@ await page.getByRole('button',{name:'Departure board',exact:true}).click();await
  await page.getByRole('button',{name:'World settings',exact:true}).click();await page.getByLabel('World weather',{exact:true}).selectOption('rain');await page.getByLabel('Time of day',{exact:true}).selectOption('night');await page.getByRole('button',{name:'Close',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.cw-renderer')?.dataset.weather==='rain');await page.screenshot({path:new URL(name+'-'+width+'-rain.png',dir).pathname});
  assert.ok(spokenLocales.includes(world.locale('tokyo_station_hall')));const metrics=await page.locator('.cw-renderer').evaluate(e=>({fps:Number(e.dataset.fps),mountMs:Number(e.dataset.mountMs),drawCalls:Number(e.dataset.drawCalls),triangles:Number(e.dataset.triangles),rendererCreates:Number(e.dataset.rendererCreates),decodes:Number(e.dataset.peopleDecodes)}));assert.equal(metrics.rendererCreates,1);assert.equal(metrics.decodes,2);assert.ok(metrics.drawCalls<500);assert.ok(metrics.triangles<300000);
  await page.goto(base+'?station=osaka_station_hall&reduced=true');await ready();await page.getByRole('button',{name:world.definition.mode==='flight'?'Board flight':'Board train',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.cw-world')?.dataset.scene==='outdoors');await ready();assert.ok(state.destinations.includes('tokyo'));await page.getByRole('button',{name:'World settings',exact:true}).click();await page.getByLabel('World weather',{exact:true}).selectOption('rain');await page.getByRole('button',{name:'Close',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.cw-renderer')?.dataset.weather==='rain');assert.equal(await page.locator('.cw-renderer').getAttribute('data-traffic'),language==='es'?'0':'2');
+ await page.goto(base);await ready();
+ // Travel is a direct shortcut in 3D and list mode, in both directions.
+ for(const listMode of [false,true]){
+  if(listMode)await page.getByRole('button',{name:'List view',exact:true}).click();
+  for(const scene of ['osaka','outdoors']){
+   const beforeTrips=state.trips.length;
+   await page.getByRole('button',{name:/Missions and NPC memory/}).click();
+   const travel=page.locator('.cw-journey').getByRole('button',{name:'Travel',exact:true});
+   await(width===390?travel.tap():travel.click());
+   await page.waitForFunction(scene=>document.querySelector('.cw-world')?.dataset.scene===scene,scene);
+   if(!listMode)await ready();
+   assert.equal(state.trips.length,beforeTrips+1,'one direct trip per tap');
+   assert.equal(await page.locator('.cw-journey').count(),0);assert.equal(await page.locator('.cw-rail-journey').count(),0);
+   await page.reload();await ready();
+   if(listMode)await page.getByRole('button',{name:'List view',exact:true}).click();
+   assert.equal(await page.locator('.cw-world').getAttribute('data-scene'),scene,'direct travel persists after reload');
+  }
+ }
+ await page.getByRole('button',{name:'3D view',exact:true}).click();await ready();
  for(const locale of ['ja','ar']){await page.goto(base+'?locale='+locale);await ready();await page.evaluate(()=>document.documentElement.style.fontSize='200%');await noOverflow();await page.locator('.cw-life-button').click();await page.locator('.cw-activities').waitFor();assert.ok(await page.locator('.cw-dialog').evaluate(e=>e.scrollWidth<=e.clientWidth+2));await page.screenshot({path:new URL(name+'-'+width+'-'+locale+'-large.png',dir).pathname});}
- assert.deepEqual(errors,[]);results.push({language,cities:world.definition.cities.map(c=>c.name),mode:world.definition.mode,rendered,spokenLocales,browser:name,width,metrics,collectionPersisted:true,connectedStory:true,ride:true,weather:true,reducedReturn:true,locales:['ja','ar']});console.log('PASS International World',language,name,width);await browser.close();browser=null;
+ assert.deepEqual(errors,[]);results.push({language,cities:world.definition.cities.map(c=>c.name),mode:world.definition.mode,rendered,spokenLocales,browser:name,width,metrics,collectionPersisted:true,connectedStory:true,ride:true,weather:true,reducedReturn:true,direct3DRoundTrip:true,directListRoundTrip:true,shortcutReloadPersisted:true,locales:['ja','ar']});console.log('PASS International World',language,name,width);await browser.close();browser=null;
 }await writeFile(new URL('results.json',dir),JSON.stringify(results,null,2));}catch(e){await page?.screenshot({path:new URL('failure.png',dir).pathname}).catch(()=>{});console.error('Runtime errors:',runtimeErrors);await writeFile(new URL('failure.txt',dir),JSON.stringify({error:String(e),runtimeErrors},null,2));console.error(await page?.locator('body').innerText().catch(()=>''));throw e;}finally{await browser?.close();await new Promise(r=>server.httpServer.close(r));}
