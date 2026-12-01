@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [main]
-    paths: ['native-ios.css', 'native-presentation*', 'native-runtime.mjs', 'ios/**', 'scripts/qa-native-presentation.mjs', '.github/workflows/ios-integration.yml']
+    paths: ['native-ios.css', 'native-presentation*', 'native-runtime.mjs', 'native-localization-build*', 'localization-protection.mjs', 'localization-corpus.mjs', 'vite.config.mjs', 'ios/**', 'scripts/qa-native-presentation.mjs', '.github/workflows/ios-integration.yml']
   push:
     branches: ['codex/ios-*', '!codex/ios-app-polish']
     paths-ignore: ['docs/**']

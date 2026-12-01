@@ -35,7 +35,8 @@ import {hasExpandedExercises} from './exercise-variants.mjs';
 import {languageOf} from './languages.mjs';
 import {interfaceCopy} from './interface-copy.mjs';
 import uiSources from './interface-sources.json' with {type:'json'};
-export const translationKey=(text,language='')=>JSON.stringify([language,text]);
+import {translationKey} from './localization-protection.mjs';
+export {translationKey} from './localization-protection.mjs';
 const corpus=new Map();
 let lessonContext='';
 function add(text,language='',protectedValues=[]){if(typeof text!=='string'||!/[A-Za-z]|\{\d+\}/.test(text)||!text.trim())return;const key=translationKey(text,language),old=corpus.get(key);corpus.set(key,{text,language,context:language?(lessonContext||'Language lesson: explanations, instructions and feedback'):(interfaceContexts[text]||['General interface']).join(', '),protectedValues:[...new Set([...(old?.protectedValues||[]),...protectedValues.filter(v=>typeof v==='string'&&(v.length>1||/^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]$/u.test(v)))])]});}
@@ -120,18 +121,8 @@ export const baselineTranslationSource=(text,language='')=>{const get=key=>basel
 export const translationSource=(text,language='')=>corpus.get(translationKey(text,language))||corpus.get(translationKey(text,''));
 // Replace exact target-language content with opaque tokens. Translation output
 // must preserve every token; restore it only after validation, never as HTML.
-export function protectSource(source){
- let text=source.text;const values=[];
- const candidates=[...source.protectedValues,...(source.text.match(/\{\d+\}/g)||[]),...(source.text.match(/\/[^\s/]+\//gu)||[])];
- if(source.language==='en'){
-  for(const match of text.matchAll(/[“"]([^”"\n]+)[”"]/g))candidates.push(match[1]);
-  if(/_{2,}/.test(text)&&text.includes(':')&&(!text.includes('\n')||text.indexOf(':')<text.indexOf('\n')))candidates.push(text.slice(text.indexOf(':')+1).trim().split(/\s+(?:Write (?:only|the|a|both)|Use |Begin |Add |Give |Subject:)/)[0].trim());
- }
- // Longest first; word boundaries prevent protecting 'ir' inside 'first'.
- for(const value of [...new Set(candidates)].sort((a,b)=>b.length-a.length)){
-  if(!value||!text.includes(value))continue;
-  const escaped=value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-  text=text.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`,'gu'),()=>{const id=values.push(value)-1;return `⟦KEEP_${id}⟧`;});
- }
- return {text,values,restore(translated){if(typeof translated!=='string'||!translated.trim()||translated.length>Math.max(1000,source.text.length*8))throw Error('Invalid translation');for(let i=0;i<values.length;i++){const token=`⟦KEEP_${i}⟧`;if(translated.split(token).length!==2)throw Error('Translation changed learning content');translated=translated.replace(token,values[i]);}if(/⟦KEEP_\d+⟧/.test(translated))throw Error('Unknown translation token');return translated;}};
-}
+export {protectSource} from './localization-protection.mjs';
+
+// Native build-time snapshot: retain only values that can occur in this source.
+// Context remains server-side; client translation requests still use its allowlist.
+export const clientTranslationEntries=()=>[...corpus.values()].map(({text,language,protectedValues})=>[language,text,protectedValues.filter(value=>text.includes(value))]);
