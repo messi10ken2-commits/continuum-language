@@ -5,7 +5,9 @@ import {tableAnnotation} from './table-audio.mjs';
 import {languageInfo} from './languages.mjs';
 import {authoredCurriculum} from './international-authored.mjs';
 
-export const plainLessonSeed = lesson => 'v9-' + (lesson.exerciseVersion ? lesson.exerciseVersion + '-' : '');
+export const legacyPlainLessonSeed = lesson => 'v9-' + (lesson.exerciseVersion ? lesson.exerciseVersion + '-' : '');
+
+export const plainLessonSeed = lesson => 'v10-' + (lesson.exerciseVersion ? lesson.exerciseVersion + '-' : '');
 
 const sentenceHeaders = /^(Example|Statement|Negative|Question|Short answer|Result|Simple perfect|Continuous perfect)$/i;
 const descriptionHeaders = /^(Meaning|Interpretation|Appropriate interpretation|Strength|Focus|Function|Purpose|Reason|Difference|Time|Time order|Reference|Limit|Status|Ending sound)$/i;

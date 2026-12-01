@@ -24,6 +24,8 @@ try{
  assert.equal((await action('city-notebook','tokyo')).status,200);
  result=await call('/world/experience','POST',{kind:'event',id:'community-gathering',accessible:false,scene:'tokyo_asahi',position:{x:0,z:0}});assert.equal(result.status,200);assert.equal(result.data.received,true);
  assert.equal((await call('/world/experience','POST',{kind:'event',id:'community-gathering',accessible:true})).data.received,false);
+ assert.equal((await action('osaka-postcard','night')).status,403);
+ await db.query("INSERT INTO billing_memberships(user_id,status,paid_until) VALUES($1,'active',now()+interval '1 day')",[a.data.user.id]);
  assert.equal((await action('osaka-postcard','night')).status,200);
  assert.ok((await call('/world/profile')).data.experience.stamps.includes('Community stamp'));
  const outbound=await call('/world/travel','POST',{district:'osaka',scene:'tokyo_station_hall',position:{x:8,z:-15.8}});assert.equal(outbound.status,200);assert.equal(outbound.data.route.to,'osaka');
@@ -33,6 +35,7 @@ try{
  const profile=(await call('/world/profile')).data;assert.equal(profile.consent.enabled,false);assert.equal(profile.records.length,0);assert.equal(profile.xp,400,'game purchases do not create assessed language awards');
  assert.equal((await db.query('SELECT count(*)::int n FROM world_learning_events WHERE user_id=$1',[a.data.user.id])).rows[0].n,0);
  const login=await api('/auth/login','POST',{email:'life-owner@example.test',password:'synthetic-life-password'});assert.equal((await api('/world/profile','GET',null,login.cookie)).data.experience.stamps.length,2);
+ await db.query('DELETE FROM billing_memberships WHERE user_id=$1',[a.data.user.id]);
  await db.query('DELETE FROM speaking_daily_allowance WHERE user_id=$1',[a.data.user.id]);
  await db.query('DELETE FROM users WHERE id=$1',[a.data.user.id]);assert.equal((await db.query('SELECT count(*)::int n FROM world_profiles WHERE user_id=$1',[a.data.user.id])).rows[0].n,0);
  console.log('PASS World life: authorized stock, atomic collection, story dependencies, physical round trip, account persistence, ownership and deletion; no assessed evidence fabricated.');

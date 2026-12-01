@@ -1,3 +1,5 @@
+import {requireActiveService} from './platform-controls.mjs';
+import {worldAccess,requireWorldAccess,requireWorldUserAccess,premiumWorldScene} from './continuum-world-access.mjs';
 import {isPlatformOwner} from './profiles-api.mjs';
 import {worldCatalog} from './continuum-world-catalog.mjs';
 import {worldState,writeWorldState,validWorldLanguage} from './continuum-world-state.mjs';
@@ -59,7 +61,7 @@ export function startWorldRetention(pool){
 export async function worldPrivacyState(pool,userId){
  await pruneWorldMemories(pool,userId);
  const p=(await pool.query('SELECT memory_enabled,memory_version FROM world_profiles WHERE user_id=$1',[userId])).rows[0]||{memory_enabled:false,memory_version:0};
- const memories=(await pool.query('SELECT id,npc_id,summary,expires_at FROM world_npc_memories WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50',[userId])).rows.map(m=>({...m,npcName:['ja','en','es','pt'].flatMap(worldLocationsFor).find(l=>l.npc.id===m.npc_id)?.npc.name||m.npc_id}));
+ const memories=(await pool.query('SELECT id,npc_id,language,summary,expires_at FROM world_npc_memories WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50',[userId])).rows.map(m=>({...m,npcName:['ja','en','es','pt'].flatMap(worldLocationsFor).find(l=>l.npc.id===m.npc_id)?.npc.name||m.npc_id}));
  return {enabled:p.memory_enabled,version:p.memory_version,memories};
 }
 async function policy(c,id,lock=false,language='ja'){return worldState(c,id,language,lock);}
@@ -68,8 +70,10 @@ export async function authorizeWorldSpeaking(c,userId,d,scenario){
  if(!worldPhase2Enabled())problem(404,'World conversations are not enabled');
  const language=scenario.language||'ja';
  if(d.language!==language||!uuid(d.startKey))problem(400,'Choose the mission language and a valid World visit');
+ await requireActiveService(c,'continuumWorld',problem,(await c.query('SELECT id,role FROM users WHERE id=$1',[userId])).rows[0]);
  const visit=(await c.query('SELECT * FROM world_visits WHERE id=$1 AND user_id=$2',[d.startKey,userId])).rows[0];
  if(!visit||visit.mission_id!==scenario.missionId||visit.level!==d.level||Date.now()-Date.parse(visit.created_at)>300000)problem(409,'Approach the NPC again to start this conversation');
+ await requireWorldUserAccess(c,userId,scenario.worldLocation,problem);
  const p=await policy(c,userId,false,language);
  const place=worldLocationsFor(language).find(l=>l.id===scenario.worldLocation),hour=visit.world_time==='night'?22:visit.world_time==='day'?15:worldHour(language,place.id);
  const memories=p.memory_enabled?(await c.query('SELECT summary FROM world_npc_memories WHERE user_id=$1 AND npc_id=$2 AND expires_at>now() ORDER BY created_at DESC LIMIT 5',[userId,place.npc.id])).rows:[];
@@ -78,6 +82,7 @@ export async function authorizeWorldSpeaking(c,userId,d,scenario){
 export async function worldSpeakingContext(c,s){
  const scenario=worldScenario(s.scenario);if(!scenario)return null;
  if(!worldPhase2Enabled())problem(404,'World conversations are not enabled');
+ await requireActiveService(c,'continuumWorld',problem,(await c.query('SELECT id,role FROM users WHERE id=$1',[s.user_id])).rows[0]);
  const visit=(await c.query('SELECT * FROM world_visits WHERE id=$1 AND user_id=$2',[s.start_key,s.user_id])).rows[0];
  if(!visit)problem(404,'World visit not found');
  const language=scenario.language||'ja',p=await policy(c,s.user_id,false,language);
@@ -122,12 +127,13 @@ export async function handleWorld({route,req,res,pool,required,json,send,fail,li
  // Exploration preview is granted only to the authenticated, configured owner.
  // It projects access, never mission awards, XP, learning evidence or consent.
  const unrestrictedExploration=isPlatformOwner(user);
+ const access=['/api/world/profile','/api/world/visits','/api/world/experience'].includes(route)?await worldAccess(pool,user):{premium:unrestrictedExploration};
  const worldStory=(...args)=>{
   const story=worldStoryBase(...args,language);
-  return unrestrictedExploration?{...story,places:story.places.map(p=>({...p,unlocked:true})),districts:story.districts.map(d=>({...d,unlocked:true})),choices:story.choices.map(c=>({...c,unlocked:true}))}:story;
+  return {...story,places:story.places.map(p=>({...p,premiumRequired:premiumWorldScene(p.id)&&!access.premium,unlocked:(unrestrictedExploration||p.unlocked)&&(!premiumWorldScene(p.id)||access.premium)})),districts:story.districts.map(d=>({...d,premiumRequired:premiumWorldScene(d.scene)&&!access.premium,unlocked:(unrestrictedExploration||d.unlocked)&&(!premiumWorldScene(d.scene)||access.premium)})),choices:story.choices.map(c=>({...c,unlocked:unrestrictedExploration||c.unlocked}))};
  };
  const allowedWorldChoice=(id,option,awards)=>unrestrictedExploration?catalog.choices.some(c=>c.id===id&&c.options.some(o=>o.id===option)):allowedWorldChoiceBase(id,option,awards,language);
- const experienceView=value=>experienceViewBase(value,language),availableWorldMissions=awards=>availableWorldMissionsBase(awards,worldDayFor(language),language).map(m=>unrestrictedExploration?{...m,locked:false}:m);
+ const experienceView=value=>experienceViewBase(value,language),availableWorldMissions=awards=>availableWorldMissionsBase(awards,worldDayFor(language),language).map(m=>({...m,premiumRequired:premiumWorldScene(m.location)&&!access.premium,locked:(!unrestrictedExploration&&m.locked)||(premiumWorldScene(m.location)&&!access.premium)}));
 
  if(route==='/api/world/learning'&&req.method==='GET'){const lang=language;res.setHeader('Cache-Control','private, no-store');send(res,200,{records:await worldLearningRecords(pool,user.id,language)});return true;}
  const privacyWrite=(route==='/api/world/memory-consent'&&req.method==='PUT')||(/^\/api\/world\/npc-memories(?:\/[a-f0-9-]{36})?$/.test(route)&&req.method==='DELETE');
@@ -135,14 +141,16 @@ export async function handleWorld({route,req,res,pool,required,json,send,fail,li
  res.setHeader('Cache-Control','private, no-store');
  if(route==='/api/world/profile'&&req.method==='GET'){
   await pruneWorldMemories(pool,user.id);
-  const p=await policy(pool,user.id,false,language),awards=(await pool.query('SELECT mission_id,day,xp FROM world_awards WHERE user_id=$1',[user.id])).rows.filter(a=>worldMissions.some(m=>m.id===a.mission_id));
-  const profile=(await pool.query('SELECT data FROM learner_profiles WHERE user_id=$1',[user.id])).rows[0]?.data;
-  const assessment=(await pool.query("SELECT result FROM assessments WHERE user_id=$1 AND language=$2 AND completed_at IS NOT NULL ORDER BY completed_at DESC LIMIT 1",[user.id,language])).rows[0]?.result;
-  const level=assessment?.level||profile?.level;
-  const memories=(await pool.query('SELECT id,npc_id,summary,expires_at FROM world_npc_memories WHERE user_id=$1 AND language=$2 ORDER BY created_at DESC LIMIT 50',[user.id,language])).rows;
-  send(res,200,{enabled:true,language,unrestrictedExploration,available:!!(process.env.GEMINI_API_KEY||process.env.OPENAI_API_KEY),level:['A1','A2','B1','B2','C1'].includes(level)?level:'A1',settings:worldConversationSettings(p.conversation_settings),journey:worldStory(awards,p.story_choices,p.memory_enabled),experience:experienceView(p.experience_state),consent:{enabled:p.memory_enabled,version:p.memory_version},missions:availableWorldMissions(awards),xp:awards.reduce((n,a)=>n+a.xp,0),achievements:worldMissions.filter(m=>m.type==='main'&&awards.some(a=>a.mission_id===m.id)).map(m=>m.id),memories,records:await worldLearningRecords(pool,user.id,language)});return true;
+  const [p,awardRows,profileRows,assessmentRows,memoryRows,records]=await Promise.all([
+   policy(pool,user.id,false,language),pool.query('SELECT mission_id,day,xp FROM world_awards WHERE user_id=$1',[user.id]),
+   pool.query('SELECT data FROM learner_profiles WHERE user_id=$1',[user.id]),
+   pool.query("SELECT result FROM assessments WHERE user_id=$1 AND language=$2 AND completed_at IS NOT NULL ORDER BY completed_at DESC LIMIT 1",[user.id,language]),
+   pool.query('SELECT id,npc_id,summary,expires_at FROM world_npc_memories WHERE user_id=$1 AND language=$2 ORDER BY created_at DESC LIMIT 50',[user.id,language]),worldLearningRecords(pool,user.id,language)
+  ]);
+  const awards=awardRows.rows.filter(a=>worldMissions.some(m=>m.id===a.mission_id)),level=assessmentRows.rows[0]?.result?.level||profileRows.rows[0]?.data?.level,memories=memoryRows.rows;
+  send(res,200,{enabled:true,language,access,unrestrictedExploration,available:!!(process.env.GEMINI_API_KEY||process.env.OPENAI_API_KEY),level:['A1','A2','B1','B2','C1'].includes(level)?level:'A1',settings:worldConversationSettings(p.conversation_settings),journey:worldStory(awards,p.story_choices,p.memory_enabled),experience:experienceView(p.experience_state),consent:{enabled:p.memory_enabled,version:p.memory_version},missions:availableWorldMissions(awards),xp:awards.reduce((n,a)=>n+a.xp,0),achievements:worldMissions.filter(m=>m.type==='main'&&awards.some(a=>a.mission_id===m.id)).map(m=>m.id),memories,records});return true;
  }
- if(route==='/api/world/experience'&&req.method==='POST'){limited(req,'world-experience-'+user.id,40);send(res,200,await worldExperienceAction({pool,userId:user.id,data:await json(req),fail,language,unrestrictedExploration}));return true;}
+ if(route==='/api/world/experience'&&req.method==='POST'){limited(req,'world-experience-'+user.id,40);send(res,200,await worldExperienceAction({pool,userId:user.id,data:await json(req),fail,language,unrestrictedExploration,premium:access.premium}));return true;}
  if(route==='/api/world/journey-choice'&&req.method==='PUT'){
   limited(req,'world-choice-'+user.id,30);const d=await json(req);if(!d||typeof d!=='object'||Array.isArray(d))fail(400,'Choose a valid World destination');
   await billingTransaction(pool,async c=>{const state=await policy(c,user.id,true,language);const awards=(await c.query('SELECT mission_id,day FROM world_awards WHERE user_id=$1',[user.id])).rows;
@@ -153,6 +161,7 @@ export async function handleWorld({route,req,res,pool,required,json,send,fail,li
  if(route==='/api/world/travel'&&req.method==='POST'){
   limited(req,'world-travel-'+user.id,20);const d=await json(req);if(!d||typeof d!=='object'||Array.isArray(d))fail(400,'Choose a valid World destination');const district=worldDistricts.find(x=>x.id===d.district);
   if(!district)fail(400,'Choose a valid World destination');
+  await requireWorldAccess(pool,user,district.scene,fail);
   const awards=(await pool.query('SELECT mission_id,day FROM world_awards WHERE user_id=$1',[user.id])).rows;
   if(!unrestrictedExploration&&district.requires&&!awards.some(a=>a.mission_id===district.requires))fail(409,'Complete the preceding mission first');
   const legacyReturn=language==='ja'&&district.id==='tokyo'&&d.scene==='osaka_arcade'&&isWorldWalkable(d.scene,d.position)&&worldInteraction(d.scene,d.position)?.type==='talk';
@@ -186,6 +195,7 @@ export async function handleWorld({route,req,res,pool,required,json,send,fail,li
   limited(req,'world-visits-'+user.id,30);const d=await json(req),m=worldMission(d.missionId),place=worldLocations.find(l=>l.id===m?.location),time=d.time||'auto';
   if(!['auto','day','night'].includes(time))fail(400,'Choose a valid World visit');
   if(!uuid(d.startKey)||!m||(m.language||'ja')!==language||!['A1','A2','B1','B2','C1'].includes(d.level)||typeof d.classContext!=='boolean')fail(400,'Choose a mission and conversation difficulty');
+  await requireWorldAccess(pool,user,place.id,fail);
   if(d.accessible!==true){if(!Object.hasOwn(worldScenes,d.scene)||typeof d.position?.x!=='number'||typeof d.position?.z!=='number'||!Number.isFinite(d.position.x)||!Number.isFinite(d.position.z))fail(400,'Choose a valid World position');const i=d.position&&worldInteraction(d.scene,d.position);if(!isWorldWalkable(d.scene,d.position||{})||i?.type!=='talk'||i.location.id!==place.id)fail(409,'Move closer to this NPC to talk');}
   const awards=(await pool.query('SELECT mission_id,day FROM world_awards WHERE user_id=$1',[user.id])).rows;
   const available=availableWorldMissions(awards).find(x=>x.id===m.id);if(!available||available.locked)fail(409,'Complete the preceding mission first');
@@ -195,7 +205,7 @@ export async function handleWorld({route,req,res,pool,required,json,send,fail,li
   send(res,201,{startKey:d.startKey,scenario:'world-'+m.id});return true;
  }
  if(route==='/api/world/memory-consent'&&req.method==='PUT'){
-  limited(req,'world-consent-'+user.id,30);const d=await json(req);if(d.enabled===true&&!worldPhase2Enabled())fail(404,'World conversations are not enabled');if(typeof d.enabled!=='boolean'||!Number.isInteger(d.version))fail(400,'Choose an NPC memory setting');
+  limited(req,'world-consent-'+user.id,30);const d=await json(req);if(d.enabled===true&&!worldPhase2Enabled())fail(404,'World conversations are not enabled');if(d.enabled===true)await requireActiveService(pool,'worldMemory',fail,user);if(typeof d.enabled!=='boolean'||!Number.isInteger(d.version))fail(400,'Choose an NPC memory setting');
   const p=await billingTransaction(pool,async c=>{const old=await policy(c,user.id,true);if(old.memory_version!==d.version)fail(409,'Memory settings changed. Reload them.');
    if(!d.enabled)await c.query('DELETE FROM world_npc_memories WHERE user_id=$1',[user.id]);
    await c.query('DELETE FROM speech_cache WHERE owner_id=$1',[user.id]);

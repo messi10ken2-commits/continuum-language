@@ -1,3 +1,4 @@
+import {requireWorldAccess} from './continuum-world-access.mjs';
 import {authorizeWorldSpeaking,worldSpeakingContext,finishWorldSession,worldPhase2Enabled,worldAudioGuard} from './continuum-world-api.mjs';
 import {aiTier,dailyAIUsage,denyAI,reserveAI,settleAI} from './ai-operations.mjs';
 import {aiContext} from './ai-metering.mjs';
@@ -105,6 +106,7 @@ export async function handleSpeaking({route,req,res,pool,required,json,send,fail
  if(!match[2]&&req.method==='GET'){send(res,200,{session:visible(s)});return true;}
  if(req.method!=='POST'||!match[2])fail(404,'Conversation endpoint not found');
  const d=await json(req);
+ if(['activity','turn'].includes(match[2])&&scenarioById(s.scenario)?.worldLocation)await requireWorldAccess(pool,user,scenarioById(s.scenario).worldLocation,fail);
  if(['activity','turn'].includes(match[2])&&scenarioById(s.scenario)?.premium&&!premium)fail(403,'Premium is required for this scenario.');
  if(match[2]==='activity'){if(typeof d.active!=='boolean')fail(400,'Choose an activity state');const row=await tickConversation(pool,user.id,s.id,premium,d.active);send(res,200,{budget:budgetPublic(row,premium)});return true;}
  if(d.aiConsent!==true)fail(400,'Confirm AI conversation processing before continuing');

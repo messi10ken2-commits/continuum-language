@@ -2,6 +2,9 @@ import {isPlatformOwner} from './profiles-api.mjs';
 
 // Shared labels and route policy; all services remain enabled unless the owner pauses one.
 export const platformFeatures=[
+ {key:'continuumWorld',label:'Continuum World',description:'Allow World exploration and new NPC conversations. Privacy controls and saved learning records remain available.'},
+ {key:'worldMemory',label:'New NPC memories',description:'Allow learners to enable NPC memory and confirm new memories. Turning memory off and deleting memories remain available.'},
+ {key:'patternAnalysis',label:'New pattern analysis',description:'Allow new optional AI pattern analysis. Learners can still remove reports and withdraw permission.'},
  {key:'registration',label:'New registrations',description:'Allow new learner and teacher accounts.'},
  {key:'selfStudy',label:'Self-study exercises',description:'Allow lesson drafts, exercise submissions and pronunciation practice.'},
  {key:'assessments',label:'Placement assessments',description:'Allow new placement tests and submissions.'},
@@ -16,6 +19,9 @@ export const platformFeatures=[
  {key:'checkout',label:'New store purchases',description:'Allow new purchase setup in Continuum. Existing purchases can still be verified or restored.'}
 ];
 export function controlledFeature(route,method){
+ if(method==='POST'&&route==='/api/patterns')return 'patternAnalysis';
+ if(method==='POST'&&route==='/api/world/npc-memories')return 'worldMemory';
+ if(route.startsWith('/api/world/')&&!['/api/world/learning','/api/world/memory-consent'].includes(route)&&!route.startsWith('/api/world/npc-memories'))return 'continuumWorld';
  if(method==='POST'&&route==='/api/auth/register')return 'registration';
  if(route==='/api/speech'||route.startsWith('/api/immersive/audio/'))return 'studioAudio';
  if(method==='GET'&&route==='/api/billing/store-sandbox'||method==='POST'&&['/api/billing/checkout','/api/billing/trial'].includes(route))return 'checkout';

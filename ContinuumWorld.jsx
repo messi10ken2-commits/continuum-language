@@ -167,10 +167,11 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
     [destination, setDestination] = useState(()=>districtForScene(initial.current.scene)==='osaka'?'osaka_takoyaki':'tokyo_cafe'),
     [running, setRunning] = useState(false),
     [worldProfile,setWorldProfile]=useState(null),
+    [profileError,setProfileError]=useState(''),
     [chosenMission,setChosenMission]=useState(null);
   const previousWorldXP=useRef(null),pendingJoy=useRef(false),joyUntil=useRef(0);
   const acceptWorldProfile=useCallback(p=>{if(previousWorldXP.current!==null&&p.xp>previousWorldXP.current)pendingJoy.current=true;previousWorldXP.current=p.xp;setWorldProfile(p);},[]);
-  useEffect(()=>{const c=new AbortController();worldRequest("/profile",null,"GET",c.signal).then(acceptWorldProfile).catch(()=>{});return()=>c.abort();},[user.id,language]);
+  useEffect(()=>{const c=new AbortController();const load=()=>worldRequest("/profile",null,"GET",c.signal).then(p=>{setProfileError('');acceptWorldProfile(p)}).catch(e=>{if(e.name!=='AbortError')setProfileError(e.message)});load();window.addEventListener("continuum-membership-changed",load);window.addEventListener("focus",load);return()=>{c.abort();window.removeEventListener("continuum-membership-changed",load);window.removeEventListener("focus",load);};},[user.id,language]);
   useEffect(()=>{if(worldProfile?.enabled&&!worldProfile.settings?.onboarded)setPanel('welcome');},[worldProfile?.enabled,worldProfile?.settings?.onboarded]);
   const root = useRef(null),
     host = useRef(null),
@@ -266,10 +267,10 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
     measure();
     return () => observer.disconnect();
   }, []);
-  const paused = !!panel || !!dialogue || list || !!railTrip;
+  const paused = !!profileError || !!panel || !!dialogue || list || !!railTrip;
   useEffect(() => {
     const sync = () => {
-      const active = !isAppHidden() && !panel && !railTrip && !list && (!dialogue || worldProfile?.enabled) && focused.current;
+      const active = !profileError && !isAppHidden() && !panel && !railTrip && !list && (!dialogue || worldProfile?.enabled) && focused.current;
       if (!active || dialogue) input.current = { x: 0, z: 0, run: false };
       engine.current?.setActive(active);
       ambience.current?.setActive(!isAppHidden()&&!list&&focused.current);
@@ -298,13 +299,14 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
       document.removeEventListener("visibilitychange", sync);
       window.removeEventListener("continuum-native-visibility", sync);
     };
-  }, [panel, dialogue, list, ready, save, worldProfile?.enabled,railTrip,railSpeaking]);
+  }, [panel, dialogue, list, ready, save, worldProfile?.enabled,railTrip,railSpeaking,profileError]);
+  const canRenderScene=districtForScene(settings.scene)!=='osaka'||!!worldProfile?.journey?.districts?.find(d=>d.id==='osaka')?.unlocked;
   useEffect(() => {
     let live = true;
     const controller = new AbortController();
     setReady(false);
     setFailure("");
-    if (list||!companionReady) return () => controller.abort();
+    if (list||!companionReady||!canRenderScene) return () => controller.abort();
     const element = host.current,
       start = pendingTransition.current || last.current;
     pendingTransition.current = null;
@@ -343,7 +345,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
           const preview=transitionFrame.current;preview.classList.add('cw-transition-frame-ready');
           clearTimeout(transitionTimer.current);transitionTimer.current=setTimeout(()=>{preview.remove();if(transitionFrame.current===preview)transitionFrame.current=null;},240);
         }
-        instance?.setActive(!isAppHidden() && !panel && !railTrip && !list && (!dialogue || worldProfile?.enabled) && focused.current);
+        instance?.setActive(!profileError && !isAppHidden() && !panel && !railTrip && !list && (!dialogue || worldProfile?.enabled) && focused.current);
       })
       .catch(() => {
         if (live) setFailure("renderer");
@@ -364,7 +366,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
       }else{controller.abort();previous?.dispose();}
       engine.current = null;
     };
-  }, [settings.scene, settings.quality, retry, kind, companionReady, list, save]);
+  }, [settings.scene, settings.quality, retry, kind, companionReady, list, save,canRenderScene]);
   useEffect(() => {
     engine.current?.refresh();
     ambience.current?.setScene?.(settings.scene,settings.weather);
@@ -493,6 +495,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
       data-list={list}
       data-phase2={!!worldProfile?.enabled}
     >
+      {profileError&&<div className="cw-loading" role="alert"><p>{t(profileError)}</p><button type="button" onClick={()=>window.dispatchEvent(new Event("continuum-membership-changed"))}>{t("Try again")}</button><button type="button" onClick={onBack}>{t("Back to Practice Studio")}</button></div>}
       <header className="cw-header">
         <button
           type="button"

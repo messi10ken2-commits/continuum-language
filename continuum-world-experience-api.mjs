@@ -1,3 +1,4 @@
+import {premiumWorldScene,worldPremiumMessage} from './continuum-world-access.mjs';
 import {worldState,writeWorldState} from './continuum-world-state.mjs';
 import {worldLocationsFor} from './continuum-world-international-data.mjs';
 import {worldStockFor,worldEventsFor} from './continuum-world-experience.mjs';
@@ -5,12 +6,13 @@ import {internationalReceipt} from './continuum-world-international-experience.m
 import {billingTransaction} from './billing-api.mjs';
 import {worldStock,worldEvents,cleanExperience,experienceView,worldBrowsePoint} from './continuum-world-experience.mjs';
 import {worldLocations,isWorldWalkable} from './continuum-world-model.mjs';
-export async function worldExperienceAction({pool,userId,data,fail,language='ja',unrestrictedExploration=false}){
+export async function worldExperienceAction({pool,userId,data,fail,language='ja',unrestrictedExploration=false,premium=false}){
  const worldStock=worldStockFor(language),worldEvents=worldEventsFor(language),worldLocations=worldLocationsFor(language);
  if(!data||typeof data!=='object'||Array.isArray(data)||!['order','event'].includes(data.kind))fail(400,'Choose a valid World activity');
  const action=data.kind==='order'?worldStock.find(s=>s.id===data.id):worldEvents.find(e=>e.id===data.id);
  if(!action||data.kind==='order'&&!action.options.some(o=>o[0]===data.option))fail(400,'Choose a valid World activity');
  const place=worldLocations.find(l=>l.id===action.place);
+ if(premiumWorldScene(place.id)&&!premium&&!unrestrictedExploration)fail(403,worldPremiumMessage);
  if(data.accessible!==true&&(data.scene!==place.id||!isWorldWalkable(data.scene,data.position)||Math.hypot(data.position.x-worldBrowsePoint.x,data.position.z-worldBrowsePoint.z)>3.2))fail(409,'Approach the display to browse');
  return billingTransaction(pool,async c=>{
   const p=await worldState(c,userId,language,true);

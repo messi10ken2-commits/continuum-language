@@ -1,3 +1,4 @@
+import {everydayPastLesson} from './plain-past-aspect.mjs';
 import {plainLightActivities} from './plain-light-activities.mjs';
 import {plainLesson,plainLessonSeed} from './plain-lesson-questions.mjs';
 import {immersiveScenarios} from './immersive-course.mjs';
@@ -70,9 +71,11 @@ for(const l of localizationLessons){
  for(const s of l.conversation?.watchTasks||[])add(s,language,preserve);
  for(const k of ['levelNote','hint'])add(l.conversation?.[k],language,preserve);
  const transfer=authoredTransferQuestions(l.id);
- const plainTransfer=plainLesson({...l,questions:transfer}).questions;
- const plainLight=!l.checkpoint&&!l.summaryTest&&!l.immersive?plainLightActivities(l):[];
+ const legacyTransfer=plainLesson({...l,questions:transfer});
+ const plainTransfer=[...legacyTransfer.questions,...everydayPastLesson(legacyTransfer).questions];
+ const plainLight=!l.checkpoint&&!l.summaryTest&&!l.immersive?([...plainLightActivities(l),...plainLightActivities(everydayPastLesson(l),{avoidEquivalentMeanings:true})]):[];
  const variants=[l,getLessonVariant(l.id,plainLessonSeed(l)+'localization-123456789')];if(transfer.length&&!l.exerciseVersion)variants.push(getLessonVariant(l.id,'v1-localization-source-123456789'));if(hasExpandedExercises(l.id))for(const v of [2,3,4,5,6,7,8])variants.push(getLessonVariant(l.id,`v${v}-localization-source-123456789`));
+ for(const variant of variants)if(variant.plainPastAspect){for(const text of [...variant.breakdown.steps,variant.breakdown.pitfall,...variant.breakdown.examples.map(x=>x[1])])add(text,language,preserve);}
  for(const variant of variants)for(const key of ['title','explanation','priority','speak'])add(variant[key],language,preserve);
  for(const variant of variants)if(isInstructionalExample(variant))add(variant.example,language);
  for(const activity of plainLight){

@@ -1,7 +1,9 @@
+import {publishedDocument} from './owner-content-api.mjs';
 import {worldPrivacyState} from './continuum-world-api.mjs';
 import {learningLanguageIds} from './languages.mjs';
 // Account controls expose existing permissions; optional device media is browser-local.
 export async function handlePrivacySettings({route,req,res,pool,required,json,send,fail}){
+ if(route==='/api/privacy/notice'&&req.method==='GET'){send(res,200,await publishedDocument(pool,'privacySettings'));return true;}
  if(route==='/api/privacy/settings'&&req.method==='GET'){
   const user=await required(req);
   if(user.role!=='learner'){send(res,200,{role:user.role,shareSelfLearning:null,patterns:[]});return true;}

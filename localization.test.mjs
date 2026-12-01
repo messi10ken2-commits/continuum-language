@@ -79,3 +79,24 @@ test('every course heading and chapter goal has reviewed copy in all five locale
  setInterfaceLanguage('en',{persist:false});
  assert.equal(t('Report an inferred completed event','ja'),'Report an inferred completed event');
 });
+
+test('malformed translation groups retry individually, preserve source order and learning tokens',async()=>{
+ const oldOpen=process.env.OPENAI_API_KEY,oldGemini=process.env.GEMINI_API_KEY;process.env.OPENAI_API_KEY='synthetic';delete process.env.GEMINI_API_KEY;
+ let calls=0,active=0,maxActive=0;
+ const sources=Array.from({length:9},(_,i)=>({text:'Compare form'+i+' and model'+i+'.',language:'en',protectedValues:['form'+i,'model'+i]}));
+ try{
+  const result=await translateBatch(sources,'ja',{fetchImpl:async(_url,init)=>{
+   calls++;active++;maxActive=Math.max(maxActive,active);await new Promise(r=>setTimeout(r,2));active--;
+   const items=JSON.parse(JSON.parse(init.body).messages[1].content);
+   const translations=items.map(item=>items.length>1?'tokens missing':item.text.replace('Compare','比較：'));
+   return Response.json({choices:[{message:{content:JSON.stringify({translations})}}]});
+  }});
+  assert.equal(result.length,9);result.forEach((text,i)=>{assert.ok(text.includes('form'+i));assert.ok(text.includes('model'+i));});assert.ok(calls>3);assert.ok(maxActive<=2);
+ }finally{if(oldOpen===undefined)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=oldOpen;if(oldGemini===undefined)delete process.env.GEMINI_API_KEY;else process.env.GEMINI_API_KEY=oldGemini;}
+});
+
+test('Gemini translation shares the configured working text model and normalizes its resource name',async()=>{
+ const original=Object.fromEntries(['OPENAI_API_KEY','GEMINI_API_KEY','GEMINI_TRANSLATION_MODEL','GEMINI_ASSESSMENT_MODEL'].map(k=>[k,process.env[k]]));
+ delete process.env.OPENAI_API_KEY;delete process.env.GEMINI_TRANSLATION_MODEL;process.env.GEMINI_API_KEY='synthetic';process.env.GEMINI_ASSESSMENT_MODEL='models/configured-text-model';
+ try{const result=await translateBatch([{text:'Choose a reply.',protectedValues:[]}],'ja',{fetchImpl:async(url)=>{assert.ok(String(url).includes('/models/configured-text-model:generateContent'));return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({translations:['返事を選ぼう。']})}]}}]});}});assert.deepEqual(result,['返事を選ぼう。']);}finally{for(const [key,value] of Object.entries(original))if(value===undefined)delete process.env[key];else process.env[key]=value;}
+});

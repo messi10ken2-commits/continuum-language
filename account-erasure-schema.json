@@ -288,6 +288,12 @@
     "strategy": "detach"
   },
   {
+    "table_name": "managed_documents",
+    "column_name": "updated_by",
+    "delete_rule": "SET NULL",
+    "strategy": "detach"
+  },
+  {
     "table_name": "owner_events",
     "column_name": "actor_id",
     "delete_rule": "NO ACTION",

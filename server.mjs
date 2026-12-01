@@ -1,3 +1,4 @@
+import {publishedDocument} from './owner-content-api.mjs';
 import {migrateWorld,handleWorld,worldLearningRecords,startWorldRetention} from './continuum-world-api.mjs';
 import {staticEncodings} from './static-encoding.mjs';
 import {migrateMailOperations,handleMailOperations} from './mail-operations.mjs';
@@ -338,7 +339,8 @@ async function serve(req,res,route){
  const page=publicPages.get(route);
  if(page){
   const query=new URL(req.url,'http://localhost').searchParams.get('q')?.slice(0,120)||'';
-  const html=renderPublicDocument(page,query);
+  const published=await publishedDocument(pool,page);
+  const html=renderPublicDocument(page,query,published.document,published.version);
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','Content-Security-Policy':"default-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"});
   res.end(req.method==='HEAD'?undefined:html);
   return;

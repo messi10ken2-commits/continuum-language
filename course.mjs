@@ -1,4 +1,5 @@
-import {plainLesson,plainLessonSeed} from './plain-lesson-questions.mjs';
+import {everydayPastLesson} from './plain-past-aspect.mjs';
+import {plainLesson,plainLessonSeed,legacyPlainLessonSeed} from './plain-lesson-questions.mjs';
 import {immersiveChapters,immersiveLessons} from './immersive-course.mjs';
 import {expandedVideoChapters,expandedVideoLessons,archivedExpandedVideoLessons} from './expanded-video-course.mjs';
 import {expandedVisualChapters,expandedVisualLessons,expandedVisualTransfer} from './expanded-visual-course.mjs';
@@ -187,12 +188,14 @@ export function summarize(attempts){const out={};for(const a of attempts){const 
 // A saved seed identifies the v1 question selection and option order.
 export function getLessonVariant(id,seed){
  const base=getLesson(id);
- if(typeof seed==='string'&&/^v9-[a-zA-Z0-9-]{10,100}$/.test(seed)){
+ if(typeof seed==='string'&&/^v(?:9|10)-[a-zA-Z0-9-]{10,100}$/.test(seed)){
   if(!base)throw Error('Unknown lesson');
-  if(!seed.startsWith(plainLessonSeed(base)))throw Error('Invalid lesson revision');
-  const suffix=seed.slice(plainLessonSeed(base).length);
+  const prefix=seed.startsWith('v9-')?legacyPlainLessonSeed(base):plainLessonSeed(base);
+  if(!seed.startsWith(prefix))throw Error('Invalid lesson revision');
+  const suffix=seed.slice(prefix.length);
   const oldSeed=base.immersive&&base.checkpoint?'v1-'+base.exerciseVersion+'-'+suffix:base.exerciseVersion||((base.checkpoint||base.summaryTest)?(base.testSeedPrefix||'v1-')+suffix:hasExpandedExercises(id)?'v8-'+suffix:undefined);
-  return plainLesson(getLessonVariant(id,oldSeed));
+  const lesson=plainLesson(getLessonVariant(id,oldSeed));
+  return seed.startsWith('v10-')?everydayPastLesson(lesson):lesson;
  }
  if(base?.exerciseVersion&&seed===base.exerciseVersion)return base;
  if(seed==null)return base; // Legacy drafts retain their original question set.
@@ -238,7 +241,7 @@ export function authoredTransferQuestions(id){
 // A changed video question set cannot resume answers saved by index against the old set.
 export function isCurrentLessonRevision(lesson,seed){
  if(!lesson)return false;
- if(typeof seed==='string'&&/^v9-[a-zA-Z0-9-]{10,100}$/.test(seed))return seed.startsWith(plainLessonSeed(lesson));
+ if(typeof seed==='string'&&/^v(?:9|10)-[a-zA-Z0-9-]{10,100}$/.test(seed))return seed.startsWith(plainLessonSeed(lesson));
  if(!lesson.exerciseVersion||seed===lesson.exerciseVersion)return true;
  return !!(lesson.immersive&&lesson.checkpoint&&typeof seed==='string'&&seed.startsWith('v1-'+lesson.exerciseVersion+'-')&&/^v1-[a-zA-Z0-9-]{10,100}$/.test(seed));
 }
