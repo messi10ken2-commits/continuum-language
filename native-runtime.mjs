@@ -8,7 +8,7 @@ import {Haptics,NotificationType} from '@capacitor/haptics';
 import {LocalNotifications} from '@capacitor/local-notifications';
 import {createNativeFetch} from './native-transport.mjs';
 import './native-ios.css';
-import {revealNativeEditor} from './native-presentation.mjs';
+import {revealNativeEditor,statusSurfaceChanged} from './native-presentation.mjs';
 export const Native=registerPlugin('ContinuumNative');
 export const isNative=()=>Capacitor.isNativePlatform();
 export async function initializeNative(){
@@ -55,5 +55,6 @@ export async function initializeNative(){
  await StatusBar.setStyle({style:Style.Light}).catch(()=>{});
  let darkStatus=false;
  const updateStatus=()=>{const room=document.querySelector('.immersive-conversation-room,.cw-world'),dark=!!room&&room.getBoundingClientRect().height>0;if(dark!==darkStatus){darkStatus=dark;void StatusBar.setStyle({style:dark?Style.Dark:Style.Light}).catch(()=>{});}};
- new MutationObserver(updateStatus).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
+ let statusFrame=null;
+ new MutationObserver(records=>{if(statusFrame!==null||!statusSurfaceChanged(records))return;statusFrame=requestAnimationFrame(()=>{statusFrame=null;updateStatus();});}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
 }

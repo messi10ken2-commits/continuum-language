@@ -117,3 +117,27 @@ retained. Photo mode and other learning languages keep their existing availabili
 After pulling this update, run `npm run ios:sync`, then run the **App** scheme
 on the connected iPhone again in Xcode. Existing Keychain login and server progress
 are retained; no app deletion or signing changes are required for this update.
+
+## Loading and app icon update
+
+Native builds prepare the published translation-source snapshot on the Mac,
+compress it into the bundle and load it using the WebView's built-in gzip
+support. The phone no longer regenerates every course's translation corpus on
+startup. The server still validates translation requests and learning text keeps
+its exact protection rules. Web builds keep their existing corpus behavior.
+World begins loading its engine when its entry is tapped, overlapping the
+companion request, and ordinary HUD changes no longer trigger status-bar layout
+measurements. These changes preserve World quality settings and membership gates.
+
+The app icon uses the supplied teal capybara C artwork, resized to an opaque
+1024 × 1024 PNG without redrawing or changing its white margin. Pull the update,
+run `npm run ios:sync` and rebuild **App** in Xcode on your iPhone. Keep your
+existing signing team and Bundle Identifier. No app deletion is needed.
+
+Local validation: the 69,061-source snapshot has identical protected learning
+text and restoration behavior; WebKit mounts the actual native bundle without
+JavaScript errors, and all 30 native layout scenarios pass. On this Linux/Node
+validation host, a fresh full-corpus import took about 4.15 seconds versus about
+0.56 seconds for the compressed snapshot. This measures translation preparation,
+not iPhone startup or World FPS; repeat cold/warm startup and World entry on the
+physical phone after installing the new build.
