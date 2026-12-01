@@ -1,0 +1,48 @@
+name: Membership layout and World Free preview
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'Membership.jsx'
+      - 'membership.css'
+      - 'continuum-world-access.mjs'
+      - 'continuum-world-api.mjs'
+      - 'continuum-world-free-preview-api.test.mjs'
+      - 'scripts/qa-membership-layout.mjs'
+      - '.github/workflows/membership-world-regression.yml'
+permissions:
+  contents: read
+env:
+  FFMPEG_BIN: /usr/bin/ffmpeg
+jobs:
+  membership-world:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.node-version'
+          cache: npm
+      - name: Verify system audio decoder
+        run: |
+          if [ ! -x "$FFMPEG_BIN" ]; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+      - run: npm ci
+      - run: node --test --test-concurrency=2 continuum-world-free-preview-api.test.mjs continuum-world-owner-exploration-api.test.mjs world-admin-access-api.test.mjs billing-render.test.mjs
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node scripts/qa-membership-layout.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: membership-layout-evidence
+          path: .media-build/membership-layout/*-390.png
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: membership-layout-results
+          path: .media-build/membership-layout/results.json
+          retention-days: 7
