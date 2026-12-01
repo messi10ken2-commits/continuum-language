@@ -102,7 +102,8 @@ What should happen next?|Agree operating, access and review terms, and state ope
 
 export function plainImmersionQuestion(lesson, question, index) {
  const rows = packs[lesson.immersive?.key + ':' + lesson.immersive?.stage];
- const row = rows?.[index];
+ const canonicalIndex = /-q(\d+)$/.exec(question.id || '');
+ const row = rows?.[canonicalIndex ? Number(canonicalIndex[1]) - 1 : index];
  if (!row) return question;
  const [prompt, correct, ...wrong] = row;
  let nextWrong = 0;

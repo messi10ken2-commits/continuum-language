@@ -191,7 +191,7 @@ export function getLessonVariant(id,seed){
   if(!base)throw Error('Unknown lesson');
   if(!seed.startsWith(plainLessonSeed(base)))throw Error('Invalid lesson revision');
   const suffix=seed.slice(plainLessonSeed(base).length);
-  const oldSeed=base.exerciseVersion||((base.checkpoint||base.summaryTest)?(base.testSeedPrefix||'v1-')+suffix:hasExpandedExercises(id)?'v8-'+suffix:undefined);
+  const oldSeed=base.immersive&&base.checkpoint?'v1-'+base.exerciseVersion+'-'+suffix:base.exerciseVersion||((base.checkpoint||base.summaryTest)?(base.testSeedPrefix||'v1-')+suffix:hasExpandedExercises(id)?'v8-'+suffix:undefined);
   return plainLesson(getLessonVariant(id,oldSeed));
  }
  if(base?.exerciseVersion&&seed===base.exerciseVersion)return base;

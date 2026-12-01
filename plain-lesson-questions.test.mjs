@@ -79,3 +79,16 @@ test('concise instructions are reviewed in nine display languages and native sen
  const question = {prompt: 'Complete the sentence.\nMy brother ____ an engineer.', presentation: {instruction: 'Complete the sentence.', body: 'My brother ____ an engineer.', learningText: true}};
  assert.ok(questionLearningText(question, 'en').includes('My brother ____ an engineer.'));
 });
+
+test('new immersion checkpoints keep shuffled questions attached to their original source windows', () => {
+ const lesson = lessonList.find(lesson => lesson.immersive?.key === 'heat' && lesson.immersive.stage === 'checkpoint');
+ const a = getLessonVariant(lesson.id, plainLessonSeed(lesson) + 'first-123456789');
+ const b = getLessonVariant(lesson.id, plainLessonSeed(lesson) + 'second-123456789');
+ assert.notDeepEqual(a.questions.map(q => q.id), b.questions.map(q => q.id));
+ for (const q of a.questions) {
+  const matching = b.questions.find(other => other.id === q.id);
+  assert.equal(q.prompt, matching.prompt);
+  assert.equal(q.options[q.answer], matching.options[matching.answer]);
+  assert.deepEqual(q.immersiveSource, matching.immersiveSource);
+ }
+});
