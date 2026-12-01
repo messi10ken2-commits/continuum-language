@@ -102,3 +102,14 @@ test('replacing abstract comparison labels still practises each taught expressio
   }
  }
 });
+
+test('script questions retain their authored character recordings and native readings', () => {
+ for (const lesson of lessonList.filter(lesson => lesson.characters?.length)) {
+  for (const activity of lightActivities(lesson, 0, lightLessonVersion)) {
+   const character = lesson.characters.find(character => character.glyph === activity.model);
+   if (!character || activity.source !== 'model') continue;
+   const audio = character.audio || (lesson.language === 'ja' ? character.glyph : character.meaning ? character.reading : character.glyph) || character.glyph;
+   assert.equal(activity.audio, audio, lesson.id + ' ' + character.glyph);
+  }
+ }
+});

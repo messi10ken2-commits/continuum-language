@@ -8,10 +8,10 @@ export function plainLightActivities(lesson) {
  const locale = lesson.locale || languageInfo(lesson.language || 'es').locale;
  const current = plainLesson(hasExpandedExercises(lesson.id) ? expandedExercises(lesson, 'v8-plain-light-123456789') : lesson);
  const candidates = [], models = new Map();
- const addModel = (model, meaning = '') => {
+ const addModel = (model, meaning = '', extra = {}) => {
   if (typeof model !== 'string' || !model.trim() || /_{2,}|https?:/.test(model)) return;
   const text = model.trim();
-  if (!models.has(text)) models.set(text, {model: text, meaning, locale});
+  if (!models.has(text)) models.set(text, {model: text, meaning, locale, ...extra});
  };
  // Grammar annotations are not sentence translations. The six newer course
  // packs explicitly author translations beside every model.
@@ -21,7 +21,10 @@ export function plainLightActivities(lesson) {
   const translated = lesson.curriculumVersion !== 2 || ['Vocabulary', 'Expressions'].includes(lesson.skill);
   addModel(item.example || item.phrase || item.term, translated ? item.translation || '' : '');
  }
- for (const item of lesson.characters || []) addModel(item.glyph, item.meaning || '');
+ for (const item of lesson.characters || []) addModel(item.glyph, item.meaning || item.reading || '', {
+  audio: item.audio || (lesson.language === 'ja' ? item.glyph : item.meaning ? item.reading : item.glyph) || item.glyph,
+  meaningNative: !item.meaning || lesson.language === 'ko' && /^[\u3130-\u318f\u1100-\u11ff\s+]+$/u.test(item.meaning || '')
+ });
  if (!isInstructionalExample(lesson)) addModel(lesson.example);
  const baseQuestions = plainLesson(lesson).questions.filter(question => question.id?.includes('-practice-'));
  for (const question of [...baseQuestions, ...current.questions]) {
@@ -52,7 +55,7 @@ export function plainLightActivities(lesson) {
  for (const pair of pairs) {
   const others = pairs.filter(other => other.model !== pair.model);
   if (others.length) candidates.push({...pair, type: 'listen', meaning: pair.model,
-   options: [pair.model, ...others.slice(0, 2).map(other => other.model)], optionsNative: true, audio: pair.model, source: 'model'});
+   options: [pair.model, ...others.slice(0, 2).map(other => other.model)], optionsNative: true, audio: pair.audio || pair.model, source: 'model'});
   const translated = others.filter(other => other.meaning && other.meaning !== pair.meaning);
   if (pair.meaning && translated.length) {
    candidates.push({...pair, type: 'meaning', options: [pair.meaning, ...translated.slice(0, 2).map(other => other.meaning)], source: 'model'});
@@ -62,7 +65,7 @@ export function plainLightActivities(lesson) {
   const tokens = ['ja', 'zh'].includes(lesson.language)
    ? [...new Intl.Segmenter(lesson.language, {granularity: 'word'}).segment(pair.model)].map(part => part.segment).filter(Boolean)
    : pair.model.split(/\s+/);
-  if (tokens.length > 1 && tokens.length <= 20) candidates.push({...pair, type: 'build', audio: pair.model,
+  if (tokens.length > 1 && tokens.length <= 20) candidates.push({...pair, type: 'build', audio: pair.audio || pair.model,
    tokens: tokens.toReversed(), joiner: ['ja', 'zh'].includes(lesson.language) ? '' : ' ', source: 'model'});
  }
  const selected = [], used = new Map(), formats = new Map(), seen = new Set();
