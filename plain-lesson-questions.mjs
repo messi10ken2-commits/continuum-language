@@ -31,7 +31,7 @@ function wordOrder(question, sentence, lesson) {
   : sentence.split(/\s+/);
  if (sentence.length > 150) return null;
  if (tokens.length < 2 && ['ja','zh'].includes(language)) tokens = Array.from(sentence);
- if (tokens.length < 2) return present(question, 'dictation', '', {type: 'text', mode: 'recall', tokens: undefined, options: null, answer: sentence, accepted: [sentence], audio: sentence, audioLocale: lesson.locale, note: sentence});
+ if (tokens.length < 2) return present(question, 'dictation', '', {type: 'text', mode: 'recall', tokens: undefined, options: null, answer: sentence, accepted: [sentence], audio: sentence, audioSpeech: sentence, audioLocale: lesson.locale, note: sentence});
  const {options, optionsRole, mistakeFeedback, ...source} = question;
  return present(source, 'order', '', {
   type: 'text', mode: 'order', options: null, answer: sentence, accepted: [sentence],
@@ -54,7 +54,8 @@ function tableQuestion(lesson, question) {
  // A table's descriptive column is reference material. Practise its actual
  // example instead of asking learners to match grammatical descriptions.
  if (descriptionHeaders.test(table.headers[column]) || tableAnnotation(answer) || /\s\+\s/.test(answer || '')) {
-  const model = sentence || lesson.breakdown.examples?.[Number(match[2]) % lesson.breakdown.examples.length]?.[0];
+  const nativeColumn = table.headers.findIndex(header => /^(Wording|Expression|Past)$/.test(header));
+  const model = sentence || (nativeColumn >= 0 ? row[nativeColumn] : null) || lesson.breakdown.examples?.[Number(match[2]) % lesson.breakdown.examples.length]?.[0];
   return model ? wordOrder(question, model, lesson) : null;
  }
  if (question.mode === 'order') return wordOrder(question, question.answer, lesson);

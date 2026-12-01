@@ -93,13 +93,19 @@ try {
    if (language === 'en') await page.screenshot({path: new URL(name + '-' + width + '-light.png', directory).pathname, fullPage: true});
    assert.deepEqual(errors, []);
    results.push({browser:name, language, level, width, standardResume:true, lightResume:true});
+   console.log('PASS plain practice', name, language, level, width);
    await context.close();
   }
   await browser.close(); browser = null;
  }
  await writeFile(new URL('results.json', directory), JSON.stringify(results, null, 2));
  console.log('PASS plain practice browser sessions', results.length);
+} catch (error) {
+ const page = browser?.contexts()[0]?.pages()[0];
+ if (page) await page.screenshot({path: new URL('failure.png', directory).pathname, fullPage: true}).catch(() => {});
+ await writeFile(new URL('results.json', directory), JSON.stringify({completed: results, error: String(error)}, null, 2));
+ throw error;
 } finally {
  await browser?.close();
- await new Promise(resolve => server.httpServer.close(resolve));
+ await server.close();
 }

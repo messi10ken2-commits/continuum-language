@@ -92,3 +92,13 @@ test('new immersion checkpoints keep shuffled questions attached to their origin
   assert.deepEqual(q.immersiveSource, matching.immersiveSource);
  }
 });
+
+test('replacing abstract comparison labels still practises each taught expression', () => {
+ for (const id of ['en-c1-v2-lesson-3','pt-c1-v2-lesson-3']) {
+  const base = getLesson(id), lesson = getLessonVariant(id, plainLessonSeed(base) + 'regression-123456789');
+  for (const question of lesson.questions.filter(q => q.coverage?.startsWith('table:0:'))) {
+   const row = Number(question.coverage.split(':')[2]);
+   assert.equal(question.answer, base.breakdown.tables[0].rows[row][0]);
+  }
+ }
+});
