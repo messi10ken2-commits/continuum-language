@@ -103,3 +103,17 @@ while the iOS integration workflow compiles in Xcode and exercises login,
 Keychain restoration, navigation and screenshots on an iPhone simulator.
 A simulator pass does not replace physical-device microphone, touch, signing
 and purchase checks before distribution.
+
+## Continuum World in the installed app
+
+Normal `npm run ios:sync` builds now include the World entry without requiring
+Railway build variables on the Mac. Select **Illustrated** in the app header,
+choose Japanese, English, Spanish or Portuguese, then open **Practice → Continuum
+World**. The first city remains available to Free members; the second city still
+requires Premium and the applicable mission unlocks. The server's World pause
+control and explicit `VITE_CONTINUUM_WORLD_TOKYO_BETA=false` build opt-out are
+retained. Photo mode and other learning languages keep their existing availability.
+
+After pulling this update, run `npm run ios:sync`, then run the **App** scheme
+on the connected iPhone again in Xcode. Existing Keychain login and server progress
+are retained; no app deletion or signing changes are required for this update.
