@@ -42,7 +42,7 @@ export function makeStationDistrict(meshes,parent) {
     shape(g,'box',metal,[0,2.95,0],[2.2,.12,4.15]);
     shape(g,'box',0x647f88,[.65,1.6,0],[.035,2.3,3.25]);
     for(const z of [-.85,.85])shape(g,'box',surface('wood',1),[0,.52,z],[.72,.08,.65]);
-    const board=sign(g,side?'バス・のりば':'タクシーのりば',[0,2.64,1.94],1.7,'#293b4b');board.scale.y=.34;
+    const board=sign(g,side?'バス・のりば':'タクシーのりば',[0,2.64,1.94],1.7,'#293b4b',undefined,{height:.34});
   }
   // Dedicated open-sided station concourse, not a shop facade with a station sign.
   const station=new THREE.Group();station.position.set(0,0,-32);root.add(station);
@@ -71,10 +71,10 @@ export function makeStationDistrict(meshes,parent) {
   }
   for(const side of [-1,1]) {
     shape(station,'box',dark,[side*5.1,1.1,1.2],[1.25,1.8,.45]);
-    const ticket=sign(station,'きっぷ',[side*5.1,1.5,1.44],.85,'#33574e');ticket.scale.y=.3;
+    const ticket=sign(station,'きっぷ',[side*5.1,1.5,1.44],.85,'#33574e',undefined,{height:.3});
     shape(station,'box',0x597b89,[side*5.1,1.05,1.45],[.75,.46,.02]);
   }
-  const gate=sign(station,'改札口  →  1番線',[0,3,-.45],4.5,'#293b4b');gate.scale.y=.6;
+  const gate=sign(station,'改札口  →  1番線',[0,3,-.45],4.5,'#293b4b',undefined,{height:.6});
   const led=special('station-led',{color:0xf2ead8,emissive:0xffe9c4,emissiveIntensity:.6,roughness:.5});
   for(const x of [-5,0,5])shape(station,'box',led,[x,4.72,1],[2.1,.035,.14]).castShadow=false;
   const light=new THREE.PointLight(0xffe7cb,0,16,2);light.position.set(0,3.5,2.5);light.userData.worldLamp=true;light.userData.worldLampIntensity=10;light.userData.worldLampDistance=14;station.add(light);
@@ -93,7 +93,7 @@ export function makeStationDistrict(meshes,parent) {
   for(const x of [-8,0,8])shape(root,'box',led,[x,4.54,p.z],[2.2,.035,.14]).castShadow=false;
   const platformLight=new THREE.PointLight(0xffefda,0,13,2);platformLight.position.set(0,3.8,p.z);
   platformLight.userData.worldLamp=true;platformLight.userData.worldLampIntensity=14;platformLight.userData.worldLampDistance=13;root.add(platformLight);
-  const platformSign=sign(root,'1番線　東京方面',[0,3.5,p.z+1.1],5,'#293b4b');platformSign.scale.y=.65;
+  const platformSign=sign(root,'1番線　東京方面',[0,3.5,p.z+1.1],5,'#293b4b',undefined,{height:.65});
   for(const z of plan.tracks) {
     shape(root,'box',surface('asphalt',[23,1]),[0,.015,z],[72,.1,2.8]);
     for(let x=-35.5;x<36;x+=.65)shape(root,'box',0x686151,[x,.105,z],[.19,.16,2.1]);
@@ -112,6 +112,6 @@ export function makeStationDistrict(meshes,parent) {
     for(let x=side*8.2;side*x<36;x+=side*1.7)shape(root,'box',metal,[x,.8,-35.4],[.055,1.6,.055]);
     for(const y of [.38,.9,1.48])shape(root,'box',metal,[side*22.1,y,-35.4],[27.8,.035,.035]);
   }
-  const warning=sign(root,'線路内 立入禁止',[17,1.1,-35.32],1.45,'#ede2c7','#6c4335');warning.scale.y=.44;
+  const warning=sign(root,'線路内 立入禁止',[17,1.1,-35.32],1.45,'#ede2c7','#6c4335',{height:.44});
   return root;
 }

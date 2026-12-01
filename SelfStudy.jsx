@@ -148,7 +148,7 @@ function StandardLessonPlayer({suspended=false,modeControl,compactModeControl,ex
  },[lesson.id,phase,answers.length,reviewIndex]);
  const missed=external?missedQuestions(answers):null;
  const position=external?{reviewing:missed.length>0,index:missed.length?missed[reviewIndex]:answers.length,missed}:lessonPosition(lesson,answers,reviewIndex),retrying=position.reviewing;
- const q=lesson.questions[position.index];primeLessonQuestion(q,language);
+ const q=lesson.questions[position.index];primeLessonQuestion(q,language);primeLessonQuestion(lesson.questions[position.index+1],language);
  const good=external?checked&&checks[position.index]?.correct:q&&choice!==null&&answerCorrect(q,choice);
  const checkAnswer=async()=>{if(checked||busy||choice===null||!materialReady)return;
   prepareFeedbackSound({retry:true});

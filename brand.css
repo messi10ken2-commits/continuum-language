@@ -1,0 +1,11 @@
+.continuum-brand-icon{display:block;object-fit:contain;flex:none;width:44px;height:44px;border-radius:12px;background:#fffdfb}
+.continuum-wordmark>.continuum-brand-icon,.illustrated-brand>.continuum-brand-icon{width:36px;height:36px;border-radius:10px}
+.logo>.continuum-brand-icon{width:100%;height:100%;border-radius:inherit}.brand .logo:has(.continuum-brand-icon){background:transparent;padding:0;overflow:hidden}
+.rpg-brand-mark>.continuum-brand-icon{width:32px;height:32px;border-radius:9px}
+.mobile-brand{display:flex;align-items:center;gap:8px}.mobile-brand>.continuum-brand-icon{width:28px;height:28px}
+.continuum-brand-loader{display:inline-flex;flex-direction:column;align-items:center;gap:18px;vertical-align:middle}
+.continuum-brand-loader>.continuum-brand-icon{width:80px;height:80px;border-radius:21px;animation:capybara-breathe 2.4s ease-in-out infinite}
+.continuum-loading-dots{display:flex;gap:7px;height:10px;align-items:center}.continuum-loading-dots i{width:7px;height:7px;border-radius:50%;background:#00877f;animation:capybara-dot 1.4s ease-in-out infinite}.continuum-loading-dots i:nth-child(2){animation-delay:.18s}.continuum-loading-dots i:nth-child(3){animation-delay:.36s}
+.account-loading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;min-height:220px}
+@keyframes capybara-breathe{50%{transform:translateY(-5px) scale(1.025)}}@keyframes capybara-dot{50%{opacity:.3;transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.continuum-brand-loader>.continuum-brand-icon,.continuum-loading-dots i{animation:none}}
