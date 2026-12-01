@@ -6,7 +6,7 @@ import React,{forwardRef,useEffect,useImperativeHandle,useLayoutEffect,useMemo,u
 import {ArrowRight,CheckCircle2,Lightbulb,Flame,Star,BookOpenCheck,Headphones,X} from 'lucide-react';
 import {t,tf,interfaceLanguage} from './interface-runtime.mjs';
 import LessonText from './LessonText.jsx';
-import {lightActivities,lightAnswer,lightCorrect,lightLessonVersion,lightSingleLessonVersions,lightLessonPassed,validLightState} from './light-learning-model.mjs';
+import {lightActivities,lightAnswer,lightCorrect,lightLessonVersion,lightLessonPassed,validLightState} from './light-learning-model.mjs';
 import {nextLightLesson,lightRoute} from './light-route.mjs';
 import {getLesson} from './course.mjs';
 import {languageInfo} from './languages.mjs';
@@ -81,7 +81,7 @@ export default forwardRef(function LightLesson({lesson,user,suspended,onExit,onS
  const root=useRef(null),owner=user?.id||'guest',lock=useRef(false),[refreshing,setRefreshing]=useState(false);
  const endpoint='/'+lesson.id+'?round=0&version='+lightLessonVersion;
  useEffect(()=>{let live=true;setReady(false);setError('');const load=async()=>{try{let saved;if(user)saved=(await lightApi(endpoint)).record;else try{saved=JSON.parse(localStorage.getItem(lightStorageKey(user,lesson))||'null')}catch{}
-  if(!live)return;if(lightSingleLessonVersions.includes(saved?.state?.version)&&saved.state.round===0&&validLightState(lightActivities(lesson,0,saved.state.version),saved.state)){setRecord(saved);setState(saved.state);setPhase(saved.completedAt?'result':saved.state.steps.length||saved.state.choice!==null||autoStart?'exercise':'intro')}else{setRecord({id:crypto.randomUUID(),revision:0});setState(blank());setPhase(autoStart?'exercise':'intro')}setReady(true);
+  if(!live)return;if(saved?.state?.version===lightLessonVersion&&saved.state.round===0&&validLightState(lightActivities(lesson,0,saved.state.version),saved.state)){setRecord(saved);setState(saved.state);setPhase(saved.completedAt?'result':saved.state.steps.length||saved.state.choice!==null||autoStart?'exercise':'intro')}else{setRecord({id:crypto.randomUUID(),revision:0});setState(blank());setPhase(autoStart?'exercise':'intro')}setReady(true);
  }catch{if(live)setError('Could not load light practice. Try again.')}};load();return()=>{live=false;stopSentenceAudio()}},[lesson.id,owner,retry]);
  useStudyActivity(!suspended&&ready&&phase==='exercise'&&user?.role==='learner'&&!busy);
  useLayoutEffect(()=>{

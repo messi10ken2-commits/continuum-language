@@ -1,3 +1,5 @@
+import {plainLesson} from './plain-lesson-questions.mjs';
+import {plainLightActivities} from './plain-light-activities.mjs';
 import {immersiveLightActivities} from './immersive-course.mjs';
 import {languageInfo} from './languages.mjs';
 import {speechParts} from './sentence-audio.mjs';
@@ -8,8 +10,9 @@ export const priorLightVersion='light-v2';
 // The corrected lessons get their own draft version; older attempts still grade with their original activities.
 const correctedLightVersion='light-v4';
 export const previousLightLessonVersion='light-v5';
-export const lightLessonVersion='light-v6';
-export const lightSingleLessonVersions=[lightLessonVersion,previousLightLessonVersion];
+const diverseLightVersion='light-v6';
+export const lightLessonVersion='light-v7';
+export const lightSingleLessonVersions=[lightLessonVersion,diverseLightVersion,previousLightLessonVersion];
 export const lightVersions=[...lightSingleLessonVersions,correctedLightVersion,lightVersion,priorLightVersion,'light-v1'];
 export const lightVersionFor=lesson=>lesson?.immersive?lightLessonVersion:lesson?.questions?.some(q=>unmarkedMeaningOptions(q,lesson))?correctedLightVersion:lightVersion;
 const historicalDisplayOptions=(q,lesson)=>!unmarkedMeaningOptions(q,lesson)&&displayLanguageOptions(q,lesson);
@@ -72,9 +75,10 @@ export function lightLessonPassed(steps,total){
 }
 
 export function lightActivities(lesson,round=0,version=lightVersionFor(lesson)){
- if(lesson?.immersive)return round===0&&version===lightLessonVersion?immersiveLightActivities(lesson):[];
+ if(version===lightLessonVersion)return round===0?lesson?.immersive?immersiveLightActivities(plainLesson(lesson)):plainLightActivities(lesson):[];
+ if(lesson?.immersive)return round===0&&version===diverseLightVersion?immersiveLightActivities(lesson):[];
  if(version===previousLightLessonVersion)return round===0?lightActivities(lesson):[];
- const diverse=version===lightLessonVersion;
+ const diverse=version===diverseLightVersion;
  if(diverse&&round!==0)return [];
  if(version===legacyLightVersion)return legacyLightActivities(lesson);
  if(version===priorLightVersion)return v2LightActivities(lesson,round);

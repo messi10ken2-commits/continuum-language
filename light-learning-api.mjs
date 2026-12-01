@@ -63,7 +63,7 @@ export async function handleLightLearning({route,req,res,pool,required,json,send
   if(round!==null&&(!/^\d+$/.test(round)||Number(round)>10000))fail(400,'Invalid light round');
   const filter=lesson&&round!==null;
   const requested=filter&&(version||lightVersionFor(lesson));
-  const versions=requested===lightLessonVersion&&Number(round)===0?lightSingleLessonVersions:[requested];
+  const versions=[requested];
   const rows=(await pool.query('SELECT id,lesson_id AS lesson,state,revision,completed_at AS "completedAt",updated_at AS at FROM light_learning_sessions WHERE user_id=$1'+(lesson?' AND lesson_id=$2':'')+(filter?" AND state->>'version'=ANY($3::text[]) AND COALESCE((state->>'round')::int,0)=$4":'')+
    (filter?" ORDER BY array_position($3::text[],state->>'version'),updated_at DESC":" ORDER BY updated_at DESC")+' LIMIT '+(lesson?'1':'50'),
    filter?[user.id,lesson.id,versions,Number(round)]:lesson?[user.id,lesson.id]:[user.id])).rows;

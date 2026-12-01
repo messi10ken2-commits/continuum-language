@@ -71,8 +71,9 @@ test('guided records resume, isolate accounts, survive new sessions and never gr
  const oldDraft={...single,version:previousLightLessonVersion,steps:oldSteps.slice(0,1)};
  assert.equal((await req(oldCookie,passPath,'PUT',{id:oldId,revision:0,state:oldDraft})).status,200);
  const resumePath=passPath+'?round=0&version='+lightLessonVersion;
- assert.deepEqual((await req(oldCookie,resumePath)).data.record.state.steps,oldDraft.steps);
- assert.equal((await req(oldCookie,resumePath)).data.record.state.version,previousLightLessonVersion);
+ assert.equal((await req(oldCookie,resumePath)).data.record,null,'new lessons start with the new questions');
+ const legacyResume=await req(oldCookie,passPath+'?round=0&version='+previousLightLessonVersion);
+ assert.deepEqual(legacyResume.data.record.state.steps,oldDraft.steps,'explicit legacy drafts remain resumable');
  const oldPass=await req(oldCookie,passPath,'PUT',{id:oldId,revision:1,state:{...oldDraft,steps:oldSteps}});
  assert.equal(oldPass.data.record.state.passed,true);
  const newId=crypto.randomUUID();
