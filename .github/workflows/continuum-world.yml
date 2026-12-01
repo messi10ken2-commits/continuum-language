@@ -32,6 +32,8 @@ on:
       - 'scripts/qa-continuum-world-characters.mjs'
       - 'scripts/qa-continuum-world-flow.mjs'
       - '.github/workflows/continuum-world.yml'
+env:
+  FFMPEG_BIN: /usr/bin/ffmpeg
 permissions:
   contents: read
 concurrency:
@@ -47,6 +49,13 @@ jobs:
         with:
           node-version-file: '.node-version'
           cache: npm
+      - name: Verify system audio decoder
+        run: |
+          if [ ! -x "$FFMPEG_BIN" ]; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          "$FFMPEG_BIN" -version
       - run: npm ci
       - run: node --test continuum-world-model.test.mjs continuum-world-audio.test.mjs continuum-world-visuals.test.mjs continuum-world-people.test.mjs continuum-world-atmosphere.test.mjs continuum-world-session.test.mjs interface-templates.test.mjs native-policy.test.mjs
       - run: npx playwright install --with-deps chromium webkit
@@ -73,6 +82,13 @@ jobs:
         with:
           node-version-file: '.node-version'
           cache: npm
+      - name: Verify system audio decoder
+        run: |
+          if [ ! -x "$FFMPEG_BIN" ]; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          "$FFMPEG_BIN" -version
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: QA_WORLD_VISUAL_SHOTS=cafe,cafe-entry,cafe-counter,block-day,market node scripts/qa-continuum-world-visuals.mjs && node scripts/qa-continuum-world-gait.mjs && node scripts/qa-continuum-world-characters.mjs
@@ -120,6 +136,13 @@ jobs:
         with:
           node-version-file: '.node-version'
           cache: npm
+      - name: Verify system audio decoder
+        run: |
+          if [ ! -x "$FFMPEG_BIN" ]; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          "$FFMPEG_BIN" -version
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
       - run: node scripts/qa-continuum-world-phase2.mjs
@@ -142,6 +165,13 @@ jobs:
         with:
           node-version-file: '.node-version'
           cache: npm
+      - name: Verify system audio decoder
+        run: |
+          if [ ! -x "$FFMPEG_BIN" ]; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          "$FFMPEG_BIN" -version
       - run: npm ci
       - run: node --test continuum-world-phase3.test.mjs
       - run: npx playwright install --with-deps chromium webkit
@@ -164,6 +194,13 @@ jobs:
         with:
           node-version-file: '.node-version'
           cache: npm
+      - name: Verify system audio decoder
+        run: |
+          if [ ! -x "$FFMPEG_BIN" ]; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          "$FFMPEG_BIN" -version
       - run: npm ci
       - run: node --test continuum-world-life.test.mjs continuum-world-life-api.test.mjs
       - run: npx playwright install --with-deps chromium webkit
@@ -190,6 +227,13 @@ jobs:
         with:
           node-version-file: '.node-version'
           cache: npm
+      - name: Verify system audio decoder
+        run: |
+          if [ ! -x "$FFMPEG_BIN" ]; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          "$FFMPEG_BIN" -version
       - run: npm ci
       - run: node --test continuum-world-city-design.test.mjs continuum-world-international.test.mjs continuum-world-international-api.test.mjs
       - run: npx playwright install --with-deps chromium webkit
@@ -219,6 +263,13 @@ jobs:
         with:
           node-version-file: '.node-version'
           cache: npm
+      - name: Verify system audio decoder
+        run: |
+          if [ ! -x "$FFMPEG_BIN" ]; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          "$FFMPEG_BIN" -version
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: node scripts/qa-continuum-world-realism.mjs

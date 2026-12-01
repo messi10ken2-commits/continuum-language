@@ -7,6 +7,8 @@ on:
 concurrency:
   group: validate-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+env:
+  FFMPEG_BIN: /usr/bin/ffmpeg
 permissions:
   contents: read
 jobs:
@@ -19,6 +21,13 @@ jobs:
         with:
           node-version-file: '.node-version'
           cache: npm
+      - name: Verify system audio decoder
+        run: |
+          if [ ! -x "$FFMPEG_BIN" ]; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          "$FFMPEG_BIN" -version
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
@@ -38,6 +47,13 @@ jobs:
         with:
           node-version-file: '.node-version'
           cache: npm
+      - name: Verify system audio decoder
+        run: |
+          if [ ! -x "$FFMPEG_BIN" ]; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          "$FFMPEG_BIN" -version
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
       - run: node scripts/qa-plain-lessons.mjs
@@ -64,6 +80,13 @@ jobs:
           node-version-file: '.node-version'
           cache: npm
       - run: npm run check:runtime
+      - name: Verify system audio decoder
+        run: |
+          if [ ! -x "$FFMPEG_BIN" ]; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          "$FFMPEG_BIN" -version
       - run: npm ci
       - run: npm run build
       - run: node scripts/audit-expanded-bundle.mjs
@@ -107,6 +130,13 @@ jobs:
           node-version-file: '.node-version'
           cache: npm
       - run: npm run check:runtime
+      - name: Verify system audio decoder
+        run: |
+          if [ ! -x "$FFMPEG_BIN" ]; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          "$FFMPEG_BIN" -version
       - run: npm ci
       - run: npm run build
       - run: npm run test:qa
@@ -120,6 +150,13 @@ jobs:
         with:
           node-version-file: '.node-version'
           cache: npm
+      - name: Verify system audio decoder
+        run: |
+          if [ ! -x "$FFMPEG_BIN" ]; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          "$FFMPEG_BIN" -version
       - run: npm ci
       - name: Verify authored curriculum and deterministic metadata
         run: |
