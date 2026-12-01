@@ -99,6 +99,16 @@ function internationalQuestion(lesson, question) {
 }
 
 export function plainQuestion(lesson, question) {
+ const connectorMeanings = {
+  'Cause.': 'It was raining heavily, so we stayed at home.',
+  'Contrast.': 'It was raining heavily, but we went out.',
+  'Sequence.': 'We went out before it started raining.'
+ };
+ if (lesson.id === 'connectors' && question.options?.length === 3 && question.options.every(option => Object.hasOwn(connectorMeanings, option))) {
+  return present(question, 'meaning', 'Llovía mucho. Sin embargo, salimos.', {
+   options: question.options.map(option => connectorMeanings[option]), optionsRole: 'meaning', optionsLang: 'en-US'
+  });
+ }
  const table = tableQuestion(lesson, question);
  if (table) return table;
  const international = internationalQuestion(lesson, question);

@@ -113,3 +113,11 @@ test('script questions retain their authored character recordings and native rea
   }
  }
 });
+
+test('Spanish connectors ask about the message instead of naming a logical relationship', () => {
+ const base = getLesson('connectors');
+ for (const question of getLessonVariant(base.id, plainLessonSeed(base) + 'regression-123456789').questions) {
+  assert.ok(!question.options?.some(option => ['Cause.','Contrast.','Sequence.'].includes(option)));
+ }
+ assert.ok(getLessonVariant(base.id, 'v8-regression-123456789').questions.some(question => question.options?.includes('Contrast.')), 'saved answer keys are retained');
+});
