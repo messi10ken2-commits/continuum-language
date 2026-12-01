@@ -1,6 +1,9 @@
 name: iPhone release build
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['native-ios.css', 'native-runtime.mjs', 'native-presentation*', 'ios/**', '.github/workflows/ios-device-build.yml']
   push:
     branches: ['codex/ios-device-validation']
     paths: ['.github/workflows/ios-device-build.yml']

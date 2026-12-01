@@ -86,3 +86,20 @@ This local pending scenario uses Ask to Buy as a test mechanism; it does not cha
 Command-line StoreKitTest on iOS 26.5 is affected by Apple's reported FB22237318 configuration issue. The local StoreKit CI job selects installed iOS 26.2; the ordinary native lifecycle job continues on the newest runtime. If the exact runtime is unavailable, install it or use the Xcode IDE and record that separately. Never weaken the verified `.xcode` environment guard to bypass a runner problem. Test coverage and actual outcomes are recorded separately in TEST_RESULTS.md.
 
 For the authentication-fixed app on a personal iPhone, follow [the Japanese signing/install checklist](IPHONE_AUTH_INSTALL_JA.md). The arm64 unsigned Release archive verifies compilation and shipping gates; it cannot be installed without owner-side signing.
+
+## App presentation update
+
+The bundled iOS shell uses the platform system font, 44-point minimum controls,
+clear primary/secondary buttons, readable lesson choices, and a safe-area-aware
+bottom bar. Photo retains its lavender palette; Illustration retains its warm
+paper and plum palette, scenery and companions. The keyboard hides the tab bar,
+reveals the focused editor, and can be dismissed by dragging a form. Privacy
+remains an in-app sheet; World keeps its immersive controls and travel rules.
+
+These styles are scoped to the installed app. After pulling an update, run
+`npm run ios:sync` and rebuild the **App** scheme; refreshing Safari does not
+update an already-installed app. `npm run ios:check` checks project configuration,
+while the iOS integration workflow compiles in Xcode and exercises login,
+Keychain restoration, navigation and screenshots on an iPhone simulator.
+A simulator pass does not replace physical-device microphone, touch, signing
+and purchase checks before distribution.
