@@ -54,6 +54,6 @@ export async function initializeNative(){
  window.addEventListener('continuum-lesson-completed',()=>void Haptics.notification({type:NotificationType.Success}));
  await StatusBar.setStyle({style:Style.Light}).catch(()=>{});
  let darkStatus=false;
- const updateStatus=()=>{const room=document.querySelector('.immersive-conversation-room'),dark=!!room&&room.getBoundingClientRect().height>0;if(dark!==darkStatus){darkStatus=dark;void StatusBar.setStyle({style:dark?Style.Dark:Style.Light}).catch(()=>{});}};
+ const updateStatus=()=>{const room=document.querySelector('.immersive-conversation-room,.cw-world'),dark=!!room&&room.getBoundingClientRect().height>0;if(dark!==darkStatus){darkStatus=dark;void StatusBar.setStyle({style:dark?Style.Dark:Style.Light}).catch(()=>{});}};
  new MutationObserver(updateStatus).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
 }

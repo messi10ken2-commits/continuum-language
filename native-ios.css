@@ -91,3 +91,7 @@ body:has(.native-privacy-sheet[open]){overflow:hidden}
 .continuum-native .app.journey-app.continuum-ui .continuum-header .journey-layout-picker select {min-height:44px!important;width:116px!important;padding:9px 12px!important;font-size:13px!important;border-radius:14px!important}
 .continuum-native .app.journey-app.continuum-ui .continuum-header .continuum-language select {min-height:44px!important;font-size:14px!important}
 @media(max-width:360px){.continuum-native .app.journey-app.continuum-ui .continuum-header .journey-layout-picker select {width:96px!important;font-size:12px!important}}
+.continuum-native .app.continuum-ui .sentence-audio .sentence-play,
+.continuum-native .app.continuum-ui .sentence-audio.compact .sentence-play {flex:0 0 44px;width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;min-height:44px!important}
+.continuum-native .app.continuum-ui .sentence-audio .sentence-speed {min-width:44px;min-height:44px;height:44px;font-size:12px}
+.continuum-native .app.continuum-ui .study-lesson .practice-top .back {min-height:44px}
