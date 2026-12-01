@@ -24,7 +24,17 @@ jobs:
         with:
           node-version-file: '.node-version'
           cache: npm
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Use the system audio decoder before dependency installation
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if [ "${{ runner.os }}" = "macOS" ]; then
+              brew install ffmpeg
+            else
+              sudo apt-get update
+              sudo apt-get install -y ffmpeg
+            fi
+          fi
+          printf 'FFMPEG_BIN=%s\n' "$(command -v ffmpeg)" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npx playwright install --with-deps webkit
       - run: node scripts/qa-native-presentation.mjs
@@ -42,6 +52,17 @@ jobs:
         with:
           node-version-file: '.node-version'
           cache: npm
+      - name: Use the system audio decoder before dependency installation
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if [ "${{ runner.os }}" = "macOS" ]; then
+              brew install ffmpeg
+            else
+              sudo apt-get update
+              sudo apt-get install -y ffmpeg
+            fi
+          fi
+          printf 'FFMPEG_BIN=%s\n' "$(command -v ffmpeg)" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run ios:sync
       - run: npm run ios:check
@@ -125,6 +146,17 @@ jobs:
         with:
           node-version-file: '.node-version'
           cache: npm
+      - name: Use the system audio decoder before dependency installation
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if [ "${{ runner.os }}" = "macOS" ]; then
+              brew install ffmpeg
+            else
+              sudo apt-get update
+              sudo apt-get install -y ffmpeg
+            fi
+          fi
+          printf 'FFMPEG_BIN=%s\n' "$(command -v ffmpeg)" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run build
       - run: npm run test:qa
@@ -140,6 +172,17 @@ jobs:
         with:
           node-version-file: '.node-version'
           cache: npm
+      - name: Use the system audio decoder before dependency installation
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if [ "${{ runner.os }}" = "macOS" ]; then
+              brew install ffmpeg
+            else
+              sudo apt-get update
+              sudo apt-get install -y ffmpeg
+            fi
+          fi
+          printf 'FFMPEG_BIN=%s\n' "$(command -v ffmpeg)" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
@@ -160,6 +203,17 @@ jobs:
         with:
           node-version-file: '.node-version'
           cache: npm
+      - name: Use the system audio decoder before dependency installation
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if [ "${{ runner.os }}" = "macOS" ]; then
+              brew install ffmpeg
+            else
+              sudo apt-get update
+              sudo apt-get install -y ffmpeg
+            fi
+          fi
+          printf 'FFMPEG_BIN=%s\n' "$(command -v ffmpeg)" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run ios:sync
       - run: npm run ios:check
