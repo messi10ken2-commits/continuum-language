@@ -1,3 +1,4 @@
+import {plainMeaning} from './plain-meanings.mjs';
 import {expandedExercises, hasExpandedExercises} from './exercise-variants.mjs';
 import {displayLanguageOptions} from './answer-language.mjs';
 import {languageInfo} from './languages.mjs';
@@ -11,7 +12,7 @@ export function plainLightActivities(lesson) {
  const addModel = (model, meaning = '', extra = {}) => {
   if (typeof model !== 'string' || !model.trim() || /_{2,}|https?:/.test(model)) return;
   const text = model.trim();
-  if (!models.has(text)) models.set(text, {model: text, meaning, locale, ...extra});
+  if (!models.has(text)) models.set(text, {model: text, meaning: extra.meaningNative ? meaning : plainMeaning(meaning), locale, ...extra});
  };
  // Grammar annotations are not sentence translations. The six newer course
  // packs explicitly author translations beside every model.

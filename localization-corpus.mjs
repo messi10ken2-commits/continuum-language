@@ -1,5 +1,5 @@
 import {plainLightActivities} from './plain-light-activities.mjs';
-import {plainLessonSeed} from './plain-lesson-questions.mjs';
+import {plainLesson,plainLessonSeed} from './plain-lesson-questions.mjs';
 import {immersiveScenarios} from './immersive-course.mjs';
 import {isInstructionalExample} from './lesson-copy-roles.mjs';
 import supplementalLessonSources from './supplemental-lesson-sources.json' with {type:'json'};
@@ -70,10 +70,16 @@ for(const l of localizationLessons){
  for(const s of l.conversation?.watchTasks||[])add(s,language,preserve);
  for(const k of ['levelNote','hint'])add(l.conversation?.[k],language,preserve);
  const transfer=authoredTransferQuestions(l.id);
+ const plainTransfer=plainLesson({...l,questions:transfer}).questions;
+ const plainLight=!l.checkpoint&&!l.summaryTest&&!l.immersive?plainLightActivities(l):[];
  const variants=[l,getLessonVariant(l.id,plainLessonSeed(l)+'localization-123456789')];if(transfer.length&&!l.exerciseVersion)variants.push(getLessonVariant(l.id,'v1-localization-source-123456789'));if(hasExpandedExercises(l.id))for(const v of [2,3,4,5,6,7,8])variants.push(getLessonVariant(l.id,`v${v}-localization-source-123456789`));
  for(const variant of variants)for(const key of ['title','explanation','priority','speak'])add(variant[key],language,preserve);
  for(const variant of variants)if(isInstructionalExample(variant))add(variant.example,language);
- for(const q of [...variants.flatMap(v=>v.questions||[]),...transfer,...appliedQuestionBank.filter(q=>q.sourceLesson===l.id),...qualityQuestionBank(l),...(!l.checkpoint&&!l.summaryTest&&!l.immersive?plainLightActivities(l).map(a=>a.question).filter(Boolean):[])]){
+ for(const activity of plainLight){
+  if(activity.promptMeaning&&!activity.meaningNative)add(activity.promptMeaning,language);
+  if(!activity.optionsNative&&!activity.meaningNative)for(const option of activity.options||[])add(option);
+ }
+ for(const q of [...variants.flatMap(v=>v.questions||[]),...transfer,...plainTransfer,...appliedQuestionBank.filter(q=>q.sourceLesson===l.id),...qualityQuestionBank(l),...plainLight.map(a=>a.question).filter(Boolean)]){
   const meaningOptions=displayLanguageOptions(q,l);
   const targetOptions=!meaningOptions&&(!q.optionsLang||q.optionsLang.split('-')[0]===language)?q.options||[]:[];
   const protectedQ=[...preserve,...questionLearningText(q,language),...targetOptions];

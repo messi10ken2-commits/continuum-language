@@ -1,3 +1,5 @@
+import {plainMeaning} from './plain-meanings.mjs';
+import {displayLanguageOptions} from './answer-language.mjs';
 import {plainImmersionQuestion} from './plain-immersion-questions.mjs';
 import {tableAnnotation} from './table-audio.mjs';
 import {languageInfo} from './languages.mjs';
@@ -132,7 +134,7 @@ export function plainQuestion(lesson, question) {
   return {...question, prompt: 'Write the word or phrase.\n' + recall[1], promptTranslations: undefined};
  }
  const meaning = /^What does this mean\?\s*([\s\S]+)$/.exec(prompt);
- if (meaning) return present(question, 'meaning', meaning[1]);
+ if (meaning) return present(question, 'meaning', meaning[1], {optionsRole: question.optionsRole || 'meaning'});
  if (/^Choose the intended meaning in (?:this new )?context\.$/.test(prompt)) return present(question, 'meaning', question.context || '', {context: undefined, displayContext: false});
  if (/^Listen(?: again)?\. Which (?:sentence|word or phrase) did you hear\?$/.test(prompt)) return present(question, 'listen');
  if (/^Which model communicates this\?/.test(prompt)) return present(question, 'correct', '', {context: undefined});
@@ -140,5 +142,9 @@ export function plainQuestion(lesson, question) {
 }
 
 export function plainLesson(lesson) {
- return {...lesson, questions: lesson.questions.map((question, index) => plainQuestion(lesson, lesson.immersive ? plainImmersionQuestion(lesson, question, index) : question)), questionStyle: 'plain-v1'};
+ return {...lesson, questions: lesson.questions.map((question, index) => {
+  const updated = plainQuestion(lesson, lesson.immersive ? plainImmersionQuestion(lesson, question, index) : question);
+  return {...updated, ...(updated.cue ? {cue: plainMeaning(updated.cue)} : {}),
+   ...(displayLanguageOptions(updated, lesson) ? {options: updated.options.map(plainMeaning)} : {})};
+ }), questionStyle: 'plain-v1'};
 }

@@ -121,3 +121,14 @@ test('Spanish connectors ask about the message instead of naming a logical relat
  }
  assert.ok(getLessonVariant(base.id, 'v8-regression-123456789').questions.some(question => question.options?.includes('Contrast.')), 'saved answer keys are retained');
 });
+
+test('advanced meaning choices describe the message directly while keeping saved versions reproducible', () => {
+ const base = getLesson('it-visual-v1-c1-checkpoint');
+ const current = getLessonVariant(base.id, plainLessonSeed(base) + 'last-label-review-123456789');
+ const question = current.questions.find(q => q.id === 'it-c1-core-v3-lesson-7-transfer-1-meaning');
+ assert.ok(question);
+ assert.equal(question.options[question.answer], 'This is what the clues suggest.');
+ assert.ok(question.prompt.includes('A giudicare dagli indizi, la procedura è cambiata.'));
+ const old = getLessonVariant(base.id, 'v1-last-label-review-123456789');
+ assert.ok(old.questions.some(q => q.options?.includes('The inference is based on available indications.')));
+});
