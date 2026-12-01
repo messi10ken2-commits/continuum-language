@@ -45,6 +45,6 @@ try{
  assert.equal((await call('/world/travel','POST',{district:'tokyo',scene:'osaka_arcade',position:{x:0,z:-2.4}})).status,200);
  const login=await api('/auth/login','POST',{email:'phase3-owner@example.test',password:'synthetic-phase3-password'});assert.equal(login.status,200);const relog=(await api('/world/profile','GET',null,login.cookie)).data;assert.equal(relog.xp,800);assert.equal(relog.journey.choices.find(c=>c.id==='reading').selected,'travel');
  const other=(await api('/world/profile','GET',null,b.cookie)).data;assert.equal(other.xp,0);assert.equal(other.journey.choices.find(c=>c.id==='reading').selected,null);assert.equal(other.journey.districts.find(d=>d.id==='osaka').unlocked,false);
- assert.equal((await api('/world/travel','POST',{district:'osaka',accessible:true},b.cookie)).status,409);
+ assert.equal((await api('/world/travel','POST',{district:'osaka',accessible:true},b.cookie)).status,403);
  console.log('PASS Phase 3: all mission awards earned through real server reviews; locks, fictional choices, persistence, physical travel, ownership and memory-off Learning Memory.');
 }finally{globalThis.fetch=realFetch;await new Promise(r=>testServer.close(r));await db.close();}

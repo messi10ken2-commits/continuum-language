@@ -1,3 +1,5 @@
+import {handleOwnerContent,migrateOwnerContent} from './owner-content-api.mjs';
+import {worldCatalog} from './continuum-world-catalog.mjs';
 import {appleStoreSettings} from './apple-store-api.mjs';
 import {handleAIOwner} from './ai-owner.mjs';
 import {learningLanguageIds} from './languages.mjs';
@@ -11,7 +13,7 @@ export async function migrateOwner(pool){await pool.query(`
  CREATE TABLE IF NOT EXISTS platform_controls(key text PRIMARY KEY,enabled boolean NOT NULL,revision integer NOT NULL DEFAULT 1,reason text NOT NULL,updated_by uuid REFERENCES users(id),updated_at timestamptz NOT NULL DEFAULT now());
  CREATE TABLE IF NOT EXISTS owner_events(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),actor_id uuid NOT NULL REFERENCES users(id),kind text NOT NULL,target text,detail jsonb NOT NULL DEFAULT '{}',created_at timestamptz NOT NULL DEFAULT now());
  CREATE INDEX IF NOT EXISTS owner_events_time ON owner_events(created_at DESC);
- `)}
+ `);await migrateOwnerContent(pool);}
 export const ownerAudit=(c,user,kind,target,detail={})=>c.query('INSERT INTO owner_events(actor_id,kind,target,detail) VALUES($1,$2,$3,$4::jsonb)',[user.id,kind,target,JSON.stringify(detail)]);
 export async function enforcePlatformControls({route,req,pool,currentUser,json,fail}){
  const keys=controlledFeatures(route,req.method);if(!keys.length)return;
@@ -41,6 +43,15 @@ export async function handleOwner({route,req,res,pool,required,currentUser,json,
  if(!route.startsWith('/api/owner'))return false;
  const user=await required(req);if(!isPlatformOwner(user))fail(403,'Platform owner only');
  const accessSQL=accountAccessSQL();
+ if(await handleOwnerContent({route,req,res,pool,user,json,send,fail}))return true;
+ if(route==='/api/owner/world'&&req.method==='GET'){
+  const [profiles,visits,events,memories]=await Promise.all([pool.query('SELECT count(*)::int AS players,count(*) FILTER(WHERE memory_enabled)::int AS "memoryEnabled" FROM world_profiles'),pool.query('SELECT count(*)::int AS total,count(*) FILTER(WHERE created_at>now()-interval \'7 days\')::int AS recent FROM world_visits'),pool.query("SELECT COALESCE(evidence->>'language','ja') AS language,count(*)::int AS total FROM world_learning_events GROUP BY 1"),pool.query('SELECT count(*)::int AS total FROM world_npc_memories WHERE expires_at>now()')]);
+  send(res,200,{profiles:profiles.rows[0],visits:visits.rows[0],events:events.rows,memories:memories.rows[0].total,worlds:['ja','en','es','pt'].map(language=>{const w=worldCatalog(language);return {language,districts:w.districts.map((d,i)=>({id:d.id,title:d.title,access:i?'premium':'all'})),missions:w.missions.length,places:w.locations.length};})});return true;
+ }
+ if(route==='/api/owner/privacy'&&req.method==='GET'){
+  const [sharing,patterns,memory]=await Promise.all([pool.query("SELECT count(*)::int AS learners,count(*) FILTER(WHERE share_self_learning)::int AS sharing FROM users WHERE role='learner' AND NOT system_actor"),pool.query('SELECT language,count(*) FILTER(WHERE enabled)::int AS enabled FROM learning_pattern_reports GROUP BY language'),pool.query('SELECT count(*) FILTER(WHERE memory_enabled)::int AS enabled FROM world_profiles')]);
+  send(res,200,{sharing:sharing.rows[0],patterns:patterns.rows,memory:memory.rows[0]});return true;
+ }
  if(await handleAIOwner({route,req,res,pool,user,json,send,fail,limited,accessSQL}))return true;
  if(route==='/api/owner/overview'&&req.method==='GET'){
   const [accounts,teachers,classes,contacts,audit]=await Promise.all([

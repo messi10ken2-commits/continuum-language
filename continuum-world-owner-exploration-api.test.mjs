@@ -28,7 +28,7 @@ try{
   }
   assert.equal((await call(teacher,'/profile')).status,403);
   const spoof={unrestrictedExploration:true,owner:true,isOwner:true,role:'admin'};
-  assert.equal((await call(learner,'/travel','POST',{district:'osaka',accessible:true,...spoof})).status,409);
+  assert.equal((await call(learner,'/travel','POST',{district:'osaka',accessible:true,...spoof})).status,403);
   assert.equal((await call(owner,'/travel','POST',{district:'osaka',scene:'outdoors',position:{x:0,z:0}})).status,409,'owner still has to board in physical mode');
   for(const route of world.routes){const trip=await call(owner,'/travel','POST',{district:route.to,scene:route.scene,position:{x:8,z:-15.8}});assert.equal(trip.status,200,JSON.stringify(trip.data));assert.equal(trip.data.scene,route.to==='osaka'?'osaka':'outdoors');}
   assert.equal((await call(owner,'/travel','POST',{district:'osaka',accessible:true})).status,200);
@@ -38,7 +38,7 @@ try{
    const mission=world.missions.find(m=>m.id===(language==='ja'?'':language+'-')+id);assert.ok(mission);
    const visit={startKey:crypto.randomUUID(),missionId:mission.id,level:'B1',classContext:false,scene:mission.location,position:{x:0,z:-2.1}};
    const r=await call(owner,'/visits','POST',visit);assert.equal(r.status,201,JSON.stringify(r.data));assert.equal(r.data.scenario,'world-'+mission.id);
-   assert.equal((await call(learner,'/visits','POST',{...visit,startKey:crypto.randomUUID(),...spoof})).status,409);
+   assert.equal((await call(learner,'/visits','POST',{...visit,startKey:crypto.randomUUID(),...spoof})).status,id.startsWith('osaka')?403:409);
   }
   const book=world.stock.find(s=>s.id==='city-notebook'),event=world.events.find(e=>e.requiresItem===book.id);
   const missingItem=await call(owner,'/experience','POST',{kind:'event',id:event.id,accessible:true});assert.equal(missingItem.status,409);assert.match(missingItem.data.error,/story item/i);

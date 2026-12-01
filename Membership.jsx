@@ -15,6 +15,7 @@ const benefits=[
  ['Focused Practice AI evaluations per day','2','15'],
  ['AI feedback','Summary','Detailed'],
  ['Exclusive courses','—','Included'],
+ ['Continuum World','First city in each language','Both cities in each language'],
 ];
 function PlanFeatures({premium}){
  return <ul className="store-plan-features">

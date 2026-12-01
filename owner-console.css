@@ -9,3 +9,5 @@
 .app .mobile-nav.owner-primary-nav{grid-template-columns:repeat(6,minmax(0,1fr))!important}.owner-primary-nav button:last-child{color:#79758c}.owner-primary-nav button:last-child.active{color:#5750ca;background:#eeecff}.record-evidence-layout>.learning-log-group{width:100%;min-width:0;margin-top:0}.record-evidence-layout .record-timeline{min-width:0}.record-evidence-layout .learning-log-entry>summary>span:nth-child(2){overflow-wrap:anywhere}.record-evidence-layout .learning-log-entry>summary>b{flex-shrink:0}.record-category{font-size:13px;color:#80768e}
 
 .ops-ai-trend{list-style:none;padding:0;display:grid;gap:6px}.ops-ai-trend li{display:grid;grid-template-columns:7rem minmax(4rem,1fr) minmax(7rem,auto);align-items:center;gap:12px}.ops-ai-trend li>span{grid-column:3}.ops-ai-trend meter{width:100%}.owner-console .ops-table caption{text-align:start;font-weight:700;padding:12px 0}
+
+.ops-document{display:grid;gap:1rem}.ops-document label{display:grid;gap:.4rem}.ops-document textarea{width:100%;box-sizing:border-box;resize:vertical}.ops-document fieldset{min-width:0;border:1px solid var(--border,#ddd);border-radius:12px;padding:1rem}

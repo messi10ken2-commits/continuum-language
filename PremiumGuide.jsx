@@ -18,6 +18,7 @@ export default function PremiumGuide({user,onAccount,compact=false,premium:initi
   [Target,'Practise for real life','Practise listening, writing and speaking for interviews, work, travel and life abroad.'],
   [ClipboardCheck,'Understand your next step','Get detailed skill feedback, corrections and personalised practice suggestions.'],
   [Video,'Exclusive courses','Explore regional varieties, idioms and academic language.'],
+  [PawPrint,'Explore more cities','Visit the second city in each Continuum World language with Premium. The first city is free for everyone.'],
   [PawPrint,'More companions','Choose a capybara, guinea pig, quokka or panda as your learning companion.'],
   [BookOpenCheck,'Vocabulary and expression review','Revisit words and phrases from your lessons as they come up for review.'],
   ...(ticketsAvailable||showUpcomingTicket?[[Ticket,'Meet a teacher',showUpcomingTicket?'One introductory class ticket will be available after your first successful paid store subscription.':'One introductory class ticket after your first successful paid subscription.']]:[]),

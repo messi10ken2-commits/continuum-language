@@ -1,7 +1,7 @@
 // Owner, learner and teacher in separate browser contexts against a disposable DB.
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
-process.env.NODE_ENV='development';delete process.env.OPENAI_API_KEY;delete process.env.GEMINI_API_KEY;delete process.env.STRIPE_SECRET_KEY;
+process.env.CONTINUUM_WORLD_PHASE2_ENABLED='true';process.env.NODE_ENV='development';delete process.env.OPENAI_API_KEY;delete process.env.GEMINI_API_KEY;delete process.env.STRIPE_SECRET_KEY;
 const {testServer,db}=await import('../test-server.mjs');
 const {chromium,webkit}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const origin='http://127.0.0.1:'+testServer.address().port;
@@ -43,6 +43,17 @@ try{
    await op.bringToFront();await service.getByLabel('Service availability').selectOption('true');await service.getByLabel('Reason for change').fill('Synthetic browser restore');await service.locator('button').click();await service.locator('.ops-pill.enabled').waitFor();assert.equal((await api('/billing/courses/en-workplace-diplomacy','GET',null,learner)).data.course.id,'en-workplace-diplomacy');
    await ownerTab('Content');await op.getByLabel('Course type').selectOption('exclusive');await op.locator('.owner-console .ops-filters select').first().selectOption('ja');await op.locator('.ops-table tbody tr').first().waitFor();await op.waitForFunction(()=>document.querySelectorAll('.ops-table tbody tr').length===7);
    await ownerTab('Teachers');await op.locator('.admin-dashboard').waitFor();await ownerTab('Classes');await op.locator('.class-operations').waitFor();await ownerTab('Billing');await op.locator('.membership-panel').filter({hasText:'Billing operations'}).waitFor();await ownerTab('Audit');await op.locator('.ops-audit-event').filter({hasText:'Service paused'}).first().waitFor();
+   await ownerTab('Continuum World');await op.locator('.ops-service').filter({hasText:'Continuum World'}).first().waitFor();await op.getByText('The first city is available to everyone.',{exact:false}).waitFor();
+   for(const label of ['Terms of Service','Privacy Policy','Privacy Settings','Help']){await ownerTab(label);await op.locator('.ops-document').waitFor();}
+   const form=op.locator('.ops-document'),title='Synthetic help '+name;
+   await form.getByLabel('Title',{exact:true}).fill(title);await form.getByLabel('Reason for change').fill('Synthetic browser draft');
+   assert.ok(await form.getByRole('button',{name:'Publish saved draft',exact:true}).isDisabled());
+   await form.getByRole('button',{name:'Save draft',exact:true}).click();await op.getByText('Draft saved.',{exact:true}).waitFor();
+   assert.ok(!(await (await fetch(origin+'/help')).text()).includes(title));
+   await form.getByLabel('Reason for change').fill('Synthetic browser publication');await form.getByRole('button',{name:'Publish saved draft',exact:true}).click();await op.getByText('Page published.',{exact:true}).waitFor();
+   assert.ok((await (await fetch(origin+'/help')).text()).includes(title));
+   await db.query('DELETE FROM billing_memberships WHERE user_id=$1',[learner.id]);await nav(lp,'Account');await lp.locator('.store-plan-grid').waitFor();await lp.getByText('First city in each language',{exact:true}).waitFor();await lp.getByText('Both cities in each language',{exact:true}).waitFor();
+   for(const width of [1280,390]){await op.setViewportSize({width,height:900});for(const label of ['Continuum World','Privacy Settings','Help']){await ownerTab(label);await op.locator('h2').first().waitFor();await op.waitForTimeout(100);assert.ok(await op.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),label+' mobile width');await op.screenshot({path:'.media-build/owner-console/'+name+'-'+label.replaceAll(' ','-')+'-'+width+'.png'});}}
    for(const width of [1280,390]){await op.setViewportSize({width,height:900});await ownerTab('Accounts');await op.locator('.ops-table').waitFor();assert.ok(await op.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await op.screenshot({path:`.media-build/owner-console/${name}-accounts-${width}.png`});await ownerTab('Services');await op.locator('.ops-service').first().waitFor();assert.ok(await op.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await op.screenshot({path:`.media-build/owner-console/${name}-services-${width}.png`});await lp.setViewportSize({width,height:900});await nav(lp,'Account');await nav(lp,'Support');await lp.locator('.ops-contact-card').filter({hasText:learnerSubject}).click();await lp.locator('.ops-thread').waitFor();assert.ok(await lp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await lp.screenshot({path:`.media-build/owner-console/${name}-contact-${width}.png`});}
    assert.deepEqual(o.errors,[]);assert.deepEqual(l.errors,[]);assert.deepEqual(teacherPage.errors,[]);await o.context.close();await l.context.close();await teacherPage.context.close();console.log(`PASS ${name}: actual plans, learner/teacher contact, safe messages, owner replies, stale reply recovery, earlier messages, service pause/restore, all admin sections and desktop/mobile layouts`);
   }finally{await browser.close()}
