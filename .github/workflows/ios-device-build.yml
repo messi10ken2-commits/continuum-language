@@ -40,6 +40,8 @@ jobs:
         run: |
           npm run ios:sync
           npm run ios:check
+      - name: Cache verified Capacitor framework archives
+        run: node scripts/prepare-ios-artifacts.mjs
       - name: Compile the iPhone Release archive without distribution signing
         run: |
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -archivePath /tmp/Continuum-unsigned.xcarchive -derivedDataPath /tmp/continuum-device-build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive
