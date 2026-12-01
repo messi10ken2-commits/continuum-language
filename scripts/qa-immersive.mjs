@@ -225,7 +225,7 @@ try{
   await navigate(page,base+'?language=en&stage=checkpoint&mode=standard&intro=1');
   await page.getByRole('button',{name:'Start practice',exact:false}).click();
   await page.locator('.standard-lesson-pane .immersive-source-head span').waitFor();
-  const checkpointSeed=await page.evaluate(()=>window.__draftSeed);assert.match(checkpointSeed,/^v1-immersive-v1-/);
+  const checkpointSeed=await page.evaluate(()=>window.__draftSeed);assert.match(checkpointSeed,/^v9-immersive-v1-/);
   const checkpoint=getLessonVariant('en-immersive-market-v1-checkpoint',checkpointSeed);
   assert.equal(await page.locator('.standard-lesson-pane .immersive-source-head span').innerText(),'Part '+(checkpoint.questions[0].immersiveSource.part+1)+' of 6');
   await navigate(page,base+'?language=en&stage=checkpoint&mode=standard&seed='+checkpointSeed);

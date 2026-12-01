@@ -11,6 +11,7 @@ const rules=[
  [/^What does this mean\?\s*/,'What does this mean?']
 ];
 export function questionPromptSource(q){
+ if(q.presentation)return q.presentation;
  for(const [pattern,instruction,hint] of rules){const match=pattern.exec(q.prompt||'');if(match&&q.prompt.slice(match[0].length).trim())return {instruction,hint,body:q.prompt.slice(match[0].length),learningText:instruction==='What does this mean?',translatedLines:match[0].endsWith('\n')};}
  // Separate a scenario instruction from its cloze, retaining both verbatim.
  // Only explicit Complete: tasks qualify; other colon-delimited tasks stay put.
