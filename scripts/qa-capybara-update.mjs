@@ -12,6 +12,7 @@ import {worldMeshes,makeOutdoorWorld} from '../../continuum-world-scenes.mjs';im
 const root=createRoot(document.getElementById('root')),model='She bought a ticket, then caught the train.';
 window.showRPG=()=>{root.render(<JourneyLayoutContext.Provider value={{layout:'illustrated',setLayout:()=>{}}}><div className="app rpg-mode"><RPGWorld enabled user={null} language="en" tab="Overview" onLanguage={()=>{}} onNavigate={()=>{}} onStart={()=>{}}/></div></JourneyLayoutContext.Provider>);};
 window.showFeedback=()=>{setInterfaceLanguage('ja',{persist:false});root.render(<LightAnswerDetails activity={{type:'build',locale:'en-US',model,audio:model,question:{note:model}}} language="en"/>);};
+window.showExplainedFeedback=()=>{setInterfaceLanguage('en',{persist:false});root.render(<LightAnswerDetails activity={{type:'build',locale:'en-US',model,audio:model,question:{note:model+' — Both actions are in the past.'}}} language="en"/>);};
 window.showSigns=language=>{
  const grid=document.getElementById('signs');grid.replaceChildren();grid.className='cards';const results=[];
  const scenes=['outdoors','osaka',...worldCatalog(language).locations.filter(p=>p.interior).map(p=>p.id)];
@@ -43,6 +44,7 @@ try{
  await gallery.evaluate(()=>window.showFeedback());await gallery.waitForFunction(()=>document.querySelector('.town-answer-detail'));
  assert.equal(await gallery.locator('.town-answer-detail p').count(),1);assert.equal((await gallery.locator('.town-answer-detail').innerText()).trim(),'She bought a ticket, then caught the train.');
  await gallery.screenshot({path:new URL('feedback.png',dir).pathname});
+ await gallery.evaluate(()=>window.showExplainedFeedback());await gallery.waitForFunction(()=>document.querySelector('.town-answer-detail')?.textContent.includes('Both actions are in the past.'));assert.equal(await gallery.locator('.town-answer-detail p').count(),2);assert.equal((await gallery.locator('.town-answer-detail').innerText()).split('She bought a ticket, then caught the train.').length-1,1);
  for(const language of ['ja','en','es','pt']){const scenes=await gallery.evaluate(language=>window.showSigns(language),language);assert.equal(scenes.filter(s=>['outdoors','osaka'].includes(s.scene)).length,2);assert.ok(scenes.reduce((n,s)=>n+s.signs,0)>20);await gallery.screenshot({path:new URL('signs-'+language+'.png',dir).pathname,fullPage:true});await gallery.screenshot({path:new URL('signs-first-'+language+'.png',dir).pathname});results.push({language,scenes});}
  await gallery.evaluate(()=>{document.getElementById('signs').replaceChildren();window.showRPG();});
  for(const width of [320,390]){await gallery.setViewportSize({width,height:844});await gallery.locator('.rpg-hud').waitFor();const bounds=await gallery.evaluate(()=>{const a=document.querySelector('.rpg-brand-mark').getBoundingClientRect(),b=document.querySelector('.rpg-hud-controls').getBoundingClientRect();return {left:a.left,right:b.right,overlap:a.right>b.left+1,icon:document.querySelector('.rpg-brand-mark img').getBoundingClientRect().width};});assert.ok(bounds.left>=0&&bounds.right<=width+1&&!bounds.overlap&&bounds.icon>0,JSON.stringify({width,...bounds}));}
