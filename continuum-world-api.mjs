@@ -1,6 +1,5 @@
 import {requireActiveService} from './platform-controls.mjs';
 import {worldAccess,requireWorldAccess,requireWorldUserAccess,premiumWorldScene} from './continuum-world-access.mjs';
-import {isPlatformOwner} from './profiles-api.mjs';
 import {worldCatalog} from './continuum-world-catalog.mjs';
 import {worldState,writeWorldState,validWorldLanguage} from './continuum-world-state.mjs';
 import {worldLocationsFor,internationalWorlds,worldHour,worldDayFor} from './continuum-world-international-data.mjs';
@@ -126,8 +125,8 @@ export async function handleWorld({route,req,res,pool,required,json,send,fail,li
  const catalog=worldCatalog(language),worldLocations=catalog.locations,worldDistricts=catalog.districts,worldRailRoutes=catalog.routes,worldMissions=catalog.missions;
  // Exploration preview is granted only to the authenticated, configured owner.
  // It projects access, never mission awards, XP, learning evidence or consent.
- const unrestrictedExploration=isPlatformOwner(user);
- const access=['/api/world/profile','/api/world/visits','/api/world/experience'].includes(route)?await worldAccess(pool,user):{premium:unrestrictedExploration};
+ const access=['/api/world/profile','/api/world/visits','/api/world/experience','/api/world/travel','/api/world/journey-choice'].includes(route)?await worldAccess(pool,user):{premium:false,unrestrictedExploration:false};
+ const unrestrictedExploration=access.unrestrictedExploration;
  const worldStory=(...args)=>{
   const story=worldStoryBase(...args,language);
   return {...story,places:story.places.map(p=>({...p,premiumRequired:premiumWorldScene(p.id)&&!access.premium,unlocked:(unrestrictedExploration||p.unlocked)&&(!premiumWorldScene(p.id)||access.premium)})),districts:story.districts.map(d=>({...d,premiumRequired:premiumWorldScene(d.scene)&&!access.premium,unlocked:(unrestrictedExploration||d.unlocked)&&(!premiumWorldScene(d.scene)||access.premium)})),choices:story.choices.map(c=>({...c,unlocked:unrestrictedExploration||c.unlocked}))};
