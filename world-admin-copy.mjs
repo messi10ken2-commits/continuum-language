@@ -11,12 +11,12 @@ Save a draft, review the preview, then publish it to update the live page.|下�
 Published content is plain text. Keep policy statements consistent with the actual service and notify users of material changes.|本文はテキストとして公開されます。方針は実際のサービスに合わせ、重要な変更は利用者へ知らせてください。|El contenido se publica como texto. Mantén las políticas acordes con el servicio y comunica los cambios importantes.|O conteúdo é publicado como texto. Mantenha as políticas de acordo com o serviço e informe mudanças importantes.|内容以纯文本发布。政策说明应与实际服务一致，并向用户告知重要变更。|Le contenu est publié en texte brut. Les politiques doivent refléter le service réel. Informez les utilisateurs des changements importants.|내용은 일반 텍스트로 게시됩니다. 정책은 실제 서비스와 일치해야 하며 중요한 변경은 사용자에게 알려 주세요.|Konten diterbitkan sebagai teks biasa. Sesuaikan kebijakan dengan layanan sebenarnya dan beri tahu pengguna tentang perubahan penting.|Материалы публикуются как обычный текст. Правила должны соответствовать работе сервиса. Сообщайте пользователям о существенных изменениях.|يُنشر المحتوى كنص عادي. اجعل السياسات متوافقة مع الخدمة الفعلية وأبلغ المستخدمين بالتغييرات الجوهرية.
 Published revision|公開済みの版|Versión publicada|Versão publicada|已发布版本|Version publiée|게시된 버전|Versi terbit|Опубликованная версия|النسخة المنشورة
 Original version|初期の版|Versión original|Versão original|初始版本|Version initiale|초기 버전|Versi awal|Исходная версия|النسخة الأصلية
-Introduction|はじめに|Introducción|Introdução|简介|Introduction|소개|Pengantar|Введение|المقدمة
+Page introduction|はじめに|Introducción|Introdução|简介|Introduction|소개|Pengantar|Введение|المقدمة
 Section heading|項目の見出し|Título de sección|Título da seção|章节标题|Titre de section|섹션 제목|Judul bagian|Заголовок раздела|عنوان القسم
 Section text|項目の本文|Texto de sección|Texto da seção|章节正文|Texte de section|섹션 내용|Teks bagian|Текст раздела|نص القسم
 Remove section|項目を削除|Eliminar sección|Remover seção|删除章节|Supprimer la section|섹션 삭제|Hapus bagian|Удалить раздел|حذف القسم
 Add section|項目を追加|Añadir sección|Adicionar seção|添加章节|Ajouter une section|섹션 추가|Tambah bagian|Добавить раздел|إضافة قسم
-Save draft|下書きを保存|Guardar borrador|Salvar rascunho|保存草稿|Enregistrer le brouillon|초안 저장|Simpan draf|Сохранить черновик|حفظ المسودة
+Save draft|下書きを保存|Guardar borrador|Salvar rascunho|保存草稿|Enregistrer le brouillon|초안 저장|Simpan draf|Сохранить черновик|احفظ المسودة
 Publish saved draft|保存済みの下書きを公開|Publicar borrador guardado|Publicar rascunho salvo|发布已保存的草稿|Publier le brouillon enregistré|저장된 초안 게시|Terbitkan draf tersimpan|Опубликовать сохранённый черновик|نشر المسودة المحفوظة
 View live page|公開中のページを見る|Ver página publicada|Ver página publicada|查看正式页面|Voir la page publiée|게시된 페이지 보기|Lihat halaman terbit|Открыть опубликованную страницу|عرض الصفحة المنشورة
 Draft saved.|下書きを保存しました。|Borrador guardado.|Rascunho salvo.|草稿已保存。|Brouillon enregistré.|초안을 저장했어요.|Draf tersimpan.|Черновик сохранён.|تم حفظ المسودة.
@@ -47,3 +47,8 @@ Enter a title, introduction and valid text sections.|タイトル、はじめに
 This page changed. Refresh before saving or publishing.|ページが更新されました。再読み込みしてから保存または公開してください。|La página cambió. Actualízala antes de guardar o publicar.|A página foi alterada. Atualize antes de salvar ou publicar.|页面已更改。请刷新后再保存或发布。|Cette page a changé. Actualisez-la avant d’enregistrer ou de publier.|페이지가 변경되었어요. 저장하거나 게시하기 전에 새로고침해 주세요.|Halaman berubah. Muat ulang sebelum menyimpan atau menerbitkan.|Страница изменилась. Обновите её перед сохранением или публикацией.|تغيّرت هذه الصفحة. حدّثها قبل الحفظ أو النشر.
 `.trim().split('\n').map(row=>row.split('|'));
 for(const [source,...values] of extraRows)worldAdminCopy[source]=Object.fromEntries(locales.map((locale,i)=>[locale,values[i]]));
+const finalRows=[
+ ['Missions','ミッション','Misiones','Missões','任务','Missions','미션','Misi','Задания','المهام'],
+ ['Preview','プレビュー','Vista previa','Prévia','预览','Aperçu','미리보기','Pratinjau','Предпросмотр','معاينة']
+];
+for(const [source,...values] of finalRows)worldAdminCopy[source]=Object.fromEntries(locales.map((locale,i)=>[locale,values[i]]));

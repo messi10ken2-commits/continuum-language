@@ -34,12 +34,12 @@ async function translateChunk(sources,locale,{fetchImpl,deadline}){
  if(process.env.OPENAI_API_KEY){try{
   const r=await meteredFetch(fetchImpl, 'https://api.openai.com/v1/chat/completions',{method:'POST',headers:{Authorization:`Bearer ${process.env.OPENAI_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.OPENAI_TRANSLATION_MODEL||'gpt-4o-mini',store:false,temperature:0,max_tokens:6000,response_format:{type:'json_object'},messages:[{role:'system',content:editorialInstruction},{role:'user',content:input}]}),signal:timeout(process.env.GEMINI_API_KEY?15000:25000)});
   if(!r.ok)await providerFailure(r,'OpenAI');const d=await r.json();return finish(d.choices?.[0]?.message?.content);
- }catch(e){console.warn('Interface translation attempt failed',JSON.stringify({provider:'OpenAI',kind:e.name,status:e.providerStatus||null,code:e.providerCode||null}));formatFailure||=!!e.translationFormat;last=e;}}
+ }catch(e){console.warn('Interface translation attempt failed',JSON.stringify({provider:'OpenAI',kind:e.name,status:e.providerStatus||null,code:e.providerCode||(e.translationFormat?'invalid_translation':null)}));formatFailure||=!!e.translationFormat;last=e;}}
  if(process.env.GEMINI_API_KEY&&Date.now()<deadline){try{
   const model=(process.env.GEMINI_TRANSLATION_MODEL||process.env.GEMINI_ASSESSMENT_MODEL||'gemini-2.5-flash').replace(/^models\//,'');
   const r=await meteredFetch(fetchImpl, `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'x-goog-api-key':process.env.GEMINI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:editorialInstruction}]},contents:[{role:'user',parts:[{text:input}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}}),signal:timeout()});
   if(!r.ok)await providerFailure(r,'Gemini');const d=await r.json();return finish(d.candidates?.[0]?.content?.parts?.map(x=>x.text||'').join(''));
- }catch(e){console.warn('Interface translation attempt failed',JSON.stringify({provider:'Gemini',kind:e.name,status:e.providerStatus||null,code:e.providerCode||null}));formatFailure||=!!e.translationFormat;last=e;}}
+ }catch(e){console.warn('Interface translation attempt failed',JSON.stringify({provider:'Gemini',kind:e.name,status:e.providerStatus||null,code:e.providerCode||(e.translationFormat?'invalid_translation':null)}));formatFailure||=!!e.translationFormat;last=e;}}
  const failure=last||Error('Translation provider is not configured');failure.translationFormat=formatFailure;throw failure;
  function finish(raw){try{const d=JSON.parse(String(raw||'').replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,''));if(!Array.isArray(d.translations)||d.translations.length!==sources.length)throw Error('Incomplete translation');return d.translations.map((s,i)=>protectedSources[i].restore(s));}catch(e){e.translationFormat=true;throw e;}}
 }

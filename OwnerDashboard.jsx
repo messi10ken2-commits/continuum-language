@@ -11,7 +11,7 @@ import {BillingAdmin,storeName} from './Membership.jsx';
 import {ClassroomOperations} from './ClassWorkspace.jsx';
 import {ReviewDashboard} from './Profiles.jsx';
 import './owner-console.css';
-const actionLabel=kind=>({service_enabled:'Service enabled',service_paused:'Service paused',support_replied:'Support reply sent',support_status:'Contact status changed',subscription_synced:'Subscription refreshed'}[kind]||kind);
+const actionLabel=kind=>({service_enabled:'Service enabled',service_paused:'Service paused',support_replied:'Support reply sent',support_status:'Contact status changed',document_draft_saved:'Draft saved.',document_published:'Page published.',subscription_synced:'Subscription refreshed'}[kind]||kind);
 const time=value=>value?new Date(value).toLocaleString():'—';
 const planName=plan=>t(plan?.premium||plan?.tier==='premium'?'Premium':'Free');
 const intervalLabel=interval=>t(interval==='month'?'Monthly':interval==='year'?'Yearly':interval==='other'?'Legacy / other plan':'No recurring plan');

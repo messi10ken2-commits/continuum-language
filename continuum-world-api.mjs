@@ -68,9 +68,9 @@ async function policy(c,id,lock=false,language='ja'){return worldState(c,id,lang
 export async function authorizeWorldSpeaking(c,userId,d,scenario){
  if(!scenario.worldLocation)return null;
  if(!worldPhase2Enabled())problem(404,'World conversations are not enabled');
- await requireActiveService(c,'continuumWorld',problem,(await c.query('SELECT id,role FROM users WHERE id=$1',[userId])).rows[0]);
  const language=scenario.language||'ja';
  if(d.language!==language||!uuid(d.startKey))problem(400,'Choose the mission language and a valid World visit');
+ await requireActiveService(c,'continuumWorld',problem,(await c.query('SELECT id,role FROM users WHERE id=$1',[userId])).rows[0]);
  const visit=(await c.query('SELECT * FROM world_visits WHERE id=$1 AND user_id=$2',[d.startKey,userId])).rows[0];
  if(!visit||visit.mission_id!==scenario.missionId||visit.level!==d.level||Date.now()-Date.parse(visit.created_at)>300000)problem(409,'Approach the NPC again to start this conversation');
  await requireWorldUserAccess(c,userId,scenario.worldLocation,problem);

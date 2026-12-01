@@ -5,7 +5,7 @@ import {languageInfo} from './languages.mjs';
 import {plainLesson} from './plain-lesson-questions.mjs';
 import {isInstructionalExample} from './lesson-copy-roles.mjs';
 
-export function plainLightActivities(lesson) {
+export function plainLightActivities(lesson,{avoidEquivalentMeanings=false}={}) {
  const locale = lesson.locale || languageInfo(lesson.language || 'es').locale;
  const current = plainLesson(hasExpandedExercises(lesson.id) ? expandedExercises(lesson, 'v8-plain-light-123456789') : lesson);
  const candidates = [], models = new Map();
@@ -16,7 +16,7 @@ export function plainLightActivities(lesson) {
  };
  // Grammar annotations are not sentence translations. The six newer course
  // packs explicitly author translations beside every model.
- const translatedExamples = lesson.curriculumVersion === 3;
+ const translatedExamples = lesson.curriculumVersion === 3 || lesson.plainPastAspect;
  for (const [model, meaning] of lesson.breakdown?.examples || []) addModel(model, translatedExamples ? meaning : '');
  for (const item of [...(lesson.vocabulary || []), ...(lesson.expressions || [])]) {
   const translated = lesson.curriculumVersion !== 2 || ['Vocabulary', 'Expressions'].includes(lesson.skill);
@@ -60,8 +60,9 @@ export function plainLightActivities(lesson) {
   const translated = others.filter(other => other.meaning && other.meaning !== pair.meaning);
   if (pair.meaning && translated.length) {
    candidates.push({...pair, type: 'meaning', options: [pair.meaning, ...translated.slice(0, 2).map(other => other.meaning)], source: 'model'});
-   candidates.push({...pair, type: 'translate', promptMeaning: pair.meaning, meaning: pair.model,
-    options: [pair.model, ...others.slice(0, 2).map(other => other.model)], optionsNative: true, source: 'model'});
+   const translationOthers=avoidEquivalentMeanings?others.filter(other=>other.meaning!==pair.meaning):others;
+   if(translationOthers.length)candidates.push({...pair, type: 'translate', promptMeaning: pair.meaning, meaning: pair.model,
+    options: [pair.model, ...translationOthers.slice(0, 2).map(other => other.model)], optionsNative: true, source: 'model'});
   }
   const tokens = ['ja', 'zh'].includes(lesson.language)
    ? [...new Intl.Segmenter(lesson.language, {granularity: 'word'}).segment(pair.model)].map(part => part.segment).filter(Boolean)

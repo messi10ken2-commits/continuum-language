@@ -1,3 +1,4 @@
+import {everydayPastLesson} from './plain-past-aspect.mjs';
 import {plainLesson} from './plain-lesson-questions.mjs';
 import {plainLightActivities} from './plain-light-activities.mjs';
 import {immersiveLightActivities} from './immersive-course.mjs';
@@ -11,8 +12,9 @@ export const priorLightVersion='light-v2';
 const correctedLightVersion='light-v4';
 export const previousLightLessonVersion='light-v5';
 const diverseLightVersion='light-v6';
-export const lightLessonVersion='light-v7';
-export const lightSingleLessonVersions=[lightLessonVersion,diverseLightVersion,previousLightLessonVersion];
+const plainLightVersion='light-v7';
+export const lightLessonVersion='light-v8';
+export const lightSingleLessonVersions=[lightLessonVersion,plainLightVersion,diverseLightVersion,previousLightLessonVersion];
 export const lightVersions=[...lightSingleLessonVersions,correctedLightVersion,lightVersion,priorLightVersion,'light-v1'];
 export const lightVersionFor=lesson=>lesson?.immersive?lightLessonVersion:lesson?.questions?.some(q=>unmarkedMeaningOptions(q,lesson))?correctedLightVersion:lightVersion;
 const historicalDisplayOptions=(q,lesson)=>!unmarkedMeaningOptions(q,lesson)&&displayLanguageOptions(q,lesson);
@@ -75,7 +77,8 @@ export function lightLessonPassed(steps,total){
 }
 
 export function lightActivities(lesson,round=0,version=lightVersionFor(lesson)){
- if(version===lightLessonVersion)return round===0?lesson?.immersive?immersiveLightActivities(plainLesson(lesson)):plainLightActivities(lesson):[];
+ if(version===lightLessonVersion)return round===0?lesson?.immersive?immersiveLightActivities(plainLesson(lesson)):plainLightActivities(everydayPastLesson(lesson),{avoidEquivalentMeanings:true}):[];
+ if(version===plainLightVersion)return round===0?lesson?.immersive?immersiveLightActivities(plainLesson(lesson)):plainLightActivities(lesson):[];
  if(lesson?.immersive)return round===0&&version===diverseLightVersion?immersiveLightActivities(lesson):[];
  if(version===previousLightLessonVersion)return round===0?lightActivities(lesson):[];
  const diverse=version===diverseLightVersion;

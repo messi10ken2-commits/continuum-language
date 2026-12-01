@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {lessonList, getLesson, getLessonVariant, gradeLesson, isCurrentLessonDraft} from './course.mjs';
+import {lessonList, getLesson, getLessonVariant, gradeLesson, isCurrentLessonDraft, isCorrect} from './course.mjs';
 import {plainLesson, plainLessonSeed} from './plain-lesson-questions.mjs';
 import {lightActivities, lightLessonVersion, lightCorrect, validLightState} from './light-learning-model.mjs';
 import {questionLearningText} from './learning-text-protection.mjs';
@@ -131,4 +131,20 @@ test('advanced meaning choices describe the message directly while keeping saved
  assert.ok(question.prompt.includes('A giudicare dagli indizi, la procedura è cambiata.'));
  const old = getLessonVariant(base.id, 'v1-last-label-review-123456789');
  assert.ok(old.questions.some(q => q.options?.includes('The inference is based on available indications.')));
+});
+
+test('past-time comparisons practise everyday sentences while historical Standard and Light sets stay reproducible',async()=>{
+ const {pastAspectLessons,pastAspectCheckpointQuestions}=await import('./past-aspect-lessons.mjs');
+ const {plainLightActivities}=await import('./plain-light-activities.mjs');
+ const {legacyPlainLessonSeed}=await import('./plain-lesson-questions.mjs');
+ for(const base of pastAspectLessons){
+  const old=getLessonVariant(base.id,legacyPlainLessonSeed(base)+'historical-123456789');assert.deepEqual(old,plainLesson(base));
+  assert.deepEqual(lightActivities(base,0,'light-v7'),plainLightActivities(base));
+  const current=getLessonVariant(base.id,plainLessonSeed(base)+'new-audit-123456789');
+  assert.equal(current.questions.length,14);assert.equal(gradeLesson(base.id,current.questions.map(q=>q.answer),plainLessonSeed(base)+'new-audit-123456789').score,100);
+  for(const q of current.questions){assert.match(q.prompt,/^(Choose the meaning\.|Choose a reply\.|Complete the sentence\.)/);assert.ok(!/viewpoint|imperfect|gerund|clause|progressive|concession/.test(q.prompt));assert.ok(!q.options?.some(o=>/viewpoint|imperfect|gerund|clause|progressive/.test(o)));}
+  const overlap=current.questions.find(q=>q.accepted?.length===2);assert.ok(overlap);for(const answer of overlap.accepted)assert.ok(isCorrect(overlap,answer));
+  const light=lightActivities(base,0,lightLessonVersion);assert.ok(light.length>=5);assert.ok(light.every(a=>!a.question||!/Must the first sentence|Which statement is accurate/.test(a.question.prompt)));
+  assert.equal(pastAspectCheckpointQuestions(base.language).length,4);
+ }
 });
