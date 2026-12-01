@@ -57,6 +57,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 class ContinuumViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(ContinuumNativePlugin())
+        // Dragging a form dismisses the keyboard without a separate Done button.
+        bridge?.webView?.scrollView.keyboardDismissMode = .interactive
     }
 }
 

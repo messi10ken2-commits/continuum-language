@@ -31,3 +31,72 @@ body:has(.native-privacy-sheet[open]){overflow:hidden}
 .continuum-native .entry-shell .account-box :is(input,select,button){min-width:0;max-width:100%;scroll-margin-block:16px}
 @media(max-width:600px){.continuum-native .entry-shell .entry-content{padding:20px 16px}.continuum-native .entry-shell>header{padding:16px}}
 
+/* iOS presentation system. Scoped to the bundled app, preserving both worlds. */
+.continuum-native {--native-bar-height:76px;--native-surface:#fffdfb;-webkit-text-size-adjust:100%;scroll-padding-block:20px}
+.continuum-native body {margin:0;overscroll-behavior-y:none;background:var(--native-surface)}
+.continuum-native:has(.ui-illustrated) {--native-surface:#fffaf1}
+.continuum-native .continuum-ui {font-family:-apple-system,BlinkMacSystemFont,'DM Sans',sans-serif;font-size:16px;--ui-primary:#6738d1;--ui-primary-deep:#4f269e;--ui-muted:#625d74;--ui-radius:20px;--ui-shadow:0 2px 12px #30204d08}
+.continuum-native .app.continuum-ui.ui-illustrated {--ui-primary:#713e97;--ui-primary-deep:#512b72;--ui-muted:#6c5969}
+.continuum-native .continuum-ui :is(button,a,summary,input,select,textarea) {touch-action:manipulation;scroll-margin-block:24px}
+.continuum-native .continuum-ui :is(button,select,summary) {min-height:44px}
+.continuum-native .continuum-ui button {white-space:normal;overflow-wrap:anywhere;transition:background-color 120ms ease,box-shadow 120ms ease}
+.continuum-native .continuum-ui button:active:not(:disabled) {filter:brightness(.94)}
+.continuum-native .continuum-ui :is(button,a,summary,input,select,textarea):focus-visible {outline:3px solid var(--ui-primary);outline-offset:3px}
+.continuum-native .continuum-ui :is(.primary,.hero-card button,.study-hero .primary,.welcome-actions button) {min-height:50px;border-radius:15px;background:var(--ui-primary);box-shadow:0 3px 8px #4c258d1a;font-size:16px;font-weight:650;line-height:1.4;padding:13px 20px}
+.continuum-native .continuum-ui .outline-button {min-height:46px;border-radius:14px;font-size:15px;line-height:1.4;background:var(--ui-lavender);color:var(--ui-primary-deep)}
+.continuum-native .continuum-ui :is(.panel,.store-plan) {box-shadow:var(--ui-shadow)}
+.continuum-native .continuum-ui :is(h1,h2,h3,h4) {text-wrap:balance;line-height:1.22}
+.continuum-native .app.continuum-ui h1 {font-size:clamp(27px,6vw,36px)}
+.continuum-native .app.continuum-ui h2 {font-size:24px}
+.continuum-native .continuum-ui p {line-height:1.6}
+.continuum-native .app.continuum-ui .continuum-header {gap:8px 12px;padding-block:12px;background:var(--native-surface)}
+.continuum-native .app.continuum-ui .continuum-account {width:44px;min-width:44px;height:44px;border-radius:15px;background:var(--ui-card)}
+.continuum-native .app.continuum-ui .continuum-header .journey-layout-picker select {min-height:44px;font-size:13px;width:116px;padding:9px 12px;border-radius:14px}
+.continuum-native .app.continuum-ui .continuum-language select {min-height:44px;font-size:14px;padding-block:10px}
+.continuum-native .continuum-ui :is(.store-plan-features,.store-manage-note,.store-plan-purchase) {font-size:16px;line-height:1.5}
+.continuum-native .app.continuum-ui dialog:not(.native-privacy-sheet) {max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);overscroll-behavior:contain;border-radius:24px;padding:20px}
+.continuum-native .app.continuum-ui .native-privacy-sheet,.continuum-native .native-privacy-sheet {padding: max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));max-width:100vw;max-height:100dvh;border-radius:0}
+.continuum-native .cw-dialog {overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.continuum-native .cw-world :is(button,select) {min-height:44px}
+.continuum-native .app.continuum-ui :is(.light-game-choices>button,.study-options>button) {font-size:17px;line-height:1.5;min-height:56px}
+.continuum-native .app.continuum-ui .light-town .light-game-choices>button {padding:12px;gap:10px}
+.continuum-native .app.continuum-ui .light-game-top .light-close {width:44px;min-width:44px;min-height:44px}
+@media(max-width:1100px){
+ .continuum-native .app.continuum-ui {display:block;grid-template-columns:none}
+ .continuum-native .app.continuum-ui>aside {display:none}
+ .continuum-native .app.continuum-ui>main {grid-column:auto}
+ .continuum-native .app.continuum-ui>main>.content {padding-inline:20px;padding-bottom:calc(var(--native-bar-height) + env(safe-area-inset-bottom) + 24px)}
+ .continuum-native .app.continuum-ui .continuum-header {padding-inline:20px}
+ .continuum-native .app.continuum-ui .mobile-nav {display:grid!important;position:fixed;inset:auto 0 0;z-index:60;gap:4px;min-height:calc(var(--native-bar-height) + env(safe-area-inset-bottom));padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));border-radius:0;background:color-mix(in srgb,var(--native-surface) 94%,transparent);border-top:1px solid var(--ui-border);box-shadow:0 -3px 18px #30204d06;align-items:stretch}
+ .continuum-native .app.continuum-ui .mobile-nav>button {min-height:58px;gap:5px;padding:6px 2px;border-radius:14px;font-size:11px;line-height:1.25;color:#655c73}
+ .continuum-native .app.continuum-ui .mobile-nav>button>svg {width:24px;height:24px;flex:none}
+ .continuum-native .app.continuum-ui .mobile-nav>button.active {background:var(--ui-lavender);color:var(--ui-primary-deep);font-weight:700}
+ .continuum-native .app.continuum-ui .mobile-nav>button>span {min-width:0}
+ .continuum-native .app.continuum-ui .journey-visual {min-height:230px;margin-block:8px 20px}
+ .continuum-native .app.continuum-ui .journey-visual>div {padding:100px 20px 20px}
+ .continuum-native .app.continuum-ui :is(.journey-visual p,.page-intro>p,.practice-studio>p) {font-size:16px}
+ .continuum-native .app.continuum-ui.ui-lesson>main>.content,
+ .continuum-native .app.continuum-ui:has(.study-lesson)>main>.content {padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+}
+@media(max-width:360px){
+ .continuum-native .app.continuum-ui>main>.content,.continuum-native .app.continuum-ui .continuum-header {padding-inline:14px}
+ .continuum-native .app.continuum-ui .continuum-header-tools {gap:6px}
+ .continuum-native .app.continuum-ui .continuum-wordmark>b {font-size:20px}
+ .continuum-native .app.continuum-ui .continuum-header .journey-layout-picker select {width:96px;font-size:12px}
+}
+/* Must beat the mobile navigation's display:grid!important while typing. */
+.continuum-native.native-keyboard-open .app.continuum-ui .mobile-nav {display:none!important}
+.continuum-native.native-keyboard-open .app.continuum-ui>main>.content {padding-bottom:24px}
+@media(prefers-reduced-motion:reduce){
+ .continuum-native .continuum-ui :is(button,a,dialog) {transition:none!important}
+}
+/* Legacy compact header rules use !important; retain native-sized hit areas. */
+.continuum-native .app.journey-app.continuum-ui .continuum-header .journey-layout-picker select {min-height:44px!important;width:116px!important;padding:9px 12px!important;font-size:13px!important;border-radius:14px!important}
+.continuum-native .app.journey-app.continuum-ui .continuum-header .continuum-language select {min-height:44px!important;font-size:14px!important}
+@media(max-width:360px){.continuum-native .app.journey-app.continuum-ui .continuum-header .journey-layout-picker select {width:96px!important;font-size:12px!important}}
+.continuum-native .app.continuum-ui .sentence-audio .sentence-play,
+.continuum-native .app.continuum-ui .sentence-audio.compact .sentence-play {flex:0 0 44px;width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;min-height:44px!important}
+.continuum-native .app.continuum-ui .sentence-audio .sentence-speed {min-width:44px;min-height:44px;height:44px;font-size:12px}
+.continuum-native .app.continuum-ui .study-lesson .practice-top .back {min-height:44px}
+
+.continuum-native .app.continuum-ui:is(.ui-lesson,:has(.study-lesson)) .mobile-nav {display:none!important}

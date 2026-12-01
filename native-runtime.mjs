@@ -8,6 +8,7 @@ import {Haptics,NotificationType} from '@capacitor/haptics';
 import {LocalNotifications} from '@capacitor/local-notifications';
 import {createNativeFetch} from './native-transport.mjs';
 import './native-ios.css';
+import {revealNativeEditor} from './native-presentation.mjs';
 export const Native=registerPlugin('ContinuumNative');
 export const isNative=()=>Capacitor.isNativePlatform();
 export async function initializeNative(){
@@ -34,7 +35,9 @@ export async function initializeNative(){
   const form=document.activeElement?.closest?.('.account-box form');
   const submit=form?.querySelector('button.primary');
   if(submit)requestAnimationFrame(()=>submit.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'}));
+  else requestAnimationFrame(()=>revealNativeEditor(document));
  });
+ document.addEventListener('focusin',()=>{if(document.documentElement.classList.contains('native-keyboard-open'))requestAnimationFrame(()=>revealNativeEditor(document));});
  await Keyboard.addListener('keyboardWillHide',()=>document.documentElement.classList.remove('native-keyboard-open'));
  await LocalNotifications.addListener('localNotificationActionPerformed',event=>{const section=event.notification.extra?.section;if(section==='learn')queueAppDestination({section:'learn'});});
  const openURL=url=>{try{const value=new URL(url);if(value.protocol==='continuum-dev:'&&value.hostname==='reset'&&['','/'].includes(value.pathname)&&value.searchParams.getAll('token').length===1&&[...value.searchParams.keys()].every(k=>k==='token')){const token=value.searchParams.get('token');if(/^[A-Za-z0-9_-]{43}$/.test(token||''))location.href='/?reset_token='+encodeURIComponent(token);return;}const destination=destinationFromURL(url,{origin,development:true});if(destination)queueAppDestination(destination);}catch{}};
@@ -51,6 +54,6 @@ export async function initializeNative(){
  window.addEventListener('continuum-lesson-completed',()=>void Haptics.notification({type:NotificationType.Success}));
  await StatusBar.setStyle({style:Style.Light}).catch(()=>{});
  let darkStatus=false;
- const updateStatus=()=>{const room=document.querySelector('.immersive-conversation-room'),dark=!!room&&room.getBoundingClientRect().height>0;if(dark!==darkStatus){darkStatus=dark;void StatusBar.setStyle({style:dark?Style.Dark:Style.Light}).catch(()=>{});}};
+ const updateStatus=()=>{const room=document.querySelector('.immersive-conversation-room,.cw-world'),dark=!!room&&room.getBoundingClientRect().height>0;if(dark!==darkStatus){darkStatus=dark;void StatusBar.setStyle({style:dark?Style.Dark:Style.Light}).catch(()=>{});}};
  new MutationObserver(updateStatus).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
 }

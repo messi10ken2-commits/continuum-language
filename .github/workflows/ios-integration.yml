@@ -1,8 +1,11 @@
 name: iOS integration
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['native-ios.css', 'native-presentation*', 'native-runtime.mjs', 'ios/**', 'scripts/qa-native-presentation.mjs', '.github/workflows/ios-integration.yml']
   push:
-    branches: ['codex/ios-*']
+    branches: ['codex/ios-*', '!codex/ios-app-polish']
     paths-ignore: ['docs/**']
 permissions:
   contents: read
@@ -10,6 +13,36 @@ concurrency:
   group: ios-integration-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  native-presentation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      FFMPEG_BIN: /usr/bin/ffmpeg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.node-version'
+          cache: npm
+      - name: Use the system audio decoder before dependency installation
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if [ "${{ runner.os }}" = "macOS" ]; then
+              brew install ffmpeg
+            else
+              sudo apt-get update
+              sudo apt-get install -y ffmpeg
+            fi
+          fi
+          printf 'FFMPEG_BIN=%s\n' "$(command -v ffmpeg)" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: node scripts/qa-native-presentation.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-presentation
+          path: .media-build/native-presentation/
   native-build:
     runs-on: macos-26
     timeout-minutes: 45
@@ -19,9 +52,22 @@ jobs:
         with:
           node-version-file: '.node-version'
           cache: npm
+      - name: Use the system audio decoder before dependency installation
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if [ "${{ runner.os }}" = "macOS" ]; then
+              brew install ffmpeg
+            else
+              sudo apt-get update
+              sudo apt-get install -y ffmpeg
+            fi
+          fi
+          printf 'FFMPEG_BIN=%s\n' "$(command -v ffmpeg)" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run ios:sync
       - run: npm run ios:check
+      - name: Cache verified Capacitor framework archives
+        run: node scripts/prepare-ios-artifacts.mjs
       - name: Build locally signed simulator application
         run: xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/continuum-ios CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- build
       - name: Preserve development simulator build
@@ -102,6 +148,17 @@ jobs:
         with:
           node-version-file: '.node-version'
           cache: npm
+      - name: Use the system audio decoder before dependency installation
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if [ "${{ runner.os }}" = "macOS" ]; then
+              brew install ffmpeg
+            else
+              sudo apt-get update
+              sudo apt-get install -y ffmpeg
+            fi
+          fi
+          printf 'FFMPEG_BIN=%s\n' "$(command -v ffmpeg)" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run build
       - run: npm run test:qa
@@ -117,6 +174,17 @@ jobs:
         with:
           node-version-file: '.node-version'
           cache: npm
+      - name: Use the system audio decoder before dependency installation
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if [ "${{ runner.os }}" = "macOS" ]; then
+              brew install ffmpeg
+            else
+              sudo apt-get update
+              sudo apt-get install -y ffmpeg
+            fi
+          fi
+          printf 'FFMPEG_BIN=%s\n' "$(command -v ffmpeg)" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
@@ -126,6 +194,7 @@ jobs:
           node scripts/qa-native-transport.mjs
 
   local-storekit:
+    if: github.event_name != 'pull_request'
     runs-on: macos-26
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
@@ -136,9 +205,22 @@ jobs:
         with:
           node-version-file: '.node-version'
           cache: npm
+      - name: Use the system audio decoder before dependency installation
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if [ "${{ runner.os }}" = "macOS" ]; then
+              brew install ffmpeg
+            else
+              sudo apt-get update
+              sudo apt-get install -y ffmpeg
+            fi
+          fi
+          printf 'FFMPEG_BIN=%s\n' "$(command -v ffmpeg)" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run ios:sync
       - run: npm run ios:check
+      - name: Cache verified Capacitor framework archives
+        run: node scripts/prepare-ios-artifacts.mjs
       - name: Start isolated HTTPS backend and trust test certificate
         run: |
           npm run build
