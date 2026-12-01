@@ -6,9 +6,11 @@ const dir=new URL('../.media-build/capybara-update/',import.meta.url);await mkdi
 await writeFile(new URL('index.html',dir),'<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:14px system-ui;background:#fffdfb}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}figure{margin:0;padding:5px;border:1px solid #bbb}canvas{width:100%;height:auto}figcaption{overflow-wrap:anywhere}</style><div id="root"></div><div id="signs"></div><script type="module" src="./entry.jsx"></script></html>');
 await writeFile(new URL('entry.jsx',dir),`
 import React from 'react';import {createRoot} from 'react-dom/client';
+import RPGWorld from '../../RPGWorld.jsx';import {JourneyLayoutContext} from '../../JourneyLayout.jsx';import '../../rpg-world.css';
 import {LightAnswerDetails} from '../../LightLesson.jsx';import {setInterfaceLanguage} from '../../interface-runtime.mjs';
 import {worldMeshes,makeOutdoorWorld} from '../../continuum-world-scenes.mjs';import {makeOsakaWorld} from '../../continuum-world-osaka.mjs';import {makeWorldInterior} from '../../continuum-world-interiors.mjs';import {makeInternationalCity,makeInternationalInterior} from '../../continuum-world-international-scenes.mjs';import {worldCatalog} from '../../continuum-world-catalog.mjs';
 const root=createRoot(document.getElementById('root')),model='She bought a ticket, then caught the train.';
+window.showRPG=()=>{root.render(<JourneyLayoutContext.Provider value={{layout:'illustrated',setLayout:()=>{}}}><div className="app rpg-mode"><RPGWorld enabled user={null} language="en" tab="Overview" onLanguage={()=>{}} onNavigate={()=>{}} onStart={()=>{}}/></div></JourneyLayoutContext.Provider>);};
 window.showFeedback=()=>{setInterfaceLanguage('ja',{persist:false});root.render(<LightAnswerDetails activity={{type:'build',locale:'en-US',model,audio:model,question:{note:model}}} language="en"/>);};
 window.showSigns=language=>{
  const grid=document.getElementById('signs');grid.replaceChildren();grid.className='cards';const results=[];
@@ -42,5 +44,7 @@ try{
  assert.equal(await gallery.locator('.town-answer-detail p').count(),1);assert.equal((await gallery.locator('.town-answer-detail').innerText()).trim(),'She bought a ticket, then caught the train.');
  await gallery.screenshot({path:new URL('feedback.png',dir).pathname});
  for(const language of ['ja','en','es','pt']){const scenes=await gallery.evaluate(language=>window.showSigns(language),language);assert.equal(scenes.filter(s=>['outdoors','osaka'].includes(s.scene)).length,2);assert.ok(scenes.reduce((n,s)=>n+s.signs,0)>20);await gallery.screenshot({path:new URL('signs-'+language+'.png',dir).pathname,fullPage:true});await gallery.screenshot({path:new URL('signs-first-'+language+'.png',dir).pathname});results.push({language,scenes});}
+ await gallery.evaluate(()=>{document.getElementById('signs').replaceChildren();window.showRPG();});
+ for(const width of [320,390]){await gallery.setViewportSize({width,height:844});await gallery.locator('.rpg-hud').waitFor();const bounds=await gallery.evaluate(()=>{const a=document.querySelector('.rpg-brand-mark').getBoundingClientRect(),b=document.querySelector('.rpg-hud-controls').getBoundingClientRect();return {left:a.left,right:b.right,overlap:a.right>b.left+1,icon:document.querySelector('.rpg-brand-mark img').getBoundingClientRect().width};});assert.ok(bounds.left>=0&&bounds.right<=width+1&&!bounds.overlap&&bounds.icon>0,JSON.stringify({width,...bounds}));}
  assert.deepEqual(errors,[]);await writeFile(new URL('results.json',dir),JSON.stringify(results,null,2));console.log('PASS: bundled animated startup/reduced motion, Japanese feedback without duplicate model, and sign atlases across all 8 cities and their interiors.');
 }finally{release?.();await browser?.close();await vite.close();await new Promise(r=>bundled.httpServer.close(r));}
