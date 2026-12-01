@@ -142,7 +142,7 @@ test('past-time comparisons practise everyday sentences while historical Standar
   assert.deepEqual(lightActivities(base,0,'light-v7'),plainLightActivities(base));
   const current=getLessonVariant(base.id,plainLessonSeed(base)+'new-audit-123456789');
   assert.equal(current.questions.length,14);assert.equal(gradeLesson(base.id,current.questions.map(q=>q.answer),plainLessonSeed(base)+'new-audit-123456789').score,100);
-  for(const q of current.questions){assert.match(q.prompt,/^(Choose the meaning\.|Choose a reply\.|Complete the sentence\.)/);assert.ok(!/viewpoint|imperfect|gerund|clause|progressive|concession/.test(q.prompt));assert.ok(!q.options?.some(o=>/viewpoint|imperfect|gerund|clause|progressive/.test(o)));}
+  for(const q of current.questions){assert.match(q.prompt,/^(Choose the meaning\.|Choose a reply\.|Complete the sentence\.)/);assert.ok(!/viewpoint|imperfect|gerund|clause|progressive|concession/.test(q.prompt));assert.ok(!q.options?.some(o=>/viewpoint|imperfect|gerund|clause|progressive/.test(o)));if(q.optionsRole==='utterance')for(const option of q.options)assert.ok(allowedSpeech(option,base.locale),option);}
   const overlap=current.questions.find(q=>q.accepted?.length===2);assert.ok(overlap);for(const answer of overlap.accepted)assert.ok(isCorrect(overlap,answer));
   const light=lightActivities(base,0,lightLessonVersion);assert.ok(light.length>=5);assert.ok(light.every(a=>!a.question||!/Must the first sentence|Which statement is accurate/.test(a.question.prompt)));
   assert.equal(pastAspectCheckpointQuestions(base.language).length,4);

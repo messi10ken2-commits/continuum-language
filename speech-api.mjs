@@ -1,3 +1,4 @@
+import {everydayPastLesson} from './plain-past-aspect.mjs';
 import {internationalAnnouncements} from './continuum-world-international-experience.mjs';
 import {worldRailAnnouncements} from './continuum-world-announcements.mjs';
 import {lightAudioTargets} from './light-learning-model.mjs';
@@ -33,6 +34,7 @@ function collect(value){
  }else if(Array.isArray(value))value.forEach(collect);else if(value&&typeof value==='object')Object.values(value).forEach(collect);
 }
 for(const row of lightAudioTargets(lessonList))if(row.text.length<=1800)catalog.add(row.text);
+for(const lesson of lessonList)if(/^(es|pt)-a2-past-aspect-v1$/.test(lesson.id))collect(everydayPastLesson(lesson));
 collect(worldRailAnnouncements);collect(internationalAnnouncements);collect(appliedQuestionBank);collect(practicalFormQuestions);collect(lessonList);collect(skillTasks);collect(exerciseBank);collect(practicalBank);
 // The player exposes the complete versioned pools, not just each base lesson's
 // initial questions. Include derived feedback forms as well as authored examples.
