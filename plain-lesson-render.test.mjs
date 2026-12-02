@@ -34,3 +34,28 @@ test('new questions render short translated instructions and intact learning tex
   await vite.close();
  }
 });
+
+test('fridge cues and native word lists render in Standard and Light in all nine display languages',async()=>{
+ const vite=await createServer({configFile:false,server:{middlewareMode:true,watch:null,hmr:false},appType:'custom'});
+ try{
+  const {default:Prompt}=await vite.ssrLoadModule('/QuestionPrompt.jsx');
+  const {LightChallengePrompt}=await vite.ssrLoadModule('/LightLesson.jsx');
+  const {setInterfaceLanguage}=await vite.ssrLoadModule('/interface-runtime.mjs');
+  const {getLesson,getLessonVariant}=await vite.ssrLoadModule('/course.mjs');
+  const {plainLessonSeed}=await vite.ssrLoadModule('/plain-lesson-questions.mjs');
+  const {plainLessonCopy}=await vite.ssrLoadModule('/plain-lesson-copy.mjs');
+  const lesson=getLesson('en-a1-v2-lesson-7'),question=getLessonVariant(lesson.id,plainLessonSeed(lesson)+'render-123456789').questions.find(q=>q.coverage==='entry:3:context');
+  for(const locale of ['ja','es','pt','zh','fr','ko','id','ru','ar']){
+   setInterfaceLanguage(locale,{persist:false});
+   for(const node of [React.createElement(Prompt,{question,lesson}),React.createElement(LightChallengePrompt,{activity:{question},lesson,language:'en'})]){
+    const html=renderToStaticMarkup(node);
+    assert.ok(html.includes(plainLessonCopy[question.meaningCue][locale]),locale);
+    assert.ok(html.includes(plainLessonCopy['Use one word or phrase from this list.'][locale]),locale);
+    assert.ok(html.includes('There is ____ in the fridge.'));
+    assert.ok(html.includes('<li>a carton of milk</li>'));
+    assert.ok(!html.includes('Preparing lesson translation'),'critical cue needs no network');
+    assert.ok(html.indexOf('question-cloze')<html.indexOf('question-word-bank'),'sentence precedes its word list');
+   }
+  }
+ }finally{await vite.close();}
+});

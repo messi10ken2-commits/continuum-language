@@ -64,7 +64,17 @@ function tableQuestion(lesson, question) {
  }
  if (question.mode === 'order') return wordOrder(question, question.answer, lesson);
  if (sentence && answer && sentence !== answer && sentence.includes(answer)) {
-  return present(question, 'fill', sentence.replace(answer, '____'), {context: undefined, displayContext: false});
+  const base = table.headers[0] === 'Base' ? row[0] : lesson.id === 'en-a1-v2-lesson-5' && /^(do|does)$/i.test(answer) ? 'do' : undefined;
+  const forms = [...new Set(table.rows.map(values => values[column]).filter(value => typeof value === 'string' && value !== '—' && !tableAnnotation(value) && !/[+→]/.test(value)))];
+  // A bare gap can fit many verbs or tenses. Keep its source word and a
+  // bounded set of the forms being practised, rather than a grammar riddle.
+  const wordBank = [...new Set([answer, ...forms.filter(value => value.length < 65)])].sort();
+  return present(question, 'fill', sentence.replace(answer, '____'), {
+   context: undefined, displayContext: false,
+   ...(base ? {wordToUse: base} : {}),
+   ...(column !== sentenceIndex && wordBank.length > 1 ? {wordBank} : {}),
+   ...(row[0] === 'negative' ? {cue: 'Say no.'} : {})
+  });
  }
  if (question.type === 'text' && typeof answer === 'string') {
   const order = wordOrder(question, answer, lesson);
@@ -139,14 +149,35 @@ export function plainQuestion(lesson, question) {
  if (meaning) return present(question, 'meaning', meaning[1], {optionsRole: question.optionsRole || 'meaning'});
  if (/^Choose the intended meaning in (?:this new )?context\.$/.test(prompt)) return present(question, 'meaning', question.context || '', {context: undefined, displayContext: false});
  if (/^Listen(?: again)?\. Which (?:sentence|word or phrase) did you hear\?$/.test(prompt)) return present(question, 'listen');
- if (/^Which model communicates this\?/.test(prompt)) return present(question, 'correct', '', {context: undefined});
+ if (/^Which model communicates this\?/.test(prompt)) {
+  const meaning = prompt.replace(/^Which model communicates this\?\s*/, '').replace(/^[“"]|[”"]$/g, '');
+  return present(question, question.audio || question.audioSpeech ? 'listen' : 'correct', '', {
+   ...(meaning ? {meaningCue: plainMeaning(meaning)} : {}), context: undefined
+  });
+ }
  return question;
 }
 
+function clarifyGap(lesson, question, questions) {
+ if (question.type !== 'text' || question.audio || question.audioSpeech || !question.presentation?.body?.includes('____')) return question;
+ const match = /^entry:(\d+):/.exec(question.coverage || '');
+ if (!match) return question;
+ const item = (lesson.expressions || lesson.vocabulary)?.[Number(match[1])];
+ if (!item?.meaning) return question;
+ // Only offer the exact phrases needed by this lesson's gaps. This bounds
+ // free-text recall without changing saved answers, accepted variants or IDs.
+ const wordBank = [...new Set(questions.filter(q => q.type === 'text' && /^entry:\d+:/.test(q.coverage || '') && q.presentation?.body?.includes('____')).map(q => q.answer))].sort();
+ const meaningCue = lesson.id === 'en-a1-v2-lesson-7' && Number(match[1]) === 3
+  ? 'Milk in one paper carton.' : plainMeaning(item.meaning);
+ return {...question, meaningCue, ...(wordBank.length > 1 ? {wordBank} : {}),
+  ...(lesson.id === 'pt-b1-v2-lesson-9' ? {gapStart: String(question.answer).split(/\s+/)[0]} : {})};
+}
+
 export function plainLesson(lesson) {
- return {...lesson, questions: lesson.questions.map((question, index) => {
+ const questions = lesson.questions.map((question, index) => {
   const updated = plainQuestion(lesson, lesson.immersive ? plainImmersionQuestion(lesson, question, index) : question);
   return {...updated, ...(updated.cue ? {cue: plainMeaning(updated.cue)} : {}),
    ...(displayLanguageOptions(updated, lesson) ? {options: updated.options.map(plainMeaning)} : {})};
- }), questionStyle: 'plain-v1'};
+ });
+ return {...lesson, questions: questions.map(question => clarifyGap(lesson, question, questions)), questionStyle: 'plain-v1'};
 }
