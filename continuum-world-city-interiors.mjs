@@ -1,3 +1,4 @@
+import {shopProductFactory,dressShopStock} from './continuum-world-shop-products.mjs';
 import * as THREE from 'three';
 import {cityCraft} from './continuum-world-city-craft.mjs';
 import {worldCatalog} from './continuum-world-catalog.mjs';
@@ -13,21 +14,21 @@ const text={
 };
 function frameWindow(c,x,y,z,w=2.3,h=2.8){const {b,d,glass}=c;b(d.trim,[x,y,z],[w+.2,h+.2,.15]);b(glass,[x,y,z+.1],[w,h,.05]);for(const dx of[-w/2,0,w/2])b(d.trim,[x+dx,y,z+.17],[.055,h,.06]);b(d.trim,[x,y,z+.17],[w,.055,.06]);}
 function display(c,x,z,type='bread',rows=3){
- const {b,d,ball}=c;b(d.metal,[x,.75,z],[1.05,1.5,2.7]);for(let row=0;row<rows;row++){const y=.3+row*.48;b(d.trim,[x,y,z],[1.12,.055,2.7]);for(let n=0;n<7;n++){
+ const {b,d,ball}=c;const height=rows*.48+.35;b(d.metal,[x+Math.sign(x)*.5,height/2,z],[.035,height,2.7]);for(const dx of[-.5,.5])for(const dz of[-1.3,1.3])b(d.metal,[x+dx,height/2,z+dz],[.035,height,.035]);for(let row=0;row<rows;row++){const y=.3+row*.48;b(d.trim,[x,y,z],[1.12,.055,2.7]);for(let n=0;n<7;n++){
   const zz=z-1.08+n*.34;
-  if(type==='books'){b([0x8b4436,0x476b61,0xcea974,0x3e5368][n%4],[x,y+.18,zz],[.7,.34,.2]);b(0xe8dfc7,[x+.36,y+.18,zz],[.015,.26,.14]);}
-  else if(type==='fruit')ball([0xc78335,0x91a447,0xb65337][(n+row)%3],[x,y+.13,zz],[.16,.14,.16]);
-  else if(type==='pantry'){c.c([0x9f8050,0x69816a,0x9c674b][n%3],[x,y+.15,zz],[.12,.28,.12]);b(0xe7d7ad,[x+.125,y+.15,zz],[.015,.14,.16]);}
-  else if(type==='coffee'){b(0xa68a5c,[x,y+.18,zz],[.5,.36,.25]);b(0xe6d9b9,[x+.255,y+.18,zz],[.012,.18,.18]);}
-  else if(type==='ceramics'){c.c([0xc9c3ae,0x438594,0xa55d3f][n%3],[x,y+.16,zz],[.12,.28,.12]);}
-  else{ball(type==='bread'?0xc4914e:0x6e8867,[x,y+.12,zz],[.28,.12,.14]);}
+  if(type==='books')c.goods(c.root,n%2?'stories':'guide',[x,y+.035,zz],1.6,x<0?Math.PI/2:-Math.PI/2);
+  else if(type==='fruit')for(const dx of[-.18,.18])c.goods(c.root,['orange','pear','apple'][(n+row)%3],[x+dx,y+.035,zz],1.4,n*.7+dx);
+  else if(type==='pantry')c.goods(c.root,n%2?'jar':'water',[x,y+.035,zz],1.25,x<0?Math.PI/2:-Math.PI/2);
+  else if(type==='coffee')c.goods(c.root,'coffee-bag',[x,y+.035,zz],1.3,x<0?Math.PI/2:-Math.PI/2);
+  else if(type==='ceramics')c.goods(c.root,'ceramic',[x,y+.035,zz],1.8,n*.5);
+  else c.goods(c.root,'bread',[x,y+.035,zz],1.4,Math.PI/2);
  }}
 }
 function table(c,x,z,style='wood'){
  const {b,d}=c,mat=style==='marble'?0xe3d9c2:style==='zinc'?d.metal:0x8f6345;
  if(style==='round')c.c(0xaa754e,[x,.79,z],[.65,.1,.65]);else b(mat,[x,.79,z],[1.8,.1,.65]);for(const dx of[-.7,.7])b(d.metal,[x+dx,.38,z],[.07,.76,.8]);
  for(const side of[-1,1]){b(d.accent,[x,.45,z+side*.52],[1.7,.1,.3]);b(d.accent,[x,.8,z+side*.68],[1.7,.65,.08]);}
- c.c(0xe6ddbf,[x+.4,.96,z],[.095,.24,.095]);b(d.trim,[x-.3,.86,z],[.55,.02,.35]);
+ c.goods(c.root,'coffee',[x+.4,.85,z],1.2);b(d.trim,[x-.3,.86,z],[.55,.02,.35]);
 }
 function guitar(c,x,y,z){const {ball,b}=c;ball(0xa86d39,[x,y,z],[.35,.43,.11]);ball(0xa86d39,[x,y+.48,z],[.27,.33,.1]);b(0x684a34,[x,y+1.05,z],[.1,.95,.08]);ball(0x2c332d,[x,y+.28,z+.105],[.12,.12,.015]);for(const dx of[-.025,0,.025])b(0xd9c49a,[x+dx,y+.7,z+.12],[.007,1.3,.008]);}
 function counter(c,kind,labels){
@@ -45,10 +46,7 @@ function counter(c,kind,labels){
   const clear=c.meshes.special('identity-vitrine',{color:0xc8e2de,transparent:true,opacity:.19,roughness:.12,depthWrite:false});
   b(clear,[-1.2,1.5,-2.96],[4.2,.6,.025]);b(clear,[-1.2,1.8,-3.3],[4.2,.025,.7]);for(const x of[-3.3,.9])b(d.metal,[x,1.5,-2.94],[.025,.62,.04]);
   for(let i=0;i<12;i++){const x=-2.95+(i%6)*.65,z=-3.42+Math.floor(i/6)*.34;
-   if(kind==='pastelaria'){c.c(0xbd8540,[x,1.27,z],[.21,.1,.21]);c.c(0xeac567,[x,1.33,z],[.17,.025,.17]);c.ball(0x97522e,[x+.03,1.35,z],[.06,.008,.07]);}
-   else if(kind==='deli'){const ring=c.meshes.custom(c.root,new THREE.TorusGeometry(.15,.07,5,12),0xb48348);ring.rotation.x=Math.PI/2;ring.position.set(x,1.3,z);}
-   else if(kind==='tapas'){b(0xe1dcc6,[x,1.24,z],[.45,.025,.25]);c.ball([0x8b9b51,0xd5ae5f,0x8b6043][i%3],[x,1.32,z],[.16,.07,.1]);}
-   else c.ball(0xc79550,[x,1.32,z],[.2,.13,.17]);
+   c.goods(c.root,kind==='pastelaria'?'custard-tart':kind==='deli'?'bagel':kind==='tapas'?'tapas':'cheese-bread',[x,1.225,z],kind==='tapas'?.7:1,i*.17);
   }
  }
  b(0x273f43,[2.8,1.48,-3.6],[.7,.6,.13]);b(0x91a5a0,[2.8,1.48,-3.52],[.58,.41,.025]);b(0x263c3f,[2.1,1.2,-3.1],[.25,.12,.35]);b(0xe8ddc7,[3.4,1.3,-3.4],[.35,.32,.4]);
@@ -62,14 +60,14 @@ function foodRoom(c,city,place,labels){
  if(madrid){b(0xb7b4a1,[0,2.9,-5.93],[3.1,1.8,.05]);for(const x of[-1.65,1.65])b(d.trim,[x,2.9,-5.87],[.12,2,.12]);for(const y of[1.95,3.85])b(d.trim,[0,y,-5.87],[3.4,.12,.12]);}
  else if(ny||paulista||lisboa)c.meshes.sign(c.root,place.sign,[0,4.75,-5.91],5,city.accent);
  if(london){
-  for(const x of[-4.6,4.6]){b(0x62442e,[x,1.3,-5.8],[2.6,2.6,.18]);for(let row=0;row<3;row++){b(0x845f3f,[x,.6+row*.7,-5.55],[2.8,.07,.55]);for(let n=0;n<9;n++)c.c([0x477b53,0x89623d,0x987c42][n%3],[x-1+n*.25,.83+row*.7,-5.53],[.065,.35,.065]);}}
+  for(const x of[-4.6,4.6]){b(0x62442e,[x,1.3,-5.8],[2.6,2.6,.18]);for(let row=0;row<3;row++){b(0x845f3f,[x,.6+row*.7,-5.55],[2.8,.07,.55]);for(let n=0;n<9;n++)c.goods(c.root,n%2?'water':'jar',[x-1+n*.25,.65+row*.7,-5.53],1.1);}}
   b(0x3b332a,[5.8,1.55,0],[1.2,3.1,3]);b(0x241f1a,[5.14,.9,0],[.025,1.2,1.5]);b(0xb49363,[5.1,1.6,0],[.18,.15,1.9]);b(c.glow,[5.1,.7,0],[.035,.24,.8]);
   for(const x of[-3.6,3.6])table(c,x,1.4);for(const z of[-1.5,1.5])frameWindow(c,-4.5,2.9,-5.88,2.4,2.5);
  }else{
   const espresso=paulista?0xaeb7ad:0x85938e;b(espresso,[1.7,1.45,-5.35],[1.65,.85,.7]);b(0x273c3d,[1.7,1.28,-4.96],[1.4,.12,.16]);for(const x of[1.2,1.7,2.2]){b(0x314c4a,[x,1.48,-4.94],[.08,.18,.18]);c.c(0xeee6d1,[x,1.15,-4.95],[.1,.16,.1]);}
   for(const x of[-4.65,4.65])for(const z of[-.9,1.55])table(c,x,z,ny?'zinc':madrid||lisboa?'marble':'wood');
   if(madrid||lisboa){for(const x of[-5.7,5.7])b(c.tile,[x,1.2,-5.9],[2.3,2.35,.08]);}
-  if(paulista){for(const x of[-5.65,5.65]){b(0x758680,[x,1.5,-5.45],[2,3,1]);for(let row=0;row<5;row++){b(0x334b4c,[x,.35+row*.55,-4.92],[1.85,.06,.7]);for(let n=0;n<5;n++)c.ball(0xc7904c,[x-.7+n*.35,.48+row*.55,-4.75],[.14,.1,.2]);}}}
+  if(paulista){for(const x of[-5.65,5.65]){b(0x758680,[x,1.5,-5.45],[2,3,1]);for(let row=0;row<5;row++){b(0x334b4c,[x,.35+row*.55,-4.92],[1.85,.06,.7]);for(let n=0;n<5;n++)c.goods(c.root,'bread',[x-.7+n*.35,.39+row*.55,-4.75],.9,n*.2);}}}
   if(ny){for(const x of[-4.8,4.8])b(0xe1dec9,[x,1.3,-5.5],[2.4,.1,.7]);b(0x313f3f,[-3.5,2.4,-5.87],[2.1,1.1,.07]);c.meshes.sign(c.root,'BAGELS · FRESH DAILY',[-3.5,2.4,-5.81],1.95,'#263f3e');}
  }
  if(lisboa){b(0x515f5a,[-4.7,1.6,-5.5],[2.3,2.9,.8]);for(const y of[.8,1.55,2.3])b(0x273f40,[-4.7,y,-5.06],[1.95,.5,.03]);}
@@ -77,7 +75,7 @@ function foodRoom(c,city,place,labels){
 function shopRoom(c,city,place,labels){
  const {d,b,bar}=c,market=place.id==='osaka_arcade';counter(c,city.id==='new-york'?'deli':'grocer',{...labels,cash:city.id==='london'?'MARKET · CHECKOUT':city.id==='lisboa'?'PRODUTOS · CAIXA':labels.cash});
  for(const side of[-1,1])for(const z of[-1.6,1.6])display(c,side*5.8,z,market&&side>0?'ceramics':city.id==='madrid'?'pantry':city.id==='sao-paulo'&&side>0?'coffee':'fruit',market?3:4);
- if(market){for(const x of[-3.6,3.6]){b(d.accent,[x,.6,1.4],[2,1.2,1.4]);for(let n=0;n<15;n++)c.ball([0x9eb153,0xcf8e35,0xb6513e][n%3],[x-.7+(n%5)*.35,1.3,1.1+Math.floor(n/5)*.3],[.16,.13,.16]);b(d.trim,[x,2.8,1.4],[2.7,.1,2]);for(const dx of[-1.1,1.1])b(d.metal,[x+dx,1.4,1.4],[.06,2.8,.06]);}
+ if(market){for(const x of[-3.6,3.6]){b(d.accent,[x,.6,1.4],[2,1.2,1.4]);for(let n=0;n<15;n++)c.goods(c.root,['pear','orange','apple'][n%3],[x-.7+(n%5)*.35,1.215,1.1+Math.floor(n/5)*.3],1.6,n*.8);for(const dz of[-.53,.53])b(d.trim,[x,1.24,1.4+dz],[1.95,.1,.035]);for(const dx of[-.96,.96])b(d.trim,[x+dx,1.24,1.4],[.035,.1,1.05]);b(d.trim,[x,2.8,1.4],[2.7,.1,2]);for(const dx of[-1.1,1.1])b(d.metal,[x+dx,1.4,1.4],[.06,2.8,.06]);}
   for(const z of[-4,0,4]){for(const side of[-1,1])bar(d.metal,[side*6.7,3.7,z],[0,6.4,z],.13);bar(d.metal,[-6.7,3.7,z],[6.7,3.7,z],.12);}const banner=c.meshes.sign(c.root,labels.market,[0,5.55,-3.9],8,city.accent,undefined,{height:.9});for(const x of[-3.5,3.5])b(d.metal,[x,6.4,-3.92],[.025,.8,.025]);
  }else{
   // Stock stays inside the established aisle collision envelopes.
@@ -95,7 +93,7 @@ function cultureRoom(c,city,place,labels){
  if(books){
   for(const x of[-3.6,3.6]){
    b(0x795b40,[x,2.35,-5.8],[4.5,4.3,.2]);
-   for(let row=0;row<5;row++){const y=.65+row*.75;b(d.trim,[x,y,-5.5],[4.6,.06,.65]);for(let n=0;n<15;n++){b([0x775640,0x657e65,0xab7045,0x405e69][(n+row)%4],[x-2+n*.285,y+.3,-5.45],[.2,.58,.32]);b(0xdfd1a6,[x-2+n*.285,y+.41,-5.275],[.14,.02,.025]);}}
+   for(let row=0;row<5;row++){const y=.65+row*.75;b(d.trim,[x,y,-5.5],[4.6,.06,.65]);for(let n=0;n<15;n++){c.goods(c.root,(n+row)%2?'stories':'guide',[x-2+n*.285,y+.035,-5.45],1.7);}}
    if(city.id==='madrid')c.arch(x,3.3,-5.15,1.9,d.trim);
   }
  }else if(music){
@@ -107,7 +105,7 @@ function cultureRoom(c,city,place,labels){
    b([0xdab66b,0x54775f,0xd6ba94][index],[x-.3,2.8,-5.79],[1.1,1.5,.018]);c.c(0xe7d9b4,[x+.6,3.4,-5.76],[.4,.02,.4]).rotation.x=Math.PI/2;
   }
  }
- if(books){for(const side of[-1,1])for(const z of[-1.6,1.6])display(c,side*5.8,z,'books',6);for(const x of[-3.6,3.6]){table(c,x,1.4,city.id==='madrid'?'round':'wood');for(let i=0;i<6;i++)b([0x885b41,0x476857,0xc4aa78][i%3],[x-.5+i*.19,.9+i*.035,1.4],[.55,.04,.65]);}
+ if(books){for(const side of[-1,1])for(const z of[-1.6,1.6])display(c,side*5.8,z,'books',6);for(const x of[-3.6,3.6]){table(c,x,1.4,city.id==='madrid'?'round':'wood');for(let i=0;i<6;i++)c.goods(c.root,i%2?'guide':'stories',[x-.5+i*.19,.87,1.4],1.2,i*.08).rotation.x=-Math.PI/2;}
   if(city.id==='new-york'){for(const x of[-6,6])b(d.metal,[x,3.3,-4.8],[.1,6.6,.1]);for(const z of[-4.5,0,4.5])bar(d.metal,[-7,6,z],[7,6,z],.17);}
   if(city.id==='sao-paulo'){b(0xb1b4a5,[0,5.6,-4.85],[14,.35,2]);for(const x of[-5.8,5.8])b(0x9ca79c,[x,2.8,-4.85],[.6,5.6,.6]);for(let x=-6.7;x<=6.7;x+=.6)b(d.accent,[x,6,-3.8],[.035,.7,.04]);}
  }else if(music){
@@ -127,7 +125,7 @@ function cultureRoom(c,city,place,labels){
 }
 export function makeCityInterior(meshes,language,scene){
  const world=worldCatalog(language),place=world.locations.find(p=>p.id===scene),city=world.city(scene),root=new THREE.Group(),c=cityCraft(meshes,root,city,{interior:true}),{d,b}=c,labels=text[city.id];
- root.name=place.title;root.userData={worldCity:city.id,worldLanguage:language,cityDesign:d.revision,cityArchitecture:d.facade,roomProgram:place.style||'cafe',cityLight:{color:city.id==='london'?0xffd6a6:city.id==='sao-paulo'?0xf0f1d7:city.id==='madrid'?0xffe1b4:0xffe9cc,power:city.id==='london'?23:26},cityFeatures:[...d.features]};
+ c.goods=(...args)=>shopProductFactory(meshes,language)(...args);root.name=place.title;root.userData={worldCity:city.id,worldLanguage:language,cityDesign:d.revision,cityArchitecture:d.facade,roomProgram:place.style||'cafe',cityLight:{color:city.id==='london'?0xffd6a6:city.id==='sao-paulo'?0xf0f1d7:city.id==='madrid'?0xffe1b4:0xffe9cc,power:city.id==='london'?23:26},cityFeatures:[...d.features]};
  const station=place.style==='station',market=place.style==='arcade',courtyard=place.style==='community'&&city.id==='madrid';const h=market||station||city.id==='sao-paulo'?6.8:city.id==='new-york'?6.2:5.5;
  const wall=city.id==='new-york'||city.id==='london'?c.brick:meshes.surface('concrete',5,city.id==='madrid'?0xe9c99e:city.id==='sao-paulo'?0xb8beb2:0xe6dfc8);
  b(c.floor,[0,-.1,0],[14,.2,12]);
@@ -158,5 +156,6 @@ export function makeCityInterior(meshes,language,scene){
  else if(scene==='tokyo_konbini'||market)shopRoom(c,city,place,labels);
  else cultureRoom(c,city,place,labels);
  meshes.sign(root,labels.exit,[0,3.72,6],1.8,city.accent).rotation.y=Math.PI;
+ dressShopStock(root,meshes,language,scene,{counterY:1.17});
  return meshes.batch(root);
 }

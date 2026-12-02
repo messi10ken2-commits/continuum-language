@@ -1,0 +1,53 @@
+{
+  "revision": "retail-v1",
+  "grid": [
+    3,
+    3
+  ],
+  "tile": [
+    512,
+    384
+  ],
+  "items": [
+    "house-coffee",
+    "cafe-cake",
+    "green-tea",
+    "rice-ball",
+    "city-notebook",
+    "short-stories",
+    "takoyaki",
+    "osaka-postcard",
+    "local-snack"
+  ],
+  "recipe": [
+    "continuum-world-shop-products.mjs",
+    "continuum-world-product-catalog.mjs",
+    "scripts/world-product-studio.mjs",
+    "public/world-products/organic-surfaces-v1.webp"
+  ],
+  "recipeSha256": "077ca0b2c87c75c3e077860bc05b17759448726cce69fdce879676e442101f5d",
+  "files": [
+    {
+      "path": "/world-products/retail-v1-ja.webp",
+      "bytes": 44072,
+      "sha256": "cbc4cd5f19824baf0c98dab5d8473cb314a2984a51610dad722b0d61c8526e8c"
+    },
+    {
+      "path": "/world-products/retail-v1-en.webp",
+      "bytes": 52244,
+      "sha256": "c2e9b080c2d2a774d91d1a2ed0dc02126b8310d5f69fa8a73ea982dd2a2ad119"
+    },
+    {
+      "path": "/world-products/retail-v1-es.webp",
+      "bytes": 47486,
+      "sha256": "a3cb1986a76b92d04e9dffe000aaf2c5d67bd16d4a4b4ee8e42a9aa3b63911c9"
+    },
+    {
+      "path": "/world-products/retail-v1-pt.webp",
+      "bytes": 47626,
+      "sha256": "cec22a611ac4b4019a941c6d21fd59274c1057afd263568765d5e8709f5229fb"
+    }
+  ],
+  "surfaceSource": "AI-generated photographic material atlas created for this project; original fictional product packaging.",
+  "regenerate": "PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1 node scripts/build-world-product-images.mjs && python3 scripts/pack-world-product-images.py"
+}

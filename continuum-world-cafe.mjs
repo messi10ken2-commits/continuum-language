@@ -1,9 +1,10 @@
+import {shopProductFactory,dressShopStock} from './continuum-world-shop-products.mjs';
 import * as THREE from 'three';
 
 // Original Komorebi branding, with the scale/material vocabulary of a Tokyo coffee bar.
 export function makeCafeInterior(meshes) {
   const root=new THREE.Group();root.name='Komorebi Tokyo coffee bar';
-  const {shape,sign,surface,special}=meshes;
+  const {shape,sign,surface,special}=meshes;const goods=shopProductFactory(meshes,'ja');
   const oak=surface('wood',[5,2],0xc5a477),walnut=surface('wood',[3,2],0x6c4930),cream=surface('concrete',3,0xf0e5cd),steel=surface('metal',2,0xa9aaa4);
   const black=0x292b29,ivory=0xece6d7,brass=0x99835b;
   const glass=special('cafe-clear-glass',{color:0xc2d8d9,transparent:true,opacity:.17,roughness:.12,depthWrite:false});
@@ -63,8 +64,7 @@ export function makeCafeInterior(meshes) {
     for(let n=0;n<6;n++) {
       const x=.05+n*.29;
       shape(root,'box',ivory,[x,y,-3.45],[.22,.012,.26]);
-      shape(root,'box',n%2?0x5b3422:0xe8d4a6,[x,y+.07,-3.45],[.16,.13,.2]);
-      shape(root,'sphere',n%2?0xd3a878:0xac4036,[x,y+.15,-3.45],[.045,.025,.045]);
+      goods(root,n%2?'lemon-loaf':'cake',[x,y+.01,-3.45],1.25);
     }
   }
   // Compact two-person seating matches shared collision footprints.
@@ -94,7 +94,7 @@ export function makeCafeInterior(meshes) {
     shape(root,'cylinder',0x403f34,[side*6.3,.32,4.6],[.24,.64,.24]);
     for(let n=0;n<9;n++){const leaf=shape(root,'plane',meshes.foliage(),[side*6.3+Math.sin(n)*.15,1+n*.025,4.6+Math.cos(n)*.15],[.55,.65,1]);leaf.rotation.set(-.35,n,0);}
   }
-  root.userData.cafeSeats=8;return meshes.batch(root);
+  dressShopStock(root,meshes,'ja','tokyo_cafe');root.userData.cafeSeats=8;return meshes.batch(root);
 }
 
 export function dressCafeExterior(meshes,root,{width,depth}) {

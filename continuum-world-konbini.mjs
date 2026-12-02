@@ -1,3 +1,4 @@
+import {dressShopStock} from './continuum-world-shop-products.mjs';
 import * as THREE from 'three';
 import {hoshiProductFactory,hoshiPackage} from './continuum-world-konbini-products.mjs';
 
@@ -153,6 +154,7 @@ export function makeHoshiInterior(meshes) {
   }
   root.userData.hoshiFixtures=hoshiInteriorFixtures;
   root.userData.stockedProducts=goods.count;
+  dressShopStock(root,meshes,'ja','tokyo_konbini');
   return meshes.batch(root);
 }
 function shapeFreezer(meshes,root,goods,glass,x,z) {
