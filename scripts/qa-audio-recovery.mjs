@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';import {createServer} from 'vite';
 import clips from '../native-words.json' with {type:'json'};
 const engines=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
-const vite=await createServer({server:{host:'127.0.0.1',port:0},appType:'custom'});
+const vite=await createServer({configFile:false,cacheDir:'.media-build/qa-audio-recovery-vite',server:{host:'127.0.0.1',port:0,hmr:false},appType:'custom'});
 vite.middlewares.use('/__audio-recovery',async(_req,res)=>{res.setHeader('Content-Type','text/html');res.end(await vite.transformIndexHtml('/__audio-recovery','<html><body><div id="root"></div><script type="module" src="/scripts/audio-recovery-fixture.jsx"></script></body></html>'));});
 await vite.listen();const base='http://127.0.0.1:'+vite.httpServer.address().port;
 try{for(const name of (process.env.QA_AUDIO_ENGINES||'chromium,webkit').split(',')){
@@ -30,4 +30,4 @@ try{for(const name of (process.env.QA_AUDIO_ENGINES||'chromium,webkit').split(',
   mode='failure';await reset({text:'Olá. '.repeat(80)});await play();await idle();await page.evaluate(()=>window.__deviceMode='normal');await page.getByRole('button',{name:'Use device voice instead',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.sentence-play').getAttribute('aria-label')==='Stop audio');await page.evaluate(()=>window.__lateEnd=window.__spoken.at(-1).onend);const count=await page.evaluate(()=>window.__spoken.length);await reset({text:'lá'});await page.evaluate(()=>window.__lateEnd());await page.clock.runFor(1000);assert.equal(await page.evaluate(()=>window.__spoken.length),count,'Leaving a question cancels its remaining chunks');
   assert.deepEqual(errors,[]);console.log('PASS audio recovery:',name,'explicit device choice, thrown/stalled speech, protected regional audio, retained blocked clip, empty recording, media stall and stale-event cleanup');await page.close();
  }finally{await browser.close();}
-}}finally{await vite.close();}
+}}catch(error){console.error('Audio QA failed',error);throw error;}finally{await vite.close();}

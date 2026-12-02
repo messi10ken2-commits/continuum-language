@@ -14,6 +14,7 @@ async function acquire(){const previous=poolGate;let release;poolGate=new Promis
 async function directQuery(sql,args){if(!args&&sql.includes('CREATE TABLE'))return db.exec(sql);const r=await db.query(sql,args);return {...r,rowCount:r.rows.length||r.affectedRows||0};}
 const pg={Pool:class{async query(sql,args){const release=await acquire();try{return await directQuery(sql,args)}finally{release()}}async connect(){const release=await acquire();return {query:directQuery,release}}}};`)
  .replace("const root=path.dirname(fileURLToPath(import.meta.url));",`const root=${JSON.stringify(root)};`)
+ .replace("const dist=path.join(root,'dist');",`const dist=${JSON.stringify(process.env.CONTINUUM_TEST_DIST||root+'dist')};`)
  .replaceAll("'./speech-api.mjs'",JSON.stringify(new URL('./speech-api.mjs',import.meta.url).href))
  .replaceAll("'./patterns-api.mjs'",JSON.stringify(new URL('./patterns-api.mjs',import.meta.url).href))
  .replaceAll("'./learning-patterns.mjs'",JSON.stringify(new URL('./learning-patterns.mjs',import.meta.url).href))

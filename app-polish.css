@@ -31,7 +31,7 @@
 :is(.app.app-polished,.entry-shell).continuum-ui :is(.panel,.question-card,.lesson-intro-card,.assessment-question,.review-question,.teacher-card,.class-card,.assignment-card,.settings-group,.photo-overview-summary,.illustrated-metrics>div,.studio-menu>.studio-choice){border:1px solid var(--ui-border);border-radius:16px;background:var(--ui-card);box-shadow:var(--ui-shadow)}
 .app.app-polished.continuum-ui :is(.panel,.question-card,.lesson-intro-card){padding:20px}
 .app.app-polished.continuum-ui :is(.panel,.question-card,.lesson-intro-card,.assessment-question,.review-question) p{line-height:1.6}
-.app.app-polished.continuum-ui .eyebrow{font-family:var(--app-font);font-size:11px;font-weight:600;letter-spacing:.06em;color:#797285}
+.app.app-polished.continuum-ui .eyebrow{font-family:var(--app-font);font-size:11px;font-weight:600;letter-spacing:.06em;color:#6b6276}
 .app.app-polished.continuum-ui :is(.class-tabs,.account-tabs){border-radius:11px;padding:4px;background:#eeedf3;gap:3px}
 .app.app-polished.continuum-ui :is(.class-tabs,.account-tabs)>button{font-size:14px;border-radius:8px;min-height:40px;color:var(--ui-muted);box-shadow:none}
 .app.app-polished.continuum-ui :is(.class-tabs,.account-tabs)>button.selected{background:#fff;color:#4e3c91;box-shadow:0 1px 2px #24203512}
@@ -137,7 +137,7 @@
 .app.app-polished.continuum-ui :is(.continuum-header .journey-layout-picker select,.continuum-account){border-radius:10px;background:#fff}
 .app.app-polished.continuum-ui .continuum-header .journey-layout-picker select{min-height:36px;border:1px solid var(--ui-border)}
 .app.app-polished.continuum-ui .mobile-nav{border-radius:0;border-top:1px solid var(--ui-border);box-shadow:none;background:#fffffff5;backdrop-filter:blur(16px);padding:8px 6px max(10px,env(safe-area-inset-bottom))}
-.app.app-polished.continuum-ui .mobile-nav>button{border:0;border-radius:0;background:transparent;box-shadow:none;color:#7b7688;padding:6px 2px;min-height:48px;gap:4px}
+.app.app-polished.continuum-ui .mobile-nav>button{border:0;border-radius:0;background:transparent;box-shadow:none;color:#6c6579;padding:6px 2px;min-height:48px;gap:4px}
 .app.app-polished.continuum-ui .mobile-nav>button.active{background:transparent;box-shadow:none;color:#7156c6;font-weight:600}
 .app.app-polished.continuum-ui .mobile-nav>button>svg{width:22px;height:22px}.app.app-polished.continuum-ui .mobile-nav>button>span{font-size:11px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
 .app.app-polished.continuum-ui .mobile-nav.owner-primary-nav>button>span{font-size:10px}
@@ -198,3 +198,9 @@
    Other languages retain their existing full-scene framing. */
 .app.app-polished.continuum-ui .journey-visual[data-learning-language="ja"][data-section="Practice Studio"]>img{object-position:58% 0%}
 .app.app-polished.continuum-ui .journey-visual[data-learning-language="ja"][data-section="My classes"]>img{object-position:75% 0%}
+
+/* Audited metadata colors stay readable on white and lavender surfaces without
+   changing hero images, selected controls or the Premium palette. */
+.app.app-polished.continuum-ui :is(.journey-ribbon small,.assessment-ring small,.record-score-ring small,.pattern-badge,.pattern-coverage>span,.journey-activity-bars figcaption,.journey-activity-bars small,.journey-credits>summary,.approved-course-chapter>summary>strong,.privacy-control small){color:#625b70}
+.app.app-polished.continuum-ui .assessment-ring>small{font-size:11px}
+.app.app-polished.continuum-ui .privacy-control small{font-size:12px}
