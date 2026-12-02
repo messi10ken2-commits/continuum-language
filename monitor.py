@@ -256,6 +256,27 @@ def main():
             pass
 
         def do_GET(self):
+            if self.path == "/backup-receipt":
+                if not hmac.compare_digest(self.headers.get("Authorization", ""), "Bearer " + token):
+                    self.send_error(403)
+                    return
+                try:
+                    receipt = monitor.read_json("continuum-postgres/v1/latest.json")
+                    review = receipt.get("recoveryReview", {})
+                    body = json.dumps({"status": receipt.get("status"),
+                        "verifiedAt": receipt.get("verifiedAt"),
+                        "contentFingerprintsMatched": receipt.get("contentFingerprintsMatched") is True,
+                        "recoverySafe": not review.get("promotionBlocked", True)
+                            and review.get("restoredSessionsAndResetLinksCleared") is True
+                            and review.get("restoredPendingMailExpired") is True}).encode()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                except Exception:
+                    self.send_error(503)
+                return
             if self.path == "/status":
                 if not hmac.compare_digest(self.headers.get("Authorization", ""), "Bearer " + token):
                     self.send_error(403)
