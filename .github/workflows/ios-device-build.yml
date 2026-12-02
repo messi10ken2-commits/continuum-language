@@ -39,6 +39,8 @@ jobs:
           npm run ios:sync
           npm run ios:check
           npm run ios:verify-bundle
+      - name: Verify isolated provisioning and StoreKit copies
+        run: node --test native-capabilities.test.mjs native-storekit-fixture.test.mjs
       - name: Cache verified Capacitor framework archives
         run: node scripts/prepare-ios-artifacts.mjs
       - name: Compile the iPhone Release archive without distribution signing
