@@ -1,4 +1,6 @@
 import {initializeRemotePush} from './native-push.mjs';
+import {createNativeAudioSession} from './native-audio-session.mjs';
+import {configureWorldPlayback} from './continuum-world-audio.mjs';
 import {destinationFromURL,queueAppDestination} from './app-destinations.mjs';
 import {Capacitor,registerPlugin} from '@capacitor/core';
 import {App} from '@capacitor/app';import {Browser} from '@capacitor/browser';
@@ -18,8 +20,12 @@ export async function initializeNative(){
  const origin=__CONTINUUM_API_ORIGIN__;
  window.fetch=createNativeFetch({origin,fetchImpl:window.fetch.bind(window),vault:Native,assetRoots:__CONTINUUM_REMOTE_ROOTS__,onAccount:id=>{remotePush?.accountChanged(id)},allowsAI:id=>!!id&&localStorage.getItem('continuumNativeAIConsent:v1:'+id)==='yes',onExpired:()=>window.dispatchEvent(new Event('continuum-session-expired'))});
  remotePush=await initializeRemotePush({Native,api:window.fetch.bind(window)});
- if(navigator.mediaDevices?.getUserMedia){const capture=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);navigator.mediaDevices.getUserMedia=async constraints=>{if(constraints.audio)await Native.prepareAudio();return capture(constraints);};}
- await Native.addListener('audioInterrupted',()=>{window.dispatchEvent(new Event('pagehide'));void Native.releaseAudio().catch(()=>{});});
+ let audioInterrupted=false;
+ const audioSession=createNativeAudioSession({Native,isActive:()=>!audioInterrupted&&!document.hidden&&!document.documentElement.classList.contains('native-inactive'),onPlaybackReady:()=>window.dispatchEvent(new Event('continuum-native-audio-ready'))});
+ configureWorldPlayback(audioSession.preparePlayback);
+ if(navigator.mediaDevices?.getUserMedia){const capture=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);navigator.mediaDevices.getUserMedia=constraints=>constraints.audio?audioSession.capture(capture,constraints):capture(constraints);}
+ await Native.addListener('audioInterrupted',event=>{audioInterrupted=event?.reason==='interruption';window.dispatchEvent(new Event('pagehide'));void Native.releaseAudio().catch(()=>{});});
+ await Native.addListener('audioResumed',event=>{audioInterrupted=false;if(event.shouldResume&&!document.hidden&&!document.documentElement.classList.contains('native-inactive'))window.dispatchEvent(new Event('continuum-native-audio-ready'));});
  // Beacon's cookie-only transport is inappropriate for Keychain bearer sessions.
  navigator.sendBeacon=(url,data)=>{if(!String(url).startsWith('/api/'))return false;void fetch(url,{method:'POST',body:data,keepalive:true}).catch(()=>{});return true;};
  const network=await Network.getStatus();document.documentElement.classList.toggle('native-offline',!network.connected);

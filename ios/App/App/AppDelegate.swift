@@ -72,6 +72,7 @@ public class ContinuumNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "saveSession", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "clearSession", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "prepareAudio", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "preparePlayback", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "releaseAudio", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "localStoreKitStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "products", returnType: CAPPluginReturnPromise),
@@ -92,14 +93,18 @@ public class ContinuumNativePlugin: CAPPlugin, CAPBridgedPlugin {
     }
     public override func load() {
         observers.append(NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] event in
-            guard let value = event.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
-                  value == AVAudioSession.InterruptionType.began.rawValue else { return }
-            self?.notifyListeners("audioInterrupted", data: [:])
+            guard let value = event.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt else { return }
+            if value == AVAudioSession.InterruptionType.began.rawValue {
+                self?.notifyListeners("audioInterrupted", data: ["reason": "interruption"])
+            } else {
+                let rawOptions = event.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+                self?.notifyListeners("audioResumed", data: ["shouldResume": AVAudioSession.InterruptionOptions(rawValue: rawOptions).contains(.shouldResume)])
+            }
         })
         observers.append(NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] event in
             guard let value = event.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
                   value == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue || value == AVAudioSession.RouteChangeReason.newDeviceAvailable.rawValue else { return }
-            self?.notifyListeners("audioInterrupted", data: [:])
+            self?.notifyListeners("audioInterrupted", data: ["reason": "route"])
         })
     }
     deinit { observers.forEach { NotificationCenter.default.removeObserver($0) } }
@@ -144,6 +149,14 @@ public class ContinuumNativePlugin: CAPPlugin, CAPBridgedPlugin {
             try session.setActive(true)
             call.resolve()
         } catch { call.reject("Could not prepare microphone audio", nil, error) }
+    }
+    @objc func preparePlayback(_ call: CAPPluginCall) {
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            try session.setActive(true)
+            call.resolve()
+        } catch { call.reject("Could not prepare playback audio", nil, error) }
     }
     @objc func releaseAudio(_ call: CAPPluginCall) {
         do {

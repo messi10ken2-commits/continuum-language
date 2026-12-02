@@ -7,7 +7,7 @@ import {t,tf} from './interface-runtime.mjs';
 import './lesson-milestone.css';
 import PremiumAdScene from './PremiumAdScene.jsx';
 import {promotionAfterCompletion,promotionDurationSeconds} from './lesson-promotion.mjs';
-import {isNative} from './native-platform.mjs';
+import {isNative,isAppHidden} from './native-platform.mjs';
 
 function MilestoneDialog({kind,label,title,art,children,onClose}){
  const dialog=useRef(null),titleId=useId();
@@ -64,16 +64,17 @@ function PromotionDialog({onFinish}){
   const syncPlayback=()=>{
    lastTick=performance.now();
    if(!element)return;
-   if(document.hidden)element.pause();
+   if(isAppHidden())element.pause();
    else if(!element.ended)play();
   };
   syncPlayback();
   document.addEventListener('visibilitychange',syncPlayback);
+  window.addEventListener('continuum-native-visibility',syncPlayback);
   const timer=setInterval(()=>{
    const now=performance.now();
    const delta=now-lastTick;
    lastTick=now;
-   if(document.hidden)return;
+   if(isAppHidden())return;
    if(element){
     if(element.ended)return;
     if(element.paused)play();
@@ -90,11 +91,12 @@ function PromotionDialog({onFinish}){
   return()=>{
    clearInterval(timer);
    document.removeEventListener('visibilitychange',syncPlayback);
+   window.removeEventListener('continuum-native-visibility',syncPlayback);
   };
  },[videoUnavailable]);
  const scene=seconds>11?0:seconds>7?1:seconds>2?2:3;
  const label=t(isNative()?'Advertisement':'Continuum Premium promotion');
- return <MilestoneDialog kind="premium" label={label} title={t('Go further with Premium')} onClose={isNative()||seconds===0?()=>onFinish(false):undefined} art={videoUnavailable
+ return <MilestoneDialog kind="premium" label={label} title={t('Go further with Premium')} onClose={seconds===0?()=>onFinish(false):undefined} art={videoUnavailable
   ?<PremiumAdScene key={scene} scene={scene}/>
   :<video
    ref={video}
@@ -107,7 +109,7 @@ function PromotionDialog({onFinish}){
    disablePictureInPicture
    disableRemotePlayback
    onContextMenu={event=>event.preventDefault()}
-   onPlay={({currentTarget})=>{if(document.hidden)currentTarget.pause()}}
+   onPlay={({currentTarget})=>{if(isAppHidden())currentTarget.pause()}}
    onSeeking={({currentTarget})=>{
     if(currentTarget.currentTime!==lastPlayedPosition.current)currentTarget.currentTime=lastPlayedPosition.current;
    }}
@@ -120,7 +122,6 @@ function PromotionDialog({onFinish}){
    onError={()=>setVideoUnavailable(true)}
   />
  }>
-  {isNative()&&<div className="milestone-ad-footer"><button className="milestone-primary" onClick={()=>onFinish(false)}>{t('Close')}</button><button className="milestone-skip" onClick={()=>{onFinish(false);window.dispatchEvent(new CustomEvent('continuum-native-navigation',{detail:'report-ad'}))}}>{t('Report advertisement')}</button></div>}
   {seconds>0?<>
    {!videoUnavailable&&<button className="milestone-sound" type="button" aria-label={t('Audio')} aria-pressed={!muted} onClick={()=>setMuted(!muted)}>
     {muted?<VolumeX size={22} aria-hidden="true"/>:<Volume2 size={22} aria-hidden="true"/>}
