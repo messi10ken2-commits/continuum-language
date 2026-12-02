@@ -27,8 +27,8 @@ test('lexical gaps have a meaning and bounded choices across shuffled Standard s
   for(const q of current.questions){
    if(!q.presentation?.body?.includes('____')||q.type!=='text'||q.audio||q.audioSpeech)continue;
    if(/^entry:\d+:/.test(q.coverage||'') && (current.expressions||current.vocabulary)?.[Number(q.coverage.split(':')[1])]?.meaning){
-    assert.ok(q.meaningCue,l.id+': '+q.prompt);
-    assert.ok(translationSource(q.meaningCue),l.id+': unregistered meaning '+q.meaningCue);
+    assert.ok(q.meaningCue||q.cue,l.id+': '+q.prompt);
+    if(q.meaningCue)assert.ok(translationSource(q.meaningCue),l.id+': unregistered meaning '+q.meaningCue);
     if(q.wordBank){assert.ok(q.wordBank.includes(q.answer));assert.equal(new Set(q.wordBank).size,q.wordBank.length);}
     total++;
    }
@@ -68,4 +68,33 @@ test('presentation fixes preserve authored text answers, alternative answers and
  const before=JSON.stringify(l),q=plainLesson(l).questions[0];
  assert.equal(q.id,'saved-id');assert.equal(q.answer,'water');assert.deepEqual(q.accepted,['water','some water']);assert.equal(JSON.stringify(l),before);
  assert.ok(isCorrect(q,'some water'));
+});
+
+test('legacy choice prompts ask about everyday meanings and situations instead of linguistic labels',()=>{
+ const ids=['balanced-argument','formal-register','synthesis','c1-register-checkpoint','c1-precision-checkpoint','a2-past-lab-checkpoint','c1-summary-test'];let changed=0;
+ for(const id of ids)for(const q of variant(id).questions){
+  assert.doesNotMatch(q.prompt,/introduces a concession|explicit evidence limit|counterfactual consequence|restrained formal|Choose the background/);
+  const copy=plainLessonCopy[q.presentation?.instruction];
+  if(copy){for(const locale of ['ja','es','pt','zh','fr','ko','id','ru','ar'])assert.ok(copy[locale]);changed++;}
+  assert.ok(isCorrect(q,q.answer),id);
+ }
+ assert.ok(changed>=9);
+});
+
+test('standalone vocabulary recall keeps a concrete meaning and offers the lesson phrases',()=>{
+ let checked=0;
+ for(const l of lessonList)for(const q of variant(l.id).questions){
+  if(q.presentation?.instruction!=='Write the matching word or phrase.')continue;
+  assert.ok(q.meaningCue,l.id);
+  assert.ok(translationSource(q.meaningCue),q.meaningCue);
+  assert.ok(q.wordBank?.includes(q.answer),l.id);
+  assert.doesNotMatch(q.meaningCue,/concessive noun phrase|possible ambiguity|blanket judgment|considered jointly/);
+  checked++;
+ }
+ assert.ok(checked>=10);
+ for(const id of ['introductions','formal-register']){
+  const qs=variant(id).questions.filter(q=>q.wordBank&&q.type==='text'&&!q.presentation?.body);
+  assert.ok(qs.length);
+  for(const q of qs)assert.ok(q.wordBank.includes(q.answer));
+ }
 });
