@@ -20,7 +20,7 @@ export function marketInterior(c,city,labels,stock){
   for(const z of[-4,0,4]){bar(0xd5d0b8,[-6.8,5.4,z],[0,6.5,z],.13);bar(0xd5d0b8,[0,6.5,z],[6.8,5.4,z],.13);}
  }
  const local=stock.filter(item=>item.id.startsWith('market-')).map(item=>goods.modelFor(item)),models=[[local[0]],[local[2]],[local[1]],[local[3]]];
- const titles=london?['FRESH PRODUCE','BAKERY','PROVISIONS','TEA & HONEY']:barcelona?['FRUITA FRESCA','OLI I CONSERVES','FORN · COQUES','CERÀMICA']:['FRUTA DO DIA','CONSERVAS','PADARIA · BROA','CERÂMICA'];
+ const titles=london?['FRESH PRODUCE','BAKERY','PROVISIONS','TEA & HONEY']:barcelona?['FRUITA FRESCA','FORN · COQUES','OLI I CONSERVES','CERÀMICA']:['FRUTA DO DIA','PADARIA · BROA','CONSERVAS','CERÂMICA'];
  // These two islands match the established collision rectangles exactly.
  for(const [index,x] of [-3.6,3.6].entries()){
   b(london?wood:barcelona?metal:0xe2e8d9,[x,.6,1.4],[2,1.2,1.4]);b(wood,[x,1.225,1.4],[2.06,.05,1.44]);
