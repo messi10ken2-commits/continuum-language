@@ -67,7 +67,7 @@ export function hoshiProductFactory(meshes,{radialSegments=8}={}) {
     const key=index+':'+kind;
     if(!cache.has(key)) {
       let geometry;
-      if(kind==='bottle')geometry=new THREE.LatheGeometry([[.29,-.5],[.46,-.43],[.46,.20],[.22,.39],[.20,.5]].map(p=>new THREE.Vector2(...p)),radialSegments);
+      if(kind==='bottle')geometry=new THREE.LatheGeometry([[.30,-.5],[.46,-.43],[.46,.20],[.21,.37],[.21,.5]].map(p=>new THREE.Vector2(...p)),radialSegments);
       else if(kind==='can')geometry=new THREE.CylinderGeometry(.5,.5,1,radialSegments+2);
       else {
         geometry=new THREE.BoxGeometry(1,1,1);

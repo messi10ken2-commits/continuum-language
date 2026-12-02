@@ -1,15 +1,14 @@
+import {shopProductFactory,dressShopStock} from './continuum-world-shop-products.mjs';
 import {makeAirportBoarding} from './continuum-world-airport.mjs';
 import * as THREE from 'three';
 import {expansionLocations} from './continuum-world-districts.mjs';
-import {retailLabels} from './continuum-world-retail-details.mjs';
 import {makeStationBoarding} from './continuum-world-transit.mjs';
 
 // Fixtures stay inside the shared side/counter collision envelopes. Small stock
 // is merged/instanced by material; it never adds hundreds of independent draws.
 export function makeExpansionInterior(id,meshes,override=null){
  const place=override||expansionLocations.find(l=>l.id===id);if(!place)throw Error('Unsupported World interior');
- const root=new THREE.Group(),{shape,surface,sign}=meshes;root.name=place.title;
- const label=['books','arcade'].includes(place.style)?retailLabels(meshes,place.style,place.retailLabels):null;
+ const goods=(...args)=>shopProductFactory(meshes,'ja')(...args);const root=new THREE.Group(),{shape,surface,sign}=meshes;root.name=place.title;
  const wood=surface('wood',4,0x937354),steel=surface('metal',1,0x697777),wall=surface('concrete',5,0xdcd7c9);
  const box=(mat,p,s)=>shape(root,'box',mat,p,s);
  const panel=(text,p,w=3,bg='#294a49')=>sign(root,text,p,w,bg,['#e5daca','#e7dfcb'].includes(bg)?'#344843':'#faf4e5');
@@ -55,8 +54,7 @@ export function makeExpansionInterior(id,meshes,override=null){
    shelf(side,z,2.6);
    for(let row=0;row<5;row++)for(let n=0;n<15;n++){
     const x=side*5.8,zz=z-1.18+n*.16,h=.33+(n%4)*.035;
-    box(colors[(n+row*2)%6],[x-side*.15,.3+row*.55+h/2,zz],[.72,h,.105]);
-    label(root,(n+row)%8,[x-side*.518,.3+row*.55+h/2,zz],.1,h,-side*Math.PI/2);
+    goods(root,n%2?'stories':'guide',[x-side*.15,.3+row*.55,zz],1.5,-side*Math.PI/2);
    }
   }
   panel('文学 ・ 小説',[-5.18,3.25,0],2.4).rotation.y=Math.PI/2;
@@ -64,8 +62,7 @@ export function makeExpansionInterior(id,meshes,override=null){
   panel('新刊 ・ スタッフのおすすめ',[0,2.6,-5.94],4.2,'#765d45');
   for(let i=0;i<8;i++){
    const x=-3.2+i*.8;box(wood,[x,1.75,-5.5],[.7,.07,.55]);
-   box(colors[i%6],[x,2.02,-5.56],[.46,.5,.07]);
-   panel(['旅の手帖','街を歩く','短編集','ことば'][i%4],[x,2.02,-5.51],.42,'#e7dfcb');
+   goods(root,i%2?'guide':'stories',[x,1.8,-5.56],2.2);
   }
  }else if(place.style==='food'){
   panel('たこ焼き 6個 480円 ・ 8個 620円',[0,4,-5.94],6,'#743a29');
@@ -74,7 +71,7 @@ export function makeExpansionInterior(id,meshes,override=null){
    box(0x222a29,[x,1.21,-4.8],[1.6,.08,.6]);
    for(let row=0;row<3;row++)for(let n=0;n<6;n++){
     shape(root,'cylinder',0x121c1b,[x-.64+n*.25,1.258,-5+row*.2],[.095,.012,.095]);
-    shape(root,'sphere',0xc18c48,[x-.64+n*.25,1.29,-5+row*.2],[.085,.07,.085]);
+    goods(root,'takoyaki-ball',[x-.64+n*.25,1.26,-5+row*.2],2,n*.5);
    }
   }
   box(steel,[0,2.65,-5.3],[7,.45,.95]);
@@ -83,13 +80,13 @@ export function makeExpansionInterior(id,meshes,override=null){
   for(const side of [-1,1]){
    box(wood,[side*5.8,.9,0],[1.15,1.8,5.4]);box(steel,[side*5.8,1.83,0],[1.2,.06,5.5]);
    for(let n=0;n<8;n++){
-    const z=-2.25+n*.65;shape(root,'cylinder',[0x62412c,0xdbc68d,0x3b6144][n%3],[side*5.8,2.02,z],[.09,.32,.09]);
+    const z=-2.25+n*.65;goods(root,'jar',[side*5.8,1.87,z],1.5,n*.4);
    }
    panel(side<0?'ソース ・ だし醤油':'青のり ・ かつお節',[side*5.14,2.65,0],3,'#743a29').rotation.y=-side*Math.PI/2;
   }
   for(const x of [-3.3,-2.5,-1.7]){
    box(0xd7be85,[x,1.16,-3.35],[.55,.05,.3]);
-   for(let n=0;n<6;n++)shape(root,'sphere',0xb98240,[x-.17+(n%3)*.17,1.24,-3.44+Math.floor(n/3)*.17],[.078,.072,.078]);
+   goods(root,'takoyaki',[x,1.19,-3.35],1.5);
   }
  }else if(place.style==='station'){
   panel('新幹線 → 改札・ホーム',[.2,2.65,-5.94],4.4,'#21485b');
@@ -135,12 +132,11 @@ export function makeExpansionInterior(id,meshes,override=null){
    shelf(side,z,2.6);
    for(let row=0;row<4;row++)for(let n=0;n<7;n++){
     const zz=z-1.05+n*.34;
-    box([0xbe7451,0xc9ad6d,0x758e7a,0xe0d5b9][(n+row)%4],[side*5.8,.48+row*.55,zz],[.7,.35,.28]);
-    label(root,(n+row)%8,[side*5.44,.48+row*.55,zz],.26,.33,-side*Math.PI/2);
+    goods(root,n%2?'gift-box':'postcard',[side*5.8,.3+row*.55,zz],1.5,-side*Math.PI/2);
    }
    panel(z<0?'大阪みやげ':'商店街の逸品',[side*5.16,3.15,z],2.2,'#8c4133').rotation.y=-side*Math.PI/2;
   }
-  for(let n=0;n<9;n++)box([0xc6ab6e,0xa3533e,0x6c8a7a][n%3],[-3.2+n*.65,1.22,-3.5],[.48,.23,.45]);
+  for(let n=0;n<9;n++)goods(root,'gift-box',[-3.2+n*.65,1.13,-3.5],1.5);
  }else{
   panel('見学 ・ 演奏体験 ・ レッスン',[0,2.65,-5.94],4.5);
   for(const side of [-1,1])for(const z of [-1.6,1.6]){
@@ -154,14 +150,15 @@ export function makeExpansionInterior(id,meshes,override=null){
   const x=side*3.6,z=1.4;
   box(wood,[x,.38,z],[1.7,.76,1.1]);box(wood,[x,.79,z],[2,.08,1.4]);
   if(place.style==='books')for(let n=0;n<9;n++){
-   box([0xa25745,0xc8b076,0x6d8e80][n%3],[x-.7+(n%3)*.65,.88+Math.floor(n/3)*.06,z-.35+(n%2)*.6],[.48,.055,.48]);
+   const book=goods(root,n%2?'stories':'guide',[x-.7+(n%3)*.65,.84+Math.floor(n/3)*.04,z-.35+(n%2)*.6],1.4);book.rotation.x=-Math.PI/2;
   }
-  else if(place.style==='arcade')for(let n=0;n<8;n++)shape(root,'sphere',[0xc77941,0xbcb651,0x66834f][n%3],[x-.65+(n%4)*.43,.95,z-.25+Math.floor(n/4)*.5],[.15,.15,.15]);
+  else if(place.style==='arcade')for(let n=0;n<8;n++)goods(root,['orange','pear','apple'][n%3],[x-.65+(n%4)*.43,.84,z-.25+Math.floor(n/4)*.5],1.4,n*.7);
   else if(place.style==='community'){
    box(0xded6bd,[x,.85,z],[.7,.025,.5]);box(0x39555e,[x,.99,z-.2],[.65,.3,.04]);
   }else{
    for(const dx of [-.5,.5]){shape(root,'cylinder',0xe3d9b9,[x+dx,.95,z],[.11,.25,.11]);box(0x354d43,[x+dx,.88,z+.4],[.28,.035,.18]);}
   }
  }
+ dressShopStock(root,meshes,'ja',id);
  return meshes.batch(root);
 }
