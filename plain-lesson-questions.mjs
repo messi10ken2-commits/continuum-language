@@ -13,6 +13,7 @@ const sentenceHeaders = /^(Example|Statement|Negative|Question|Short answer|Resu
 const descriptionHeaders = /^(Meaning|Interpretation|Appropriate interpretation|Strength|Focus|Function|Purpose|Reason|Difference|Time|Time order|Reference|Limit|Status|Ending sound)$/i;
 const instruction = {
  fill: 'Complete the sentence.',
+ write: 'Write the matching word or phrase.',
  order: 'Put the words in order.',
  meaning: 'Choose the meaning.',
  listen: 'Listen and choose.',
@@ -113,6 +114,29 @@ function internationalQuestion(lesson, question) {
 }
 
 export function plainQuestion(lesson, question) {
+ const simpleChoices = {
+  'Which phrase introduces a concession?': 'Choose the phrase meaning “although it is true that…”.',
+  'Which sentence supports “Debemos mejorar los autobuses”?': 'We should improve the buses. Choose a reason.',
+  'Write the formal closing taught in this lesson.': 'You are writing a work email. How do you end it?',
+  'Write the reciprocal greeting taught in this lesson after Mucho gusto.': 'Someone says “Nice to meet you”. Say “You too”.',
+  'Choose a formal closing.': 'You are writing a work email. How do you end it?',
+  'Which phrase brings several findings together?': 'Choose the phrase meaning “overall”.',
+  'Choose a restrained formal disagreement.': 'You disagree at work. Choose a polite reply.',
+  'Choose a conclusion with an explicit evidence limit.': 'The programme helped at first. Its long-term results are not known. Which sentence says this?',
+  'Choose a completed event.': 'Choose the sentence meaning “I finished the book yesterday”.'
+ };
+ if (simpleChoices[question.prompt]) {
+  const text = simpleChoices[question.prompt];
+  return {...question, prompt: text, promptTranslations: undefined, presentation: {instruction: text, body: '', learningText: true},
+   ...(question.prompt === 'Write the formal closing taught in this lesson.' ? {wordBank: ['Atentamente', 'Estimado señor', 'Le escribo para…']} : {}),
+   ...(question.prompt.startsWith('Write the reciprocal greeting') ? {wordBank: ['Gracias', 'Hasta mañana', 'Igualmente']} : {})};
+ }
+ if (question.prompt === 'Choose the background: “___ cuando sonó el teléfono.”') {
+  return present(question, 'fill', '____ cuando sonó el teléfono.', {cue: 'Talk about what was happening then.', wordToUse: 'dormir'});
+ }
+ if (question.prompt === 'Choose the counterfactual consequence: Si me hubieran avisado, ___.') {
+  return present(question, 'fill', 'Si me hubieran avisado, ____.', {meaningCue: 'You were not told, so you did not change your plans.'});
+ }
  const connectorMeanings = {
   'Cause.': 'It was raining heavily, so we stayed at home.',
   'Contrast.': 'It was raining heavily, but we went out.',
@@ -143,7 +167,7 @@ export function plainQuestion(lesson, question) {
   const item = entry && (lesson.expressions || lesson.vocabulary)?.[Number(entry[1])];
   const answer = String(question.answer);
   if (item?.example?.includes(answer)) return present(question, 'fill', item.example.replace(answer, '____'), {audio: undefined, audioSpeech: undefined});
-  return {...question, prompt: 'Write the word or phrase.\n' + recall[1], promptTranslations: undefined};
+  return present(question, 'write', '', {meaningCue: plainGapMeaning(recall[1])});
  }
  const meaning = /^What does this mean\?\s*([\s\S]+)$/.exec(prompt);
  if (meaning) return present(question, 'meaning', meaning[1], {optionsRole: question.optionsRole || 'meaning'});
@@ -158,18 +182,39 @@ export function plainQuestion(lesson, question) {
  return question;
 }
 
+export function plainGapMeaning(text) {
+ const meanings = {
+  'ask whether a time suits someone': 'Is this time OK for you?',
+  'introduces a concessive noun phrase': 'even with this difficulty',
+  'introduces a contrast': 'but',
+  'soften a request': 'ask more politely',
+  'to remove possible ambiguity': 'so the meaning is clear',
+  'to avoid ambiguity': 'so the meaning is clear',
+  'considered jointly': 'looking at everything together',
+  'the conclusion remains incomplete': 'we cannot give a final answer yet',
+  'cannot make a blanket judgment': 'we cannot say the same thing about every case',
+  'further evaluation is needed': 'we need to check this more',
+  'regarding': 'about'
+ };
+ return meanings[text] || plainMeaning(text);
+}
+
+const vocabularyGap = q => q.presentation?.body?.includes('____') || q.presentation?.instruction === instruction.write;
 function clarifyGap(lesson, question, questions) {
- if (question.type !== 'text' || question.audio || question.audioSpeech || !question.presentation?.body?.includes('____')) return question;
+ if (question.type !== 'text' || question.audio || question.audioSpeech || !vocabularyGap(question)) return question;
  const match = /^entry:(\d+):/.exec(question.coverage || '');
  if (!match) return question;
  const item = (lesson.expressions || lesson.vocabulary)?.[Number(match[1])];
  if (!item?.meaning) return question;
- // Only offer the exact phrases needed by this lesson's gaps. This bounds
- // free-text recall without changing saved answers, accepted variants or IDs.
- const wordBank = [...new Set(questions.filter(q => q.type === 'text' && /^entry:\d+:/.test(q.coverage || '') && q.presentation?.body?.includes('____')).map(q => q.answer))].sort();
+ // Bound free-text recall with the missing phrases and, when needed, other
+ // vocabulary taught here. Saved answers, accepted variants and IDs stay intact.
+ let wordBank = [...new Set(questions.filter(q => q.type === 'text' && /^entry:\d+:/.test(q.coverage || '') && vocabularyGap(q)).map(q => q.answer))].sort();
+ if (wordBank.length < 2) wordBank = [...new Set([question.answer, ...(lesson.expressions || lesson.vocabulary || []).filter(entry => entry !== item).map(entry => entry.phrase || entry.term).filter(Boolean)])].slice(0, 6).sort();
  const meaningCue = lesson.id === 'en-a1-v2-lesson-7' && Number(match[1]) === 3
-  ? 'Milk in one paper carton.' : plainMeaning(item.meaning);
- return {...question, meaningCue, ...(wordBank.length > 1 ? {wordBank} : {}),
+  ? 'Milk in one paper carton.' : plainGapMeaning(item.meaning);
+ const startWord = question.presentation.instruction === instruction.write
+  ? (['ja', 'zh'].includes(lesson.language) ? [...new Intl.Segmenter(lesson.language, {granularity: 'word'}).segment(String(question.answer))][0]?.segment : String(question.answer).split(/\s+/)[0]) : undefined;
+ return {...question, ...(!question.cue ? {meaningCue} : {}), ...(wordBank.length > 1 ? {wordBank} : {}), ...(startWord ? {startWord} : {}),
   ...(lesson.id === 'pt-b1-v2-lesson-9' ? {gapStart: String(question.answer).split(/\s+/)[0]} : {})};
 }
 
