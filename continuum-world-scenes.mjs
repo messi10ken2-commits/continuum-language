@@ -1,3 +1,4 @@
+import {readableSignInk,signLettering,signContrast} from './continuum-world-signs.mjs';
 import {makeBackgroundBuilding} from './continuum-world-background-buildings.mjs';
 import {makeTokyoTower} from './continuum-world-tokyo-tower.mjs';
 import {dressTokyoAtmosphere} from './continuum-world-tokyo-atmosphere.mjs';
@@ -204,14 +205,13 @@ export function worldMeshes({ quality = "auto" } = {}) {
       signContext = signAtlas.getContext("2d");
       signTexture = new THREE.CanvasTexture(signAtlas);
       signTexture.colorSpace = THREE.SRGBColorSpace;
+      signTexture.anisotropy = quality==='low'?2:quality==='high'?8:4;
       textures.add(signTexture);
       materials.set(
         "sign-atlas",
-        new THREE.MeshLambertMaterial({
+        new THREE.MeshBasicMaterial({
           map: signTexture,
-          emissiveMap: signTexture,
-          emissive: 0xffffff,
-          emissiveIntensity: 0.22,
+          toneMapped: false,
           alphaTest: 0.15,
         }),
       );
@@ -230,12 +230,14 @@ export function worldMeshes({ quality = "auto" } = {}) {
       c.strokeStyle = foreground + "55";
       c.lineWidth = 1;
       if (background !== "#00000000") c.strokeRect(7, 7, 498, 114);
-      c.fillStyle = foreground;
-      c.font = `500 ${text.length === 1 ? 100 : options.height ? 76 : 52}px sans-serif`;
+      c.fillStyle = readableSignInk(background,foreground);
+      const fit=signLettering(text,(line,size)=>{c.font=`700 ${size}px sans-serif`;return c.measureText(line).width;},470/letteringScale);
+      c.font = `700 ${fit.size}px sans-serif`;
       c.textAlign = "center";
       c.textBaseline = "middle";
-      c.translate(256,66);c.scale(letteringScale,1);
-      c.fillText(text, 0, 0, 470/letteringScale);
+      c.translate(256,64);c.scale(letteringScale,1);
+      const lineHeight=fit.size*1.12;
+      fit.lines.forEach((line,index)=>{const y=(index-(fit.lines.length-1)/2)*lineHeight;if(background==='#00000000'){c.strokeStyle=signContrast('#102b2a',foreground)>signContrast('#fffdf4',foreground)?'#102b2a':'#fffdf4';c.lineWidth=Math.max(1.5,fit.size*.06);c.lineJoin='round';c.strokeText(line,0,y);}c.fillText(line,0,y);});
       c.restore();
       signTexture.needsUpdate = true;
       const geometry = new THREE.PlaneGeometry(1, 1),
@@ -256,6 +258,7 @@ export function worldMeshes({ quality = "auto" } = {}) {
     mesh.position.set(...position);
     mesh.scale.set(width, height, 1);
     mesh.userData.worldBatch = mesh.userData.worldSign = true;
+    mesh.userData.worldSignAspect = width/height;
     parent.add(mesh);
     return mesh;
   };
@@ -646,8 +649,8 @@ export function shopBuilding(
       [-width / 2 + 0.8 + i * 2.1, Math.min(height - 1, 6.5), face + 0.18],
       1.8,
       i ? "#374e67" : "#a1473a",
-    );
-    a.scale.y = 1.8;
+    undefined,{height:1.8});
+
   }
   }
   if (id === "tokyo_konbini") dressHoshiExterior(meshes,group,{width,depth});

@@ -141,3 +141,37 @@ validation host, a fresh full-corpus import took about 4.15 seconds versus about
 0.56 seconds for the compressed snapshot. This measures translation preparation,
 not iPhone startup or World FPS; repeat cold/warm startup and World entry on the
 physical phone after installing the new build.
+
+## Capybara branding, readable signs and translation delivery
+
+The supplied capybara C is shared by the app header, signed-out/sidebar/mobile
+branding, illustrated/RPG branding, browser icons and the native launch screen.
+Navigation and action symbols keep their functional meanings. The static iOS
+launch image hands over to a bundled animated HTML shell before application
+initialization. Gentle CSS movement and activity dots respect Reduce Motion;
+account restoration also shows the same mark. Startup failures retain retry UI.
+
+World sign lettering now fits or wraps without horizontally squeezing long
+names, uses stronger type and sufficient contrast, and stays readable at night
+without depending on scene lighting. Transparent letters receive an outline.
+The 2048-pixel/64-slot atlas and scene geometry budgets are unchanged. Hudson's
+street sign moves in front of its support so the pole cannot cover the text.
+The browser audit captures the actual atlases from all eight cities and their
+interiors; these are asset/geometry checks, not physical-iPhone distance tests.
+
+Light, Standard and review feedback display each model sentence once and retain distinct authored
+meanings/explanations. Translation delivery uses at most two requests of four
+items, prioritizes the active question and primes the next Light/Standard question.
+Malformed translations still isolate and retry; busy responses retry at most
+twice. Public translations have a pool-scoped, bounded 256-entry/10-minute memory
+cache in addition to the database cache. Authentication, source allowlisting,
+locale/context/revision cache keys and exact learning-text validation remain in
+force. Provider concurrency remains bounded to the previous six-worker maximum.
+A cache miss can still wait for the provider; no fixed network latency is promised.
+
+After `git pull --ff-only`, run `npm run ios:sync` and Run **App** on your iPhone
+in Xcode. Keep existing signing settings and your local dependency-lock changes.
+
+The startup overlay is dismissed by the shared root for both the main app and
+direct Privacy Settings entry, so it cannot block consent controls. Privacy
+consent/revocation browser checks cover the direct-entry route.

@@ -16,7 +16,7 @@ test('a rejected translation batch splits once and does not discard unrelated pe
   const rows=Object.values(appliedScenarios).flat().slice(0,10);
   for(const q of rows)runtime.t(q.prompt,q.sourceLesson.startsWith('pt-')?'pt':q.sourceLesson.startsWith('ja-')?'ja':q.sourceLesson.startsWith('en-')?'en':'es');
   for(let i=0;i<50&&runtime.interfaceStatus().running;i++)await new Promise(r=>setTimeout(r,2));
-  assert.equal(requests[0].length,10);assert.ok(requests.slice(1).every(items=>items.length<=4));assert.equal(requests.length,4);assert.equal(runtime.interfaceStatus().failed,false);
+  assert.equal(requests[0].length,4);assert.ok(requests.slice(1).every(items=>items.length<=4));assert.equal(requests.length,7);assert.equal(runtime.interfaceStatus().failed,false);
   for(const q of rows)assert.ok(runtime.t(q.prompt,q.sourceLesson.startsWith('pt-')?'pt':q.sourceLesson.startsWith('ja-')?'ja':q.sourceLesson.startsWith('en-')?'en':'es').startsWith('訳文：'));
  }finally{globalThis.fetch=oldFetch;if(oldStorage===undefined)delete globalThis.localStorage;else globalThis.localStorage=oldStorage;}
 });

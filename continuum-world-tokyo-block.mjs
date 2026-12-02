@@ -60,9 +60,9 @@ export function dressTokyoBlock(meshes, group, {width, depth, height, id}) {
     shape(group,'box',0x3a3832,[0,2.95,face+.3],[2.3,.055,.65]);
     shape(group,'box',0xffddb0,[0,2.91,face+.34],[1.85,.015,.16],true);
   }
-  sign(group,'東京 ・ こもれび通り',[width/2-.5,1.8,face+.13],.75,'#315e68','#edf0de').scale.y=.6;
+  sign(group,'東京 ・ こもれび通り',[width/2-.5,1.8,face+.13],.75,'#315e68','#edf0de',{height:.6});
   // An accessible route stays in the middle; all notices are on the facade.
-  sign(group,'営業中',[.82,1.72,face+.15],.28,'#ede2c7','#46533f').scale.y=.4;
+  sign(group,'営業中',[.82,1.72,face+.15],.28,'#ede2c7','#46533f',{height:.4});
   for(const side of [-1,1]) {
     const x=side*(width/2-.18);
     shape(group,'cylinder',metal,[x,3.3,face+.18],[.038,6.45,.038]);
@@ -70,13 +70,13 @@ export function dressTokyoBlock(meshes, group, {width, depth, height, id}) {
     shape(group,'box',0x687674,[x,1,face-.17],[.25,.5,.2]);
   }
   // Upper tenant signage and shallow wire conduits break the perfectly clean box.
-  const tenant = sign(group,cafe?'2F  語学教室 ・ 受付':'2F  歯科 ・ 予約受付',[0,Math.min(height-.4,6.6),face+.17],5.5,cafe?'#465e6a':'#737b65','#f0ead7');
-  tenant.scale.y=.3;
+  const tenant = sign(group,cafe?'2F  語学教室 ・ 受付':'2F  歯科 ・ 予約受付',[0,Math.min(height-.4,6.6),face+.17],5.5,cafe?'#465e6a':'#737b65','#f0ead7',{height:.3});
+
   const columnX=width/2-.25;
   shape(group,'box',0xe7e2d1,[columnX,6,face+.5],[.55,2.2,.15]);
   for(const [i,glyph] of (cafe?['珈','琲','軽','食']:['食','品','雑','貨']).entries()) {
-    const panel=sign(group,glyph,[columnX,6.7-i*.45,face+.59],1.5,'#00000000','#344647');
-    panel.scale.y=.38;
+    const panel=sign(group,glyph,[columnX,6.7-i*.45,face+.59],1.5,'#00000000','#344647',{height:.38});
+
   }
   shape(group,'box',dark,[0,4.08,face+.17],[width-.25,.035,.06]);
 }
@@ -90,8 +90,8 @@ export function makeTokyoRoadMarkings(meshes, root) {
     shape(root, "box", paving, [x,.045,0], [22,.02,8]).castShadow = false;
   // Flush paint: geometry adds no new obstruction to movement.
   for(const [i,letter] of ['止','ま','れ'].entries()) {
-    const mark=sign(root,letter,[-2.1,.076,10+i*.85],3,'#00000000','#e4e0ca');
-    mark.scale.y=.72;
+    const mark=sign(root,letter,[-2.1,.076,10+i*.85],3,'#00000000','#e4e0ca',{height:.72});
+
     mark.rotation.x=-Math.PI/2;
     mark.castShadow=false;
   }

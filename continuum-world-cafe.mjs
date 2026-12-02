@@ -39,7 +39,7 @@ export function makeCafeInterior(meshes) {
   shape(root,'box',ivory,[0,1.7,-5.65],[11.1,.07,.62]);
   sign(root,'KOMOREBI COFFEE',[0,2.98,-5.87],4.3,'#322d25','#f7edce');
   for(const [x,text] of [[-3.9,'ブレンド  ¥350  /  カフェラテ  ¥450'],[0,'ミラノ風サンド  ¥490'],[3.9,'ケーキセット  ¥680']]) {
-    const board=sign(root,text,[x,2.2,-5.85],3.5,'#3c352d','#fff5d8');board.scale.y=.65;
+    const board=sign(root,text,[x,2.2,-5.85],3.5,'#3c352d','#fff5d8',{height:.65});
   }
   const cup=(x,y,z)=>{
     shape(root,'cylinder',ivory,[x,y,z],[.052,.10,.052]);
@@ -113,6 +113,6 @@ export function dressCafeExterior(meshes,root,{width,depth}) {
       shape(root,'cylinder',cream,[x+dx,.79,face-.18],[.045,.09,.045]);
     }
     shape(root,'box',cream,[x,2.55,face+.08],[3.4,.7,.025]);
-    sign(root,side<0?'ブレンド 350円 ・ モーニング':'サンドイッチ ・ ケーキ',[x,2.55,face+.12],3.2,'#eee7d1','#40382d').scale.y=.6;
+    sign(root,side<0?'ブレンド 350円 ・ モーニング':'サンドイッチ ・ ケーキ',[x,2.55,face+.12],3.2,'#eee7d1','#40382d',{height:.6});
   }
 }

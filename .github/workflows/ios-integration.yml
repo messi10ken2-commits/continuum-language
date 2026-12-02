@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [main]
-    paths: ['native-ios.css', 'native-presentation*', 'native-runtime.mjs', 'native-localization-build*', 'localization-protection.mjs', 'localization-corpus.mjs', 'vite.config.mjs', 'ios/**', 'scripts/qa-native-presentation.mjs', '.github/workflows/ios-integration.yml']
+    paths: ['BrandIcon.jsx', 'brand.css', 'assets/capybara-icon.png', 'native-entry.mjs', 'index.html', 'scripts/qa-capybara-update.mjs', 'native-ios.css', 'native-presentation*', 'native-runtime.mjs', 'native-localization-build*', 'localization-protection.mjs', 'localization-corpus.mjs', 'vite.config.mjs', 'ios/**', 'scripts/qa-native-presentation.mjs', '.github/workflows/ios-integration.yml']
   push:
     branches: ['codex/ios-*', '!codex/ios-app-polish']
     paths-ignore: ['docs/**']
@@ -37,12 +37,16 @@ jobs:
           printf 'FFMPEG_BIN=%s\n' "$(command -v ffmpeg)" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npx playwright install --with-deps webkit
+      - run: npm run build:native
       - run: node scripts/qa-native-presentation.mjs
+      - run: node scripts/qa-capybara-update.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: native-presentation
-          path: .media-build/native-presentation/
+          path: |
+            .media-build/native-presentation/
+            .media-build/capybara-update/
   native-build:
     runs-on: macos-26
     timeout-minutes: 45

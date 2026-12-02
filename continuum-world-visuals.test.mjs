@@ -28,7 +28,7 @@ import {
 // Geometry/material tests need no GPU; browser QA verifies actual textures and light.
 function canvasDocument() {
   const context = new Proxy(
-    {},
+    {measureText:text=>({width:String(text).length*30})},
     {
       get: (o, k) =>
         o[k] ||

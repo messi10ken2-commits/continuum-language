@@ -1,3 +1,4 @@
+import {explanationAfterModel} from './lesson-answer-details.mjs';
 import React,{useState,useSyncExternalStore} from 'react';
 import {t,tf,interfaceLanguage,subscribeInterface,interfaceSnapshot,interfaceStatus,lessonTranslationState,retryInterfaceTranslations} from './interface-runtime.mjs';
 import {displayLanguageOptions} from './answer-language.mjs';
@@ -17,8 +18,8 @@ export default function LessonText({text,language='',translated,values,children,
  </span>;
 }
 export function LessonFeedback({question,answer,language}){
- const {source,values,note,original}=feedbackParts(question,answer);
- return values.length?<><LessonText text={source} values={values}/><LessonText text={note} language={language}/></>:<LessonText text={original} language={language}/>;
+ const {source,values,displayNote,expected,original}=feedbackParts(question,answer);
+ return values.length?<><LessonText text={source} values={values}/><LessonText text={displayNote} language={language}>{value=>explanationAfterModel(value,expected)}</LessonText></>:<LessonText text={original} language={language}/>;
 }
 
 export function LessonOption({question,value,lesson}){return displayLanguageOptions(question,lesson)?<LessonText text={value} interactive={false}/>:value;}

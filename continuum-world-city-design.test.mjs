@@ -180,3 +180,16 @@ test('Barcelona upper windows stay on the flat frontage between chamfered corner
   root.traverse(o=>{if(o.isMesh&&o.material.name==='identity-glass-barcelona'&&o.position.y>4.4){count++;const box=new THREE.Box3().setFromObject(o);assert.ok(box.min.x>=-edge&&box.max.x<=edge,'no window extends over the chamfered wall edge');}});assert.ok(count>0);
  }}finally{m.dispose();globalThis.document=previous;}
 });
+
+test('Hudson street lettering sits in front of its support instead of behind the pole',()=>{
+ const previous=globalThis.document;globalThis.document={createElement:()=>({width:1024,height:1024,getContext:()=>ctx})};
+ const m=worldMeshes({quality:'low'});let sign,terminal;
+ try{
+  const meshes={...m,batch:root=>root,sign:(parent,text,...args)=>{const mesh=m.sign(parent,text,...args);if(text==='HUDSON')sign=mesh;if(String(text).startsWith('DEPARTURES'))terminal=mesh;return mesh;}};
+  const root=makeInternationalCity(meshes,'en','outdoors');root.updateMatrixWorld(true);assert.ok(sign);
+  const point=sign.getWorldPosition(new THREE.Vector3()),eye=point.clone().add(new THREE.Vector3(0,0,12));
+  const ray=new THREE.Raycaster(eye,point.clone().sub(eye).normalize(),0,12.01),hits=ray.intersectObject(root,true);
+  assert.equal(hits[0]?.object,sign,'lettering is the first visible surface along its centre sight line');
+  assert.ok(terminal);for(const target of [sign,terminal]){const streetEye=new THREE.Vector3(0,1.7,12),aim=target.getWorldPosition(new THREE.Vector3()),direction=aim.clone().sub(streetEye);const sight=new THREE.Raycaster(streetEye,direction.clone().normalize(),0,direction.length()+.01);assert.equal(sight.intersectObject(root,true)[0]?.object,target,'street sign and terminal name remain independently visible from the street');}
+ }finally{m.dispose();globalThis.document=previous;}
+});

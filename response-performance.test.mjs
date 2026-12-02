@@ -20,9 +20,10 @@ test('translation batches cache reads/writes and preserves duplicate request ent
   assert.equal(queries.length,2,'one read and one atomic write regardless of batch size');
   assert.equal(generations,1);assert.equal(output.translations.length,16);
   queries=[];await handleLocalization(options);
-  assert.equal(queries.length,1,'warm batch needs one database round trip');
+  assert.equal(queries.length,0,'a validated hot batch needs no database round trip');
   assert.equal(generations,1);assert.equal(output.translations.length,16);
   assert.ok(output.translations.every(x=>x.text==='動画の全文スクリプトを読む'));
+  queries=[];await handleLocalization({...options,pool:{query:options.pool.query}});assert.equal(queries.length,1,'a cold backend still resolves the whole persisted batch in one read');assert.equal(generations,1);assert.equal(output.translations.length,16);
  }finally{await db.close();}
 });
 

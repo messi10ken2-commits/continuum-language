@@ -1,3 +1,4 @@
+import {uniqueAnswerDetail,explanationAfterModel} from './lesson-answer-details.mjs';
 import ImmersiveMaterial from './ImmersiveMaterial.jsx';
 import {useLightMotion} from './light-motion.mjs';
 import LessonMilestone from './LessonMilestone.jsx';
@@ -6,6 +7,7 @@ import React,{forwardRef,useEffect,useImperativeHandle,useLayoutEffect,useMemo,u
 import {ArrowRight,CheckCircle2,Lightbulb,Flame,Star,BookOpenCheck,Headphones,X} from 'lucide-react';
 import {t,tf,interfaceLanguage} from './interface-runtime.mjs';
 import LessonText from './LessonText.jsx';
+import {primeLessonQuestion} from './interface-runtime.mjs';
 import {lightActivities,lightAnswer,lightCorrect,lightLessonVersion,lightLessonPassed,validLightState} from './light-learning-model.mjs';
 import {nextLightLesson,lightRoute} from './light-route.mjs';
 import {getLesson} from './course.mjs';
@@ -135,6 +137,7 @@ export default forwardRef(function LightLesson({lesson,user,suspended,onExit,onS
  const exit=async()=>{if(await persist()){stopSentenceAudio();onExit()}};
  const next=async()=>{const a=activities[state.steps.length],answer=a.type==='observe'?true:lightAnswer(a,state.choice);if(!lightCorrect(a,answer))return;prepareFeedbackSound({retry:true});const value={...blank(state.version),steps:[...state.steps,{answer,hint:state.hint,missed:!!state.missed}]};if(await persist(value)){stopSentenceAudio();if(value.steps.length===activities.length){setFinishedHere(true);setPhase('result')}}};
  const restart=()=>{setRecord({id:crypto.randomUUID(),revision:0});setState(blank());setFinishedHere(false);setPhase('intro');setError('')};
+ useEffect(()=>{for(const activity of activities.slice(state.steps.length,state.steps.length+2))primeLessonQuestion(activity.question,language);},[activities,state.steps.length,language]);
  const a=activities[state.steps.length],good=a&&lightCorrect(a,lightAnswer(a,state.choice)),nextLesson=passed?nextLightLesson(lesson):null;
  const choose=value=>{if(state.checked&&!good)setState(s=>({...s,choice:value,checked:false}));else setState(s=>({...s,choice:value}))};
  const combo=state.missed?0:evidence.combo+(state.checked&&good?1:0);
@@ -212,12 +215,13 @@ function sameLightDraft(a,b){
 function spokenText(a){
  return a.audio||((a.type==='listen'||a.type==='build'&&!a.promptMeaning)?a.model:null);
 }
-function LightAnswerDetails({activity:a,language}){
- const spoken=spokenText(a),answer=a.type==='build'?a.model:a.meaning;
+export function LightAnswerDetails({activity:a,language}){
+ const spoken=spokenText(a),answer=uniqueAnswerDetail(a.type==='build'?a.model:a.meaning,spoken);
+ const note=uniqueAnswerDetail(a.question?.note||a.guidance,spoken,answer,a.model);
  return <div className="town-answer-detail">
   {spoken&&<p lang={a.audioLocale||a.locale} dir="auto">{spoken}</p>}
   {answer&&answer!==spoken&&<p>{a.optionsNative||a.meaningNative||a.type==='build'?<span lang={a.locale} dir="auto">{answer}</span>:<LessonText text={answer} language={language}/>}</p>}
-  {(a.question?.note||a.guidance)&&<p><LessonText text={a.question?.note||a.guidance} language={language}/></p>}
+  {note&&<p><LessonText text={note} language={language}>{value=>explanationAfterModel(value,spoken,answer,a.model)}</LessonText></p>}
  </div>;
 }
 export function LightPracticeHistory({user,language,onStart}){const [records,setRecords]=useState([]),[failed,setFailed]=useState(false);useEffect(()=>{let live=true;setRecords([]);setFailed(false);if(user?.role!=='learner')return;lightApi('').then(d=>{if(live)setRecords(d.records||[])}).catch(()=>{if(live)setFailed(true)});return()=>{live=false}},[user?.id,language]);const rows=records.filter(r=>(getLesson(r.lesson)?.language||'es')===language);return user?.role==='learner'?<details className="panel light-history"><summary>{t('Light practice history')}</summary>{failed?<p>{t('Could not load light practice. Try again.')}</p>:rows.length?<ul>{rows.map(r=><li key={r.id}><button onClick={()=>onStart?.(r.lesson)}><LessonText text={getLesson(r.lesson)?.title||r.lesson} language={language}/></button><span>{t(r.completedAt?'Guided practice complete':'Resume light practice')} · {new Date(r.at).toLocaleDateString(interfaceLanguage())}</span>{r.state.steps.length>0&&r.state.steps.every(step=>typeof step.missed==='boolean')&&<small>{tf('First try: {0}/{1} · Hints: {2}',[lightRoundEvidence(r.state.steps).firstCorrect,r.state.steps.length,lightRoundEvidence(r.state.steps).hints])}</small>}</li>)}</ul>:<p>{t('No light practice saved yet.')}</p>}</details>:null}

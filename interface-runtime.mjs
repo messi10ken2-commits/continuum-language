@@ -1,3 +1,4 @@
+import {explanationAfterModel} from './lesson-answer-details.mjs';
 import {immersiveHeadingTranslation} from './immersive/heading-copy.mjs';
 import {isInstructionContext,exerciseContextCopy} from './exercise-context.mjs';
 import {displayLanguageOptions} from './answer-language.mjs';
@@ -12,13 +13,13 @@ try{locale=localStorage.getItem('continuumInterfaceLanguage')||detectedInterface
 const protections=new WeakMap();
 function protectionFor(source){if(!source)return null;if(!protections.has(source))protections.set(source,protectSource(source));return protections.get(source);}
 const listeners=new Set(),cache=new Map(),queue=new Map(),failed=new Map(),inFlight=new Set();
-let version=0,scheduled=false,running=false,account=null,binding=0,saving=false,preferenceError=false,selectionRevision=0;
+let version=0,scheduled=false,running=0,account=null,binding=0,saving=false,preferenceError=false,selectionRevision=0;
 try{const stored=JSON.parse(localStorage.getItem('continuumInterfaceTranslations:'+translationRevision)||'[]');for(const [key,value] of stored)if(typeof key==='string'&&typeof value==='string')cache.set(key,value);}catch{}
 const emit=()=>{version++;for(const fn of listeners)fn();};
 export const subscribeInterface=fn=>{listeners.add(fn);return()=>listeners.delete(fn)};
 export const interfaceSnapshot=()=>version;
 export const interfaceLanguage=()=>locale;
-export const interfaceStatus=()=>({running:running||queue.size>0,failed:failed.size>0,saving,preferenceError});
+export const interfaceStatus=()=>({running:running>0||queue.size>0,failed:failed.size>0,saving,preferenceError});
 export function setInterfaceLanguage(id,{persist=true}={}){if(!validInterfaceLanguage(id))return;locale=id;failed.clear();queue.clear();if(typeof document!=='undefined'){document.documentElement.lang=id==='zh'?'zh-Hans':id;document.documentElement.dir=interfaceDirection(id)}if(persist)try{localStorage.setItem('continuumInterfaceLanguage',id)}catch{}emit();}
 export async function bindInterfaceAccount(user){
  const token=++binding,selectionAtStart=selectionRevision;account=user?.id||null;preferenceError=false;
@@ -59,21 +60,26 @@ export function lessonTranslationState(value,learningLanguage=''){
  if(cache.has(key)&&(!protection||keepsLocalizedInstructions({text:value.trim(),protection},cache.get(key))))return {status:'ready',text:rendered};
  return {status:!source||failed.has(key)||!account?'unavailable':'pending',text:rendered};
 }
-export function primeLessonQuestion(question,language){if(!question)return;for(const field of ['prompt','note'])t(question[field],language);if(displayLanguageOptions(question,{language}))for(const value of question.options||[])t(value);}
-function schedule(){if(scheduled||running||!account||!queue.size)return;scheduled=true;queueMicrotask(()=>{scheduled=false;void flush()});}
-async function flush(){if(running||!account||!queue.size)return;running=true;emit();
- const requestLocale=locale,requestBinding=binding,items=[];let length=0,responseStatus=0;const batchLimit=queue.values().next().value?.smallBatch?4:16;
- for(const [key,item] of queue){if(item.locale!==requestLocale){queue.delete(key);continue;}if(items.length>=(items.some(i=>i.singleBatch)||item.singleBatch?1:batchLimit)||length+item.text.length>14000)break;items.push({...item,key});inFlight.add(key);queue.delete(key);length+=item.text.length;}
+export function primeLessonQuestion(question,language){
+ if(!question)return;
+ const prime=(text,scope='')=>{t(text,scope);const item=queue.get(locale+':'+translationKey(text?.trim(),scope));if(item)item.priority=true;};
+ prime(question.presentation?.instruction||question.prompt,language);prime(question.note,language);
+ if(displayLanguageOptions(question,{language}))for(const value of question.options||[])prime(value);
+}
+function schedule(){if(scheduled||running>=2||!account||!queue.size)return;scheduled=true;queueMicrotask(()=>{scheduled=false;while(running<2&&account&&queue.size)void flush()});}
+async function flush(){if(running>=2||!account||!queue.size)return;running++;emit();
+ const requestLocale=locale,requestBinding=binding,items=[];let length=0,responseStatus=0;const batchLimit=4;
+ for(const [key,item] of [...queue].sort((a,b)=>Number(!!b[1].priority)-Number(!!a[1].priority))){if(item.locale!==requestLocale){queue.delete(key);continue;}if(items.length>=(items.some(i=>i.singleBatch)||item.singleBatch?1:batchLimit)||length+item.text.length>14000)break;items.push({...item,key});inFlight.add(key);queue.delete(key);length+=item.text.length;}
  try{if(!items.length)return;const r=await fetch('/api/localization',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({locale:requestLocale,items:items.map(({text,language})=>({text,language}))})});responseStatus=r.status;if(!r.ok)throw Error();const d=await r.json();const returned=new Map((d.translations||[]).map(x=>[x.id,x.text]));for(const item of items){const text=returned.get(item.id);if(typeof text!=='string'||!keepsLocalizedInstructions({text:item.text,protection:protectionFor(translationSource(item.text,item.language))},text)){failed.set(item.key,item);continue;}failed.delete(item.key);cache.set(item.key,text);}
   while(cache.size>3500)cache.delete(cache.keys().next().value);
   try{localStorage.setItem('continuumInterfaceTranslations:'+translationRevision,JSON.stringify([...cache]))}catch{}
- }catch{if(requestBinding===binding&&requestLocale===locale){for(const item of items){if(responseStatus===503&&items.length>4&&!item.smallBatch)queue.set(item.key,{...item,smallBatch:true});else if(responseStatus===503&&items.length>1&&!item.singleBatch)queue.set(item.key,{...item,singleBatch:true});else failed.set(item.key,item);}}}
- finally{for(const item of items)inFlight.delete(item.key);running=false;emit();schedule();}
+ }catch{if(responseStatus===429&&items.every(item=>(item.busyAttempts||0)<2))await new Promise(resolve=>setTimeout(resolve,1000*(1+(items[0]?.busyAttempts||0))));if(requestBinding===binding&&requestLocale===locale){for(const item of items){if(responseStatus===429&&(item.busyAttempts||0)<2){queue.set(item.key,{...item,busyAttempts:(item.busyAttempts||0)+1});continue;}if(responseStatus===503&&items.length>4&&!item.smallBatch)queue.set(item.key,{...item,smallBatch:true});else if(responseStatus===503&&items.length>1&&!item.singleBatch)queue.set(item.key,{...item,singleBatch:true});else failed.set(item.key,item);}}}
+ finally{for(const item of items)inFlight.delete(item.key);running--;emit();schedule();}
 }
 export function retryInterfaceTranslations(){for(const [key,item] of failed)queue.set(key,item);failed.clear();emit();schedule();}
 export function tf(source,values){return t(source).replace(/\{(\d+)\}/g,(token,index)=>index<values.length?String(values[index]):token);}
 
-export function localizedFeedback(q,answer,language){const {source,values,note,original}=feedbackParts(q,answer);if(locale==='en')return original;if(!values.length)return t(original,language);return tf(source,values)+t(note,language);}
+export function localizedFeedback(q,answer,language){const {source,values,displayNote,expected,original}=feedbackParts(q,answer);if(!values.length)return t(original,language);return tf(source,values)+explanationAfterModel(t(displayNote,language),expected);}
 
 export function optionText(q,value,lesson){return displayLanguageOptions(q,lesson)?t(value):value;}
 

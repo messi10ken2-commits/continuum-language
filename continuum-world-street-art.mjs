@@ -328,8 +328,8 @@ export function dressShopfront(
       1.12,
       "#efe9d6",
       "#344647",
-    );
-    poster.scale.y = 2.6;
+    {height:2.6});
+
   }
   // Subtle mullion reflections and a small utility conduit break perfect facades.
   shape(

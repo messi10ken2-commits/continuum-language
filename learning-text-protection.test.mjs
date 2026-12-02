@@ -59,7 +59,8 @@ test('server repairs a poisoned cache entry and rejects a provider result that c
  await handleLocalization({...args,translate:async()=>['これはどういう意味ですか？ '+sentence]});
  assert.equal(output.status,200);assert.equal(writes,1);assert.ok(output.data.translations[0].text.includes(sentence));
  await handleLocalization({...args,translate:async()=>{throw Error('valid cache should be reused')}});assert.equal(writes,1);
- cache.set(key,'別の誤訳');await assert.rejects(handleLocalization({...args,translate:async()=>['英文まで翻訳された値']}),e=>e.status===503);assert.equal(writes,1);
+ // A new backend pool exercises the durable cache rather than its validated hot copy.
+ cache.set(key,'別の誤訳');await assert.rejects(handleLocalization({...args,pool:{query:pool.query},translate:async()=>['英文まで翻訳された値']}),e=>e.status===503);assert.equal(writes,1);
 });
 
 
