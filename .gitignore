@@ -9,3 +9,6 @@ audio-rebuild/
 !.env.sample
 
 dist-native/
+
+__pycache__/
+*.pyc

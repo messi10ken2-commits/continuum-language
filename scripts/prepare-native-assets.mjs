@@ -1,6 +1,8 @@
-import {cp,mkdir,readFile,readdir,stat} from 'node:fs/promises';
+import {nativeBuildInfo} from '../native-build-info.mjs';
+import {cp,mkdir,readFile,readdir,stat,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const root=new URL('../',import.meta.url);
+await writeFile(new URL('dist-native/build-info.json',root),JSON.stringify(nativeBuildInfo(),null,2)+'\n');
 for(const directory of ['fonts','flags']){await mkdir(new URL('dist-native/'+directory,root),{recursive:true});await cp(new URL('public/'+directory,root),new URL('dist-native/'+directory,root),{recursive:true});}
 async function files(path){const entries=await readdir(path,{withFileTypes:true});return (await Promise.all(entries.map(e=>e.isDirectory()?files(new URL(e.name+'/',path)):new URL(e.name,path)))).flat();}
 let bytes=0;const assets=await files(new URL('dist-native/',root)),scripts=[];

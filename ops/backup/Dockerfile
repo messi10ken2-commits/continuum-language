@@ -6,4 +6,5 @@ WORKDIR /backup
 COPY backup.py /backup/backup.py
 COPY recovery.py /backup/recovery.py
 COPY drive_mirror.py /backup/drive_mirror.py
+COPY rehearse.py /backup/rehearse.py
 ENTRYPOINT ["python3", "/backup/backup.py"]

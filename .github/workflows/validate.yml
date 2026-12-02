@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, 'security/**']
+    branches: [main, 'security/**', 'codex/release-readiness']
 concurrency:
   group: validate-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -40,7 +40,7 @@ jobs:
           retention-days: 7
   plain-lessons:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -112,7 +112,8 @@ jobs:
             .media-build/language-records
           if-no-files-found: ignore
       - run: npm run audit:language
-      - run: npm audit --omit=dev
+      - run: npm audit --audit-level=low
+      - run: node scripts/audit-release-security.mjs --scan-only
       - name: Build production image
         run: docker build --tag continuum-security-check .
       - name: Verify production runtime and unprivileged user
@@ -121,8 +122,13 @@ jobs:
           test "$(docker run --rm continuum-security-check id -u)" != "0"
 
   tests:
+    name: Regression shard ${{ matrix.shard }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -136,10 +142,42 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y ffmpeg
           fi
-          "$FFMPEG_BIN" -version
       - run: npm ci
       - run: npm run build
-      - run: npm run test:qa
+      - name: Run isolated regression shard with complete TAP diagnostics
+        env:
+          QA_SHARD_INDEX: ${{ matrix.shard }}
+          QA_SHARD_COUNT: 4
+          NODE_OPTIONS: --max-old-space-size=4096
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p .media-build/regression
+          npm run test:qa:shard 2>&1 | tee .media-build/regression/results.tap
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-shard-${{ matrix.shard }}
+          path: .media-build/regression/
+          include-hidden-files: true
+          retention-days: 7
+
+  native-release:
+    uses: ./.github/workflows/ios-device-build.yml
+
+  restore-safety:
+    uses: ./.github/workflows/operations-recovery.yml
+
+  release-gate:
+    if: always()
+    needs: [tests, operations, plain-lessons, immersion, validate, native-release, restore-safety]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every release validation job to succeed
+        env:
+          REQUIRED_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          node -e 'const n=JSON.parse(process.env.REQUIRED_RESULTS);const bad=Object.entries(n).filter(([,v])=>v.result!=="success");if(bad.length){console.error("Release blocked:",bad.map(([k,v])=>k+"="+v.result).join(", "));process.exit(1)}console.log("All required release checks passed")'
 
   immersion:
     runs-on: ubuntu-24.04

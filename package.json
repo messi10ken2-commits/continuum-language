@@ -42,7 +42,13 @@
     "ios:sync": "npm run build:native && cap sync ios",
     "ios:open": "cap open ios",
     "ios:check": "node scripts/check-native-project.mjs",
-    "test:native": "node --test native-*.test.mjs"
+    "test:native": "node --test native-*.test.mjs",
+    "ios:update": "bash scripts/update-iphone.sh",
+    "ios:verify-bundle": "node scripts/check-native-bundle.mjs",
+    "test:qa:shard": "node scripts/run-regression-shard.mjs",
+    "release:security": "node scripts/audit-release-security.mjs",
+    "release:measure": "node scripts/measure-reliability.mjs",
+    "release:measure:production": "node scripts/measure-reliability.mjs --production"
   },
   "dependencies": {
     "@apple/app-store-server-library": "3.1.0",
