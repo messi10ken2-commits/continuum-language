@@ -1,5 +1,12 @@
 import {startWorldMusic} from './continuum-world-music.mjs';
 let primed=null,primeTimer=null;
+let preparePlayback=()=>Promise.resolve();
+export function configureWorldPlayback(prepare){preparePlayback=prepare||(()=>Promise.resolve());}
+function resumePlayback(context,allowed=()=>true){
+ // Resume in the trusted gesture too; the native bridge completes asynchronously.
+ void context.resume().then(()=>{if(!allowed()&&context.state!=='closed')return context.suspend();}).catch(()=>{});
+ void Promise.resolve().then(preparePlayback).then(()=>{if(allowed())return context.resume();}).catch(()=>{});
+}
 const audioType=()=>globalThis.AudioContext||globalThis.webkitAudioContext;
 
 // Called by the trusted Explore Tokyo click before the lazy World import. Safari
@@ -9,7 +16,7 @@ export function prepareWorldAudio(storageKey) {
  const Audio=audioType();if(!Audio)return false;
  try{
   if(!primed||primed.state==='closed')primed=new Audio();
-  void primed.resume().catch(()=>{});clearTimeout(primeTimer);
+  resumePlayback(primed,()=>context.state!=='closed');clearTimeout(primeTimer);
   const context=primed;primeTimer=setTimeout(()=>{if(primed===context){primed=null;void context.close().catch(()=>{});}},10000);
   return true;
  }catch{return false;}
@@ -42,7 +49,7 @@ export function createWorldAmbience({musicFactory=startWorldMusic}={}) {
   ambientGain.gain.setTargetAtTime(enabled&&active?volume*.08*(ducked?.3:1):0,time,.15);
   musicGain.gain.setTargetAtTime(musicEnabled&&active?volume*.5*(ducked ? .10 : 1):0,time,ducked||!musicEnabled||volume===0 ? .10 : .65);
   music?.setActive(wanted()&&musicEnabled);
-  if(wanted())void context.resume().then(()=>{if(context===current&&!wanted())void current.suspend().catch(()=>{});}).catch(()=>{});
+  if(wanted())resumePlayback(current,()=>context===current&&!disposed&&wanted());
   else if(!active)void current.suspend().catch(()=>{});
   else suspendTimer=setTimeout(()=>{if(context===current&&!wanted())void current.suspend().catch(()=>{});},280);
  }
@@ -53,7 +60,7 @@ export function createWorldAmbience({musicFactory=startWorldMusic}={}) {
   setMusicEnabled(value,level=volume){if(disposed)return false;musicEnabled=!!value;volume=Number.isFinite(level)?Math.max(0,Math.min(1,level)):.2;if(musicEnabled&&!ensure())return false;if(musicEnabled&&!music)music=musicFactory(context,musicGain);sync();return true;},
   setDucked(value){if(disposed)return;ducked=!!value;sync();},
   setActive(value){if(disposed)return;active=!!value;sync();},
-  unlock(){if(disposed||!(enabled||musicEnabled))return false;if(context?.state==='running')return true;if(!ensure())return false;sync();return true;},
+  unlock(){if(disposed||!(enabled||musicEnabled))return false;if(!ensure())return false;sync();return true;},
   dispose(){if(disposed)return;disposed=true;clearTimeout(suspendTimer);music?.dispose();source?.stop();source?.disconnect();filter?.disconnect();ambientGain?.disconnect();musicGain?.disconnect();if(context)void context.close().catch(()=>{});context=null;source=null;music=null;},
  };
 }

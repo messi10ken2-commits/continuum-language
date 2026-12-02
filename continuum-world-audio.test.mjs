@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createWorldAmbience, prepareWorldAudio } from "./continuum-world-audio.mjs";
+import { createWorldAmbience, prepareWorldAudio, configureWorldPlayback } from "./continuum-world-audio.mjs";
 
 function audioFixture() {
   const contexts = [];
@@ -150,4 +150,13 @@ test('the trusted World opening gesture primes one reusable context and respects
   const sound=createWorldAmbience({musicFactory:()=>({setActive(){},dispose(){}})});sound.setMusicEnabled(true);assert.equal(contexts.length,1);
   sound.dispose();assert.equal(contexts[0].closed,1);
  });}finally{globalThis.localStorage=old;}
+});
+test('a running Web Audio context still reactivates native playback after an OS-session interruption',async()=>{
+ const {Context,contexts}=audioFixture();let prepares=0;
+ configureWorldPlayback(async()=>{prepares++});
+ try{await withAudio(Context,async()=>{
+  const sound=createWorldAmbience({musicFactory:()=>({setActive(){},dispose(){}})});sound.setMusicEnabled(true,.3);await new Promise(r=>setImmediate(r));assert.equal(contexts[0].state,'running');const before=prepares;
+  assert.equal(sound.unlock(),true);await new Promise(r=>setImmediate(r));assert.ok(prepares>before,'reactivate OS playback even when Web Audio reports running');
+  sound.setActive(false);await new Promise(r=>setImmediate(r));assert.equal(contexts[0].state,'suspended');sound.dispose();
+ });}finally{configureWorldPlayback();}
 });

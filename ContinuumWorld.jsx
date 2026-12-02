@@ -239,7 +239,10 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
   }, [user.id]);
   useEffect(() => {
     ambience.current = createWorldAmbience();
+    const resume=()=>{if(!isAppHidden())ambience.current?.unlock();};
+    window.addEventListener('continuum-native-audio-ready',resume);
     return () => {
+      window.removeEventListener('continuum-native-audio-ready',resume);
       ambience.current?.dispose();
       ambience.current = null;
     };

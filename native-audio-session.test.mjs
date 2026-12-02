@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createNativeAudioSession} from './native-audio-session.mjs';
+const track=()=>({readyState:'live',addEventListener(_,fn){this.end=fn},stop(){this.readyState='ended'}});
+test('World playback activates the OS session but never replaces a live recording',async()=>{
+ const calls=[];let ready=0;const Native={preparePlayback:async()=>calls.push('playback'),prepareAudio:async()=>calls.push('record'),releaseAudio:async()=>calls.push('release')},session=createNativeAudioSession({Native,onPlaybackReady:()=>ready++});
+ await session.preparePlayback();assert.deepEqual(calls,['playback']);const a=track(),b=track(),stream={getAudioTracks:()=>[a,b]};await session.capture(async()=>stream,{audio:true});await session.preparePlayback();assert.deepEqual(calls,['playback','record']);a.stop();await session.preparePlayback();assert.deepEqual(calls,['playback','record']);b.stop();await session.preparePlayback();assert.ok(calls.includes('release'));assert.equal(calls.at(-1),'playback');assert.equal(ready,1);b.stop();await session.preparePlayback();assert.equal(calls.filter(c=>c==='release').length,1);
+});
+test('permission denial restores playback; background capture teardown never starts music',async()=>{
+ const calls=[];let active=true;const Native={preparePlayback:async()=>calls.push('playback'),prepareAudio:async()=>calls.push('record'),releaseAudio:async()=>calls.push('release')},session=createNativeAudioSession({Native,isActive:()=>active});await session.preparePlayback();await assert.rejects(session.capture(async()=>{throw Error('Permission denied')},{audio:true}),/Permission denied/);assert.deepEqual(calls,['playback','record','release','playback']);
+ const a=track();await session.capture(async()=>({getAudioTracks:()=>[a]}),{audio:true});active=false;a.stop();await session.preparePlayback();assert.equal(calls.at(-1),'release');
+});
+test('multiple active streams retain recording until the last audio track ends',async()=>{
+ const calls=[],Native={preparePlayback:async()=>calls.push('playback'),prepareAudio:async()=>calls.push('record'),releaseAudio:async()=>calls.push('release')},session=createNativeAudioSession({Native});await session.preparePlayback();const a=track(),b=track();await session.capture(async()=>({getAudioTracks:()=>[a]}),{audio:true});await session.capture(async()=>({getAudioTracks:()=>[b]}),{audio:true});a.stop();await session.preparePlayback();assert.equal(calls.filter(c=>c==='release').length,0);b.end();await session.preparePlayback();assert.equal(calls.filter(c=>c==='release').length,1);assert.equal(calls.at(-1),'playback');
+});
