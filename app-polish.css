@@ -160,24 +160,37 @@
 /* CTA text keeps its own foreground when its containing card is selected. */
 .app.app-polished.continuum-ui .studio-menu>.studio-choice>.illustrated-card-action,.app.app-polished.continuum-ui.ui-illustrated .studio-menu>.studio-choice>.illustrated-card-action{background:#7156c6;color:#fff}
 
-/* Scenic headings need their own foreground, above the shared heading/eyebrow
-   palette. Put a reliable text surface under every line, including long locales. */
+/* Keep scenery unfiltered. Contrast is confined to the text's own small panel,
+   so a language change never needs a dark/opaque wash across the whole image. */
+.app.app-polished.continuum-ui :is(.photo-overview-landscape,.journey-visual){min-height:310px}
 .app.app-polished.continuum-ui .photo-overview-landscape>div{
- background:linear-gradient(180deg,#18112952 0,#181129db 120px,#181129ed 100%);
- color:#fff;
-}
-.app.app-polished.continuum-ui .photo-overview-landscape :is(h1,p,.eyebrow){
- color:#fff;opacity:1;text-shadow:0 1px 2px #100b1b33;
+ padding:125px 24px 50px;background:none;color:#fff;
 }
 .app.app-polished.continuum-ui .journey-visual>div{
- width:100%;box-sizing:border-box;
- background:linear-gradient(180deg,#f8f7fb00 0,#f8f7fb 56px);
- color:#292337;
+ width:100%;box-sizing:border-box;padding:110px 24px 24px;background:none;color:#292337;
+}
+.app.app-polished.continuum-ui .journey-visual-wash{display:none}
+.app.app-polished.continuum-ui :is(.photo-overview-landscape,.journey-visual)>img{filter:none;opacity:1}
+.app.app-polished.continuum-ui .scenic-heading-panel{
+ box-sizing:border-box;width:fit-content;max-width:min(620px,100%);padding:16px 18px;
+ border:1px solid #ffffff8c;border-radius:14px;background:#f8f7fbeb;
+ box-shadow:0 2px 12px #1711220a;backdrop-filter:none;
+}
+.app.app-polished.continuum-ui .photo-overview-landscape .scenic-heading-panel{
+ background:#181129c9;border-color:#ffffff38;
+}
+.app.app-polished.continuum-ui .photo-overview-landscape :is(h1,p,.eyebrow){
+ color:#fff;opacity:1;text-shadow:none;
 }
 .app.app-polished.continuum-ui .journey-visual :is(h1,p,.eyebrow){
  color:#292337;opacity:1;text-shadow:none;
 }
-.app.app-polished.continuum-ui .journey-visual .eyebrow{display:block;line-height:1.5;overflow-wrap:anywhere}
+.app.app-polished.continuum-ui .scenic-heading-panel .eyebrow{display:block;line-height:1.5;overflow-wrap:anywhere}
+.app.app-polished.continuum-ui .scenic-heading-panel :is(h1,p){max-width:100%;overflow-wrap:break-word}
+.app.app-polished.continuum-ui .scenic-heading-panel p:last-child{margin-bottom:0}
 @media(max-width:600px){
  .app.app-polished.continuum-ui .photo-overview-landscape{margin-inline:0}
+ .app.app-polished.continuum-ui .photo-overview-landscape>div{padding:125px 16px 50px}
+ .app.app-polished.continuum-ui .journey-visual>div{padding:110px 16px 20px}
+ .app.app-polished.continuum-ui .scenic-heading-panel{padding:14px 16px}
 }
