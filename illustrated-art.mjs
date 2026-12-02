@@ -50,8 +50,12 @@ export const regionalHeaderScenes={'Overview':'culture','Learn':'city','Practice
 export function illustratedHero(language,section){
  if(['zh','ko','fr','de','ar','it'].includes(language))return `/illustrated-lessons/${language}-${regionalHeaderScenes[section]||'culture'}.webp`;
  const lang=learningArtFamily(language);
+ // Use complete landscape scenes here; the old Japanese reference strips were
+ // 6.4:1 / 4.2:1 and lost most of their setting in a phone's cover crop.
+ if(lang==='ja'&&section==='Practice Studio')return '/illustrated-lessons/ja-station.webp';
+ if(lang==='ja'&&section==='My classes')return '/illustrated-lessons/ja-classroom.webp';
  if(lang==='ja'&&section==='Skill report')return '/illustrated-lessons/ja-station.webp';
- const japanese={'Learning memory':'memory','My classes':'classroom','Practice Studio':'practice','Level test':'assessment','Skill report':'report'}[section];
+ const japanese={'Learning memory':'memory','Level test':'assessment','Skill report':'report'}[section];
  if(lang==='ja'&&japanese)return `/illustrated-lessons/ja-${japanese}-hero.webp`;
  const context=({'Practice Studio':'station','Learning memory':'station','My classes':'study','Learn':'city','Level test':'city','Skill report':'nature','Account':'home','AI conversation':'cafe','Support':'study'})[section];
  return context?`/illustrated-lessons/${lang}-${context}.webp`:`/journey-illustrated/${lang}-world.webp`;

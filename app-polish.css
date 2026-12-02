@@ -194,3 +194,7 @@
  .app.app-polished.continuum-ui .journey-visual>div{padding:110px 16px 20px}
  .app.app-polished.continuum-ui .scenic-heading-panel{padding:14px 16px}
 }
+/* Keep the Japanese station's Fuji and classroom's pagoda in the phone crop.
+   Other languages retain their existing full-scene framing. */
+.app.app-polished.continuum-ui .journey-visual[data-learning-language="ja"][data-section="Practice Studio"]>img{object-position:58% 0%}
+.app.app-polished.continuum-ui .journey-visual[data-learning-language="ja"][data-section="My classes"]>img{object-position:75% 0%}
