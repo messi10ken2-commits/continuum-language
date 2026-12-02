@@ -204,3 +204,34 @@
 .app.app-polished.continuum-ui :is(.journey-ribbon small,.assessment-ring small,.record-score-ring small,.pattern-badge,.pattern-coverage>span,.journey-activity-bars figcaption,.journey-activity-bars small,.journey-credits>summary,.approved-course-chapter>summary>strong,.privacy-control small){color:#625b70}
 .app.app-polished.continuum-ui .assessment-ring>small{font-size:11px}
 .app.app-polished.continuum-ui .privacy-control small{font-size:12px}
+
+/* Lesson playback icons are controls, not trailing answer-status icons. */
+.app.app-polished.continuum-ui .sentence-audio .sentence-play>svg{margin:0;flex:none;align-self:center}
+/* Dark teacher cards own their foreground, independently of page headings. */
+.app.app-polished.continuum-ui :is(.teacher-alert,.ai-note-card) :is(h1,h2,h3,h4,p,small,li,b){color:#fff}
+.app.app-polished.continuum-ui :is(.teacher-alert,.ai-note-card) .eyebrow{color:#e2ddff}
+/* Placement summaries use the actual saved result on the white card. */
+.app.app-polished.continuum-ui .assessment-summary{color:var(--ui-ink);min-height:0;gap:12px}
+.app.app-polished.continuum-ui .assessment-summary :is(h3,p){color:var(--ui-ink);opacity:1}
+.app.app-polished.continuum-ui .connected-grid{align-items:start}
+.app.app-polished.continuum-ui .connected-grid>.assessment-summary{margin:0;align-items:stretch;flex-direction:column}
+.app.app-polished.continuum-ui .connected-grid>.assessment-summary>div{min-width:0}
+.app.app-polished.continuum-ui .connected-grid>.assessment-summary .primary{margin:0}
+.app.app-polished.continuum-ui .learning-log-group{min-height:0;align-self:start}
+/* Date pills remain centred when a localized date wraps to a second line. */
+.app.app-polished.continuum-ui .class-card .class-date{display:block;width:100%;padding:8px 12px;text-align:center;line-height:1.5;white-space:normal;overflow-wrap:anywhere}
+/* Explicit selected states win over shared utility-button surfaces. */
+.app.app-polished.continuum-ui :is(.slot-picker,.time-button-grid,.time-period-tabs,.schedule-mode-tabs) button[aria-pressed=true]{background:#5b43aa;color:#fff;border-color:#5b43aa;box-shadow:inset 0 0 0 1px #fff,inset 0 0 0 3px #5b43aa;font-weight:700}
+.app.app-polished.continuum-ui .slot-picker button[aria-pressed=true] small{color:#fff}
+.app.app-polished.continuum-ui .slot-picker button>svg{flex:none}
+.app.app-polished.continuum-ui .time-button-grid button{position:relative}
+.app.app-polished.continuum-ui .time-choice-check{position:absolute;top:3px;inset-inline-end:3px;width:10px;height:10px;pointer-events:none}
+.app.app-polished.continuum-ui .time-period-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.app.app-polished.continuum-ui .time-period-tabs button{min-height:44px;overflow-wrap:normal;hyphens:auto}
+@media(min-width:761px){.app.app-polished.continuum-ui .time-period-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.app.app-polished.continuum-ui .teacher-alert>div:nth-child(2){min-width:0;overflow-wrap:break-word}
+@media(max-width:760px){
+ .app.app-polished.continuum-ui .teacher-alert{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:start;gap:16px;padding:20px}
+ .app.app-polished.continuum-ui .teacher-alert .ai-icon{width:44px;height:44px}
+ .app.app-polished.continuum-ui .teacher-alert>button{grid-column:2;margin:0;justify-self:start;max-width:100%;white-space:normal}
+}
