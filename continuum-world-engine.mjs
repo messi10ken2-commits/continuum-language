@@ -42,6 +42,11 @@ export function preloadWorldInterior(){
  return interiorModule;
 }
 
+// Fetch the next scene module while account/companion requests are still running.
+export function preloadWorldScene(language,scene){
+ return language!=='ja'?(isOutdoorScene(scene)?import('./continuum-world-international-scenes.mjs'):import('./continuum-world-city-interiors.mjs')):!isOutdoorScene(scene)?preloadWorldInterior():scene==='osaka'?import('./continuum-world-osaka.mjs'):Promise.resolve();
+}
+
 export async function createWorldEngine(
   host,
   {
@@ -83,7 +88,7 @@ export async function createWorldEngine(
   const convenienceStore = language==='ja' && initial.scene === "tokyo_konbini";
   let environment;
   try {
-    environment = language!=='ja' ? (await import('./continuum-world-international-scenes.mjs'))[indoor?'makeInternationalInterior':'makeInternationalCity'](meshes,language,initial.scene) : indoor
+    environment = language!=='ja' ? indoor?(await import('./continuum-world-city-interiors.mjs')).makeCityInterior(meshes,language,initial.scene):(await import('./continuum-world-international-scenes.mjs')).makeInternationalCity(meshes,language,initial.scene) : indoor
       ? (await preloadWorldInterior()).makeWorldInterior(
           initial.scene,
           meshes,

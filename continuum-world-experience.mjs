@@ -1,3 +1,4 @@
+import {marketStock} from './continuum-world-market-stock.mjs';
 import {internationalStock,internationalEvents,internationalStories,internationalOrderLine} from './continuum-world-international-experience.mjs';
 // Authored World actions. Collectibles and story stamps are game progress, not
 // assessed language evidence or real purchases. IDs/options are server-owned.
@@ -21,7 +22,7 @@ export const experienceStories=[
  {id:'taste-of-two-cities',title:'A taste of two cities',reward:'Two-city food stamp',steps:[{item:'house-coffee',place:'tokyo_cafe',title:'Order the café’s house blend'},{trip:'osaka',place:'tokyo_station_hall',title:'Take the train to Osaka'},{item:'takoyaki',place:'osaka_takoyaki',title:'Choose your takoyaki toppings'},{trip:'tokyo',place:'osaka_station_hall',title:'Return to Tokyo'}]},
  {id:'story-to-song',title:'A story becomes a song',reward:'Arts stamp',steps:[{item:'short-stories',place:'tokyo_bookshop',title:'Choose a short-story edition'},{event:'music-workshop',place:'tokyo_music',title:'Visit the music workshop'}]},
 ];
-export const worldStockFor=(language='ja')=>internationalStock(language,worldStock);
+export const worldStockFor=(language='ja')=>[...internationalStock(language,worldStock),...marketStock(language)];
 export const worldEventsFor=(language='ja')=>internationalEvents(language,worldEvents);
 export const experienceStoriesFor=(language='ja')=>internationalStories(language,experienceStories);
 export function cleanExperience(value,language='ja'){

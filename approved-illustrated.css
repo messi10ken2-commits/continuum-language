@@ -15,7 +15,7 @@
 .app.approved-illustrated .panel{border:1px solid #e5e0f3;border-radius:20px;box-shadow:0 4px 18px #56427906;background:#fff;color:#17193e}
 .app.approved-illustrated h1,.app.approved-illustrated h2,.app.approved-illustrated h3{color:#11153e;letter-spacing:-.035em}
 .app.approved-illustrated h1{line-height:1.2}.app.approved-illustrated h2{font-size:22px;line-height:1.3}.app.approved-illustrated p{line-height:1.65}
-.app.approved-illustrated .primary,.app.approved-illustrated .illustrated-card-action{background:linear-gradient(110deg,#7456ed,#6952dd)!important;color:#fff;border:0;box-shadow:0 3px 10px #7354e91c;border-radius:12px;min-height:44px;cursor:pointer}
+.app.approved-illustrated .primary,.app.approved-illustrated .illustrated-card-action{background:linear-gradient(110deg,#7456ed,#6952dd);color:#fff;border:0;box-shadow:0 3px 10px #7354e91c;border-radius:12px;min-height:44px;cursor:pointer}
 .app.approved-illustrated .outline-button{color:#5e3bd4;border:1px solid #9479eb;background:#fff;border-radius:11px;min-height:44px;cursor:pointer}
 .app.approved-illustrated .text-button{color:#6545d1;min-height:40px}.app.approved-illustrated .wide{display:flex;align-items:center;justify-content:center;width:100%;gap:10px}
 .app.approved-illustrated button:focus-visible,.app.approved-illustrated a:focus-visible,.app.approved-illustrated summary:focus-visible,.app.approved-illustrated select:focus-visible{outline:3px solid #8064df;outline-offset:3px}

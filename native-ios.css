@@ -80,6 +80,7 @@ body:has(.native-privacy-sheet[open]){overflow:hidden}
 }
 @media(max-width:360px){
  .continuum-native .app.continuum-ui>main>.content,.continuum-native .app.continuum-ui .continuum-header {padding-inline:14px}
+ .continuum-native .app.app-polished.continuum-ui .journey-visual{width:100%;max-width:100%;margin-inline:0;box-sizing:border-box}
  .continuum-native .app.continuum-ui .continuum-header-tools {gap:6px}
  .continuum-native .app.continuum-ui .continuum-wordmark>b {font-size:20px}
  .continuum-native .app.continuum-ui .continuum-header .journey-layout-picker select {width:96px;font-size:12px}
