@@ -1,3 +1,4 @@
+import {staticCacheControl,staticValidators,staticNotModified} from './static-cache.mjs';
 import {publishedDocument} from './owner-content-api.mjs';
 import {migrateWorld,handleWorld,worldLearningRecords,startWorldRetention} from './continuum-world-api.mjs';
 import {staticEncodings} from './static-encoding.mjs';
@@ -176,6 +177,7 @@ function safeEmail(email){return String(email||'').trim().toLowerCase()}
 async function handle(req,res){
  res.setHeader('X-Content-Type-Options','nosniff');
  res.setHeader('X-Frame-Options','DENY');
+ res.setHeader('Content-Security-Policy',"frame-ancestors 'none'; object-src 'none'; base-uri 'self'");
  res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
  if(process.env.NODE_ENV==='production')res.setHeader('Strict-Transport-Security','max-age=31536000');
  const url=new URL(req.url,'http://localhost');const route=url.pathname;
@@ -360,10 +362,11 @@ async function serve(req,res,route){
   file??=await fs.open(filename,'r');
   const info=await file.stat();
   if(!info.isFile())return send(res,404,{error:'Not found'});
-  const headers={'Content-Type':type,'Cache-Control':filename.endsWith('index.html')||route==='/legal.css'?'no-cache':'public, max-age=31536000, immutable'};
+  const headers={'Content-Type':type,'Cache-Control':staticCacheControl(route,req.url,{index:filename.endsWith('index.html')}),...staticValidators(info,encoding)};
   if(compressible)headers.Vary=res.getHeader('Vary')?res.getHeader('Vary')+', Accept-Encoding':'Accept-Encoding';
   if(encoding)headers['Content-Encoding']=encoding;
   if(media)headers['Accept-Ranges']='bytes';
+  if(staticNotModified(req.headers,headers)){res.writeHead(304,headers);res.end();return;}
   const range=media&&req.headers.range&&!req.headers['if-range']?videoRange(req.headers.range,info.size):undefined;
   if(range===null){
    res.writeHead(416,{...headers,'Content-Range':`bytes */${info.size}`});

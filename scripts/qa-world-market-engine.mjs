@@ -1,5 +1,5 @@
 import {createServer} from 'vite';import {webkit} from 'playwright';import assert from 'node:assert/strict';
-const server=await createServer({configFile:false,server:{host:'127.0.0.1',port:0,hmr:false},appType:'custom'});
+const server=await createServer({configFile:false,cacheDir:'.media-build/qa-world-market-engine-vite',server:{host:'127.0.0.1',port:0,hmr:false},appType:'custom'});
 server.middlewares.use('/__market-engine',(_req,res)=>{res.setHeader('Content-Type','text/html');res.end('<html><body style="margin:0"><div id="world" style="width:390px;height:844px"></div></body></html>')});
 let browser;try{
  await server.listen();browser=await webkit.launch({headless:true});const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/__market-engine');
