@@ -1,3 +1,9 @@
+import {createRestoreReceipt} from './restore-receipt.mjs';
+const restoreReceipt=createRestoreReceipt();
+import {createRequestMetrics} from './request-observability.mjs';
+import {migrateReleaseChecks,launchConfiguredCanary,canaryReceipt} from './release-canary.mjs';
+import {isPlatformOwner} from './profiles-api.mjs';
+const requestMetrics=createRequestMetrics();
 import {staticCacheControl,staticValidators,staticNotModified} from './static-cache.mjs';
 import {publishedDocument} from './owner-content-api.mjs';
 import {migrateWorld,handleWorld,worldLearningRecords,startWorldRetention} from './continuum-world-api.mjs';
@@ -100,6 +106,7 @@ async function migrate(){
  await migrateSkills(pool);
  await migrateAIOperations(pool);
  await migrateAIMetering(pool);
+ await migrateReleaseChecks(pool);
  await migrateSpeech(pool);
  await migrateReview(pool);
  await migrateLocalization(pool);
@@ -196,6 +203,8 @@ async function handle(req,res){
  if(await handleAnswerReview({route,req,res,pool,required,json,send,fail,limited}))return;
  if(await handleActivity({route,req,res,pool,required,json,send,fail,limited}))return;
  if(await handlePrivacySettings({route,req,res,pool,required,json,send,fail}))return;
+ if(route==='/api/owner/reliability'&&req.method==='GET'){const user=await required(req);if(!isPlatformOwner(user))fail(403,'Platform owner only');send(res,200,{requests:requestMetrics.snapshot(),backup:await restoreReceipt(),canary:await canaryReceipt(pool,process.env.READINESS_CANARY_RUN_ID)});return;}
+ if(route==='/api/health/release-readiness'&&req.method==='GET'){const receipt=await canaryReceipt(pool,process.env.READINESS_CANARY_RUN_ID);send(res,200,{status:receipt.status,revision:receipt.revision||null,finishedAt:receipt.finished_at||null,backup:await restoreReceipt(),checks:(receipt.report?.checks||[]).map(({kind,language,ok,milliseconds,code,provider})=>({kind,language,ok,milliseconds,code,provider})),requests:(receipt.report?.requests||[]).map(({provider,status,milliseconds})=>({provider,status,milliseconds}))});return;}
  if(await handleOwner({route,req,res,pool,required,currentUser,json,send,fail,limited}))return;
  if(await handleSupport({route,req,res,pool,required,json,send,fail,limited}))return;
  await enforcePlatformControls({route,req,pool,currentUser,json,fail});
@@ -391,6 +400,7 @@ async function trackedRequest(req,res){
  let path;
  try{path=new URL(req.url,'http://localhost').pathname;}
  catch{fail(400,'Invalid request URL');}
+ requestMetrics.observe(req,res,path);
  const feature=path.startsWith('/api/speaking')?'conversation':path.startsWith('/api/skills')?'skill-assessment':path.startsWith('/api/patterns')?'recurring-patterns':path==='/api/localization'?'translation':(path==='/api/speech'||path.startsWith('/api/immersive/audio/'))?'studio-speech':'other-ai';
  return withAIUsage(pool,feature,async()=>{
   if(feature==='studio-speech')identifyAIUser((await currentUser(req))?.id??null);
@@ -398,6 +408,7 @@ async function trackedRequest(req,res){
  },{getTier:async id=>(await membership(pool,id)).premium?'premium':'free'});
 }
 startReadinessMaintenance(pool);startWorldRetention(pool);
+void launchConfiguredCanary(pool).catch(()=>console.warn('RELEASE_CANARY_START_FAILED'));
 http.createServer((req,res)=>trackedRequest(req,res).catch(err=>{
  if(res.headersSent||res.destroyed){res.destroy();return;}
  if(err.retryAfter)res.setHeader('Retry-After',String(err.retryAfter));

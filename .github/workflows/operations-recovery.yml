@@ -1,11 +1,12 @@
 name: Operations recovery safety
 on:
+  workflow_call:
   workflow_dispatch:
   pull_request:
-    paths: ['ops/**', 'account-erasure*', 'erasure-journal*', '.github/workflows/operations-recovery.yml']
+    paths: ['ops/**', 'restore-receipt*', 'account-erasure*', 'erasure-journal*', '.github/workflows/operations-recovery.yml']
   push:
     branches: [main]
-    paths: ['ops/**', 'account-erasure*', 'erasure-journal*', '.github/workflows/operations-recovery.yml']
+    paths: ['ops/**', 'restore-receipt*', 'account-erasure*', 'erasure-journal*', '.github/workflows/operations-recovery.yml']
 permissions:
   contents: read
 jobs:
@@ -24,3 +25,5 @@ jobs:
         run: |
           docker build -t continuum-backup-check ops/backup
           docker run --rm --entrypoint /usr/bin/python3 continuum-backup-check -c 'import boto3, psycopg2, cryptography, googleapiclient, google_auth_httplib2'
+      - name: Rehearse an encrypted real PostgreSQL restore and reject changed content
+        run: docker run --rm --entrypoint /usr/bin/python3 continuum-backup-check /backup/rehearse.py
