@@ -221,6 +221,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
       return false;
     }
   }, [storageKey]);
+  useEffect(()=>{void import('./continuum-world-engine.mjs').then(module=>module.preloadWorldScene(language,settings.scene)).catch(()=>{});},[language,settings.scene]);
   useEffect(() => {
     const controller = new AbortController();let live=true;
     const timeout=setTimeout(()=>{if(live)setCompanionReady(true);},2200);

@@ -1,3 +1,5 @@
+import {marketInterior} from './continuum-world-market-interiors.mjs';
+import {worldStockFor} from './continuum-world-experience.mjs';
 import {shopProductFactory,dressShopStock} from './continuum-world-shop-products.mjs';
 import * as THREE from 'three';
 import {cityCraft} from './continuum-world-city-craft.mjs';
@@ -73,16 +75,16 @@ function foodRoom(c,city,place,labels){
  if(lisboa){b(0x515f5a,[-4.7,1.6,-5.5],[2.3,2.9,.8]);for(const y of[.8,1.55,2.3])b(0x273f40,[-4.7,y,-5.06],[1.95,.5,.03]);}
 }
 function shopRoom(c,city,place,labels){
- const {d,b,bar}=c,market=place.id==='osaka_arcade';counter(c,city.id==='new-york'?'deli':'grocer',{...labels,cash:city.id==='london'?'MARKET · CHECKOUT':city.id==='lisboa'?'PRODUTOS · CAIXA':labels.cash});
- for(const side of[-1,1])for(const z of[-1.6,1.6])display(c,side*5.8,z,market&&side>0?'ceramics':city.id==='madrid'?'pantry':city.id==='sao-paulo'&&side>0?'coffee':'fruit',market?3:4);
- if(market){for(const x of[-3.6,3.6]){b(d.accent,[x,.6,1.4],[2,1.2,1.4]);for(let n=0;n<15;n++)c.goods(c.root,['pear','orange','apple'][n%3],[x-.7+(n%5)*.35,1.215,1.1+Math.floor(n/5)*.3],1.6,n*.8);for(const dz of[-.53,.53])b(d.trim,[x,1.24,1.4+dz],[1.95,.1,.035]);for(const dx of[-.96,.96])b(d.trim,[x+dx,1.24,1.4],[.035,.1,1.05]);b(d.trim,[x,2.8,1.4],[2.7,.1,2]);for(const dx of[-1.1,1.1])b(d.metal,[x+dx,1.4,1.4],[.06,2.8,.06]);}
-  for(const z of[-4,0,4]){for(const side of[-1,1])bar(d.metal,[side*6.7,3.7,z],[0,6.4,z],.13);bar(d.metal,[-6.7,3.7,z],[6.7,3.7,z],.12);}const banner=c.meshes.sign(c.root,labels.market,[0,5.55,-3.9],8,city.accent,undefined,{height:.9});for(const x of[-3.5,3.5])b(d.metal,[x,6.4,-3.92],[.025,.8,.025]);
- }else{
-  // Stock stays inside the established aisle collision envelopes.
-  for(const side of[-1,1]){display(c,side*4.4,-.2,city.id==='new-york'?'bread':city.id==='madrid'?'pantry':side>0?'coffee':'fruit',3);}
-  c.meshes.sign(c.root,labels.market,[0,3.85,-5.92],8,city.accent);
-  for(const side of(city.id==='madrid'?[]:[-1])){b(d.metal,[side*6.7,1.2,-.2],[.3,2.4,5]);b(c.glass,[side*6.5,1.4,-.2],[.04,1.7,4.7]);}
+ const {d,b}=c;
+ if(place.id==='osaka_arcade'){
+  counter(c,'grocer',{...labels,cash:city.id==='london'?'MARKET · CHECKOUT':city.id==='lisboa'?'PRODUTOS · CAIXA':labels.cash});
+  marketInterior(c,city,labels,worldStockFor(c.root.userData.worldLanguage).filter(item=>item.place===place.id));return;
  }
+ counter(c,city.id==='new-york'?'deli':'grocer',labels);
+ for(const side of[-1,1])for(const z of[-1.6,1.6])display(c,side*5.8,z,city.id==='madrid'?'pantry':city.id==='sao-paulo'&&side>0?'coffee':'fruit',4);
+ for(const side of[-1,1])display(c,side*4.4,-.2,city.id==='new-york'?'bread':city.id==='madrid'?'pantry':side>0?'coffee':'fruit',3);
+ c.meshes.sign(c.root,labels.market,[0,3.85,-5.92],8,city.accent);
+ for(const side of(city.id==='madrid'?[]:[-1])){b(d.metal,[side*6.7,1.2,-.2],[.3,2.4,5]);b(c.glass,[side*6.5,1.4,-.2],[.04,1.7,4.7]);}
  for(const side of[-1,1])c.meshes.sign(c.root,labels.shelves[side<0?0:2],[side*4.8,3.3,-5.92],2.6,city.accent);
 }
 function cultureRoom(c,city,place,labels){
@@ -125,7 +127,7 @@ function cultureRoom(c,city,place,labels){
 }
 export function makeCityInterior(meshes,language,scene){
  const world=worldCatalog(language),place=world.locations.find(p=>p.id===scene),city=world.city(scene),root=new THREE.Group(),c=cityCraft(meshes,root,city,{interior:true}),{d,b}=c,labels=text[city.id];
- c.goods=(...args)=>shopProductFactory(meshes,language)(...args);root.name=place.title;root.userData={worldCity:city.id,worldLanguage:language,cityDesign:d.revision,cityArchitecture:d.facade,roomProgram:place.style||'cafe',cityLight:{color:city.id==='london'?0xffd6a6:city.id==='sao-paulo'?0xf0f1d7:city.id==='madrid'?0xffe1b4:0xffe9cc,power:city.id==='london'?23:26},cityFeatures:[...d.features]};
+ c.goods=shopProductFactory(meshes,language);root.name=place.title;root.userData={worldCity:city.id,worldLanguage:language,cityDesign:d.revision,cityArchitecture:d.facade,roomProgram:place.style||'cafe',cityLight:{color:city.id==='london'?0xffd6a6:city.id==='sao-paulo'?0xf0f1d7:city.id==='madrid'?0xffe1b4:0xffe9cc,power:city.id==='london'?23:26},cityFeatures:[...d.features]};
  const station=place.style==='station',market=place.style==='arcade',courtyard=place.style==='community'&&city.id==='madrid';const h=market||station||city.id==='sao-paulo'?6.8:city.id==='new-york'?6.2:5.5;
  const wall=city.id==='new-york'||city.id==='london'?c.brick:meshes.surface('concrete',5,city.id==='madrid'?0xe9c99e:city.id==='sao-paulo'?0xb8beb2:0xe6dfc8);
  b(c.floor,[0,-.1,0],[14,.2,12]);

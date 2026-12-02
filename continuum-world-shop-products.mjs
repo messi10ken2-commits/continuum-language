@@ -1,5 +1,6 @@
+import {loadRetailSurface} from './continuum-world-retail-textures.mjs';
 import * as THREE from 'three';
-import {worldProductModel,shopSurfaceAtlas,shopProductRevision} from './continuum-world-product-catalog.mjs';
+import {worldProductModel,shopProductRevision} from './continuum-world-product-catalog.mjs';
 import {worldStockFor} from './continuum-world-experience.mjs';
 
 const factories=new WeakMap();
@@ -12,8 +13,7 @@ export function shopProductFactory(meshes,language='ja'){
  const atlas=meshes.canvasMaterial('retail-organic-atlas',(ctx,n)=>{
   const colors=['#b84428','#ed9a27','#9f9f48','#b57a3d','#ebd7ab','#56321b','#e6d5b2','#e7ad42','#c58d45'];
   colors.forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(i%3*n/3,Math.floor(i/3)*n/3,n/3,n/3);});
-  if(typeof Image==='undefined')return;
-  ready=new Promise(resolve=>{const image=new Image();image.onload=()=>{if(!cancelled){ctx.drawImage(image,0,0,n,n);atlas.map.needsUpdate=true;}resolve();};image.onerror=()=>resolve();image.src=shopSurfaceAtlas;});
+  ready=loadRetailSurface().then(image=>{if(image&&!cancelled){ctx.drawImage(image,0,0,n,n);atlas.map.needsUpdate=true;}});
  },{roughness:.65});
  atlas.addEventListener('dispose',()=>{cancelled=true;});
  const cache=new Map(),geometryCache=new Map();
@@ -127,18 +127,25 @@ if(tile!==undefined)for(let i=0;i<uv.count;i++){const u=uv.getX(i),v=uv.getY(i);
   const g=new THREE.Group();g.name='Retail '+key;g.userData.productModel=key;g.userData.productRevision=shopProductRevision;
   if(['apple','orange','pear'].includes(key)){fruit(g,key);g.scale.setScalar(.55);}
   else if(['bread','bagel','sandwich','toast','cheese-bread'].includes(key))bread(g,key);
+  else if(key==='coca'){slice(g,crust,[0,.008,0],.24,.022,.14);for(const x of[-.075,0,.075]){tomatoTopping(g,x,.035,0);box(g,leaf,[x,.047,0],[.02,.008,.08]);}}
+  else if(key==='cornbread'){ball(g,crust,[0,.07,0],[.13,.07,.12],2);ball(g,crumb,[0,.107,.035],[.09,.015,.07],1);for(const x of[-.05,0,.05])box(g,crust,[x,.125,0],[.008,.004,.15]);}
+  else if(['tea-tin','sardine-tin','olive-oil'].includes(key)){
+   const oil=key==='olive-oil',tin=key==='sardine-tin',paint=meshes.canvasMaterial('retail-'+key+'-'+language,(c,n)=>{c.fillStyle=oil?'#ebdfac':tin?'#2c7187':'#354e50';c.fillRect(0,0,n,n);c.fillStyle=oil?'#3d5838':'#fff0d0';c.textAlign='center';c.font=`600 ${n*.13}px serif`;c.fillText(oil?'ACEITE DE OLIVA':tin?'SARDINHAS':'BREAKFAST TEA',n*.5,n*.45,n*.9);c.font=`${n*.07}px sans-serif`;c.fillText(oil?'VIRGEN EXTRA':tin?'LISBOA · CONSERVAS':'LOOSE LEAF · LONDON',n*.5,n*.67,n*.9);},{roughness:.45});
+   if(oil){lathe(g,'olive-oil-bottle',[[.03,0],[.036,.02],[.036,.16],[.016,.19],[.016,.25]],mat('olive-glass',0x4c612e,.19));cyl(g,paint,[0,.105,0],.0365,.1);cyl(g,metal,[0,.25,0],.018,.025);}
+   else{box(g,paint,[0,tin?.022:.07,0],tin?[.15,.044,.085]:[.09,.14,.075]);box(g,metal,[0,tin?.046:.142,0],tin?[.151,.004,.086]:[.091,.008,.076]);if(tin)ring(g,metal,[.04,.052,0],.012,.002);}
+  }
   else if(key==='takoyaki-ball'){ball(g,pastry,[0,.03,0],[.036,.033,.036],0);ball(g,sauce,[0,.051,0],[.03,.008,.028],0);box(g,leaf,[0,.06,0],[.022,.001,.005]);}
   else if(key==='tea'||key==='water')bottle(g,key==='tea');else if(key==='coffee')cup(g);else if(key==='onigiri')onigiri(g);
   else if(key==='custard-tart')tart(g);else if(key==='cake'||key==='lemon-loaf')cake(g,key==='lemon-loaf');
   else if(['takoyaki','fish-chips','tapas'].includes(key))meal(g,key);else if(['guide','stories','postcard'].includes(key))book(g,key);
   else if(key==='jar'||key==='coffee-bag'){
    const label=meshes.canvasMaterial('retail-provisions-'+key+'-'+language,(c,n)=>{
-    c.fillStyle=key==='jar'?'#ddd8ba':'#a67d4c';c.fillRect(0,0,n,n);c.fillStyle='#334e40';c.fillRect(n*.07,n*.08,n*.86,n*.025);c.fillRect(n*.07,n*.85,n*.86,n*.025);c.textAlign='center';c.font=`600 ${n*.12}px serif`;c.fillText(key==='jar'?(language==='es'?'CONSERVAS':language==='pt'?'CONSERVAS':'PROVISIONS'):(language==='es'?'CAFÉ MOLIDO':language==='pt'?'CAFÉ MOÍDO':'GROUND COFFEE'),n*.5,n*.4,n*.9);c.font=`${n*.06}px sans-serif`;c.fillText('LOCAL SELECTION',n*.5,n*.65);c.fillText(key==='jar'?'250 g':'100% ARABICA • 250 g',n*.5,n*.76);
+    c.fillStyle=key==='jar'?'#ddd8ba':'#a67d4c';c.fillRect(0,0,n,n);c.fillStyle='#334e40';c.fillRect(n*.07,n*.08,n*.86,n*.025);c.fillRect(n*.07,n*.85,n*.86,n*.025);c.textAlign='center';c.font=`600 ${n*.12}px serif`;c.fillText(key==='jar'?(language==='es'?'CONSERVAS':language==='pt'?'CONSERVAS':'LOCAL HONEY'):(language==='es'?'CAFÉ MOLIDO':language==='pt'?'CAFÉ MOÍDO':'GROUND COFFEE'),n*.5,n*.4,n*.9);c.font=`${n*.06}px sans-serif`;c.fillText('LOCAL SELECTION',n*.5,n*.65);c.fillText(key==='jar'?'250 g':'100% ARABICA • 250 g',n*.5,n*.76);
    },{roughness:.78});
-   if(key==='jar'){cyl(g,mat('jar-glass',0x73805a,.23),[0,.065,0],.044,.13);cyl(g,label,[0,.07,0],.0445,.08);cyl(g,metal,[0,.137,0],.046,.016);}
+   if(key==='jar'){cyl(g,mat('jar-glass',language==='en'?0xc7933f:0x73805a,.23),[0,.065,0],.044,.13);cyl(g,label,[0,.07,0],.0445,.08);cyl(g,metal,[0,.137,0],.046,.016);}
    else{box(g,label,[0,.09,0],[.115,.18,.06]);box(g,card,[0,.184,0],[.11,.012,.045]);box(g,dark,[0,.185,.024],[.035,.005,.003]);}
   }
-  else if(key==='ceramic'){lathe(g,'ceramic-pot',[[.035,0],[.065,.02],[.075,.08],[.06,.13],[.045,.14],[.042,.13],[.066,.08]],mat('blue-ceramic',0x43818b,.23));}
+  else if(key==='ceramic'){const glaze=language==='pt'?meshes.canvasMaterial('retail-azulejo-glaze',(c,n)=>{c.fillStyle='#eee9d7';c.fillRect(0,0,n,n);c.strokeStyle='#256581';c.lineWidth=n*.018;for(let i=0;i<8;i++){c.beginPath();c.ellipse((i+.5)*n/8,n*.5,n*.045,n*.19,0,0,Math.PI*2);c.stroke();}c.fillStyle='#256581';c.fillRect(0,n*.08,n,n*.035);c.fillRect(0,n*.85,n,n*.035);},{roughness:.2}):mat('blue-ceramic',0x43818b,.23);lathe(g,'ceramic-pot',[[.035,0],[.065,.02],[.075,.08],[.06,.13],[.045,.14],[.042,.13],[.066,.08]],glaze);}
   else{box(g,card,[0,.05,0],[.19,.1,.15]);box(g,cover('gift-box'),[0,.103,0],[.195,.008,.155]);for(const x of[-.045,.045])box(g,mat('gift-ribbon',0xa44e3d,.7),[x,.108,0],[.009,.002,.156]);}
   return g;
  }
@@ -151,7 +158,7 @@ if(tile!==undefined)for(let i=0;i<uv.count;i++){const u=uv.getX(i),v=uv.getY(i);
 export function dressShopStock(root,meshes,language,scene,{counterY=['tokyo_cafe','tokyo_konbini'].includes(scene)?1.09:1.13}={}){
  const stock=worldStockFor(language).filter(item=>item.place===scene);if(!stock.length)return;
  const goods=shopProductFactory(meshes,language);root.userData.retailRevision=shopProductRevision;root.userData.retailItems=stock.map(s=>s.id);
- stock.forEach((item,i)=>{const model=worldProductModel(item,language);for(let copy=0;copy<2;copy++){
-  const p=goods(root,model,[language==='ja'&&scene==='tokyo_konbini'?-.4+i*.6+copy*.18:-1.4+i*.85+copy*.21,counterY,language==='ja'&&scene==='tokyo_konbini'?-3.7:-3.13],1,copy*.07);p.userData.worldItem=item.id;
+ stock.forEach((item,i)=>{const model=worldProductModel(item,language);for(let copy=0;copy<(stock.length>3?1:2);copy++){
+  const p=goods(root,model,[language==='ja'&&scene==='tokyo_konbini'?-.4+i*.6+copy*.18:-2.8+(i%4)*.85+copy*.21,counterY,language==='ja'&&scene==='tokyo_konbini'?-3.7:-3.13-Math.floor(i/4)*.4],1,copy*.07);p.userData.worldItem=item.id;
  }});
 }

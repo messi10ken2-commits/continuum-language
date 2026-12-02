@@ -1,3 +1,5 @@
+import {shopProductFactory} from './continuum-world-shop-products.mjs';
+import {worldStockFor} from './continuum-world-experience.mjs';
 import * as THREE from 'three';
 import {worldRandom} from './continuum-world-materials.mjs';
 // Small deterministic maps provide joints, grain and occupied windows without
@@ -27,14 +29,15 @@ export function paintOccupiedWindow(ctx,n,city){
 export function dressCityStorefront(meshes,parent,place,city,z){
  const root=new THREE.Group();root.name='Recessed furnished shop window';parent.add(root);
  const b=(m,p,s)=>meshes.shape(root,'box',m,p,s),wood=meshes.surface('wood',3,0x816d53),metal=meshes.surface('metal',2,0x626e6d),glow=meshes.special('shop-vitrine-lamp',{color:0xffdfaf,emissive:0xffd5a0,emissiveIntensity:.15,roughness:.45});glow.userData.tokyoNight={day:.15,night:.9};
+ const language=city.id==='new-york'||city.id==='london'?'en':city.id==='madrid'||city.id==='barcelona'?'es':'pt',stock=worldStockFor(language).filter(item=>item.place===place.id),goods=shopProductFactory(meshes,language);
  const clear=meshes.special('shopfront-clear-glazing',{color:0xb6d3d5,roughness:.15,metalness:.12,transparent:true,opacity:.17,depthWrite:false});
  for(const side of[-1,1]){
   const x=side*place.width*.28,w=place.width*.27;b(wood,[x,.65,z-.58],[w,1.1,.66]);b(metal,[x,1.23,z-.58],[w+.12,.06,.76]);b(glow,[x,2.8,z-.4],[w-.2,.055,.08]);
   const label=(place.id+' '+(place.sign||'')).toLowerCase(),books=/book|asahi|livr|libr|records|art i/.test(label),music=/music|guitarr|records/.test(label),station=/station/.test(place.id);
-  if(books){for(let i=0;i<12;i++){b([0x82513f,0x526c65,0xc0a66c,0x4b6578][i%4],[x-w*.4+i*w*.8/12,1.49,z-.42],[w*.055,.48,.24]);b(0xd7c8a7,[x-w*.4+i*w*.8/12,1.58,z-.29],[w*.04,.025,.012]);}}
+  if(books){for(let i=0;i<8;i++){const item=stock[i%stock.length],product=goods(root,item?goods.modelFor(item):i%2?'stories':'guide',[x-w*.35+i*w*.1,1.27,z-.42],1.8);if(item)product.userData.worldItem=item.id;}}
   else if(station){b(metal,[x,1.57,z-.6],[w*.55,.7,.4]);b(0x547b82,[x,1.65,z-.38],[w*.44,.44,.025]);}
   else if(music){for(const dx of[-.42,.42]){meshes.shape(root,'sphere',0xa97642,[x+dx,1.7,z-.6],[.24,.34,.08]);b(0x775436,[x+dx,2.13,z-.6],[.06,.65,.06]);meshes.shape(root,'sphere',0x263b3b,[x+dx,1.8,z-.51],[.075,.075,.012]);}}
-  else for(let i=0;i<8;i++){const xx=x-w*.39+(i%4)*w*.25,zz=z-.63+Math.floor(i/4)*.3;if(/konbini|arcade/.test(place.id)){meshes.shape(root,'sphere',[0x9eae55,0xc68a38,0xa65c46][i%3],[xx,1.36,zz],[.15,.13,.15]);}else{b(0xe6dfc9,[xx,1.29,zz],[.36,.025,.25]);meshes.shape(root,'sphere',0xbc8b51,[xx,1.38,zz],[.18,.1,.11]);}}
+  else {for(let i=0;i<8&&stock.length;i++){const item=stock[(i+(side>0?4:0))%stock.length],xx=x-w*.36+(i%4)*w*.24,zz=z-.7+Math.floor(i/4)*.32;const product=goods(root,goods.modelFor(item),[xx,1.27,zz],1.2,i*.07);product.userData.worldItem=item.id;}}
  }
  b(wood,[0,.14,z-.7],[place.width-.4,.16,1.3]);b(0xebe3d1,[0,3.2,z-.55],[place.width-.4,.1,1.4]);
  return clear;

@@ -47,7 +47,7 @@
 .app.app-polished.continuum-ui .light-town .primary.town-cta:disabled,.app.app-polished.continuum-ui .light-game .primary.light-game-button:disabled{background:#eeedf3;color:#8d8699;border-color:#ded9e9;box-shadow:none;opacity:1;cursor:default}
 .app.app-polished.continuum-ui .light-town .town-paper{border:1px solid #e5e4ed;border-radius:16px;background:#fff;box-shadow:0 1px 3px #24203508}
 .app.app-polished.continuum-ui :is(.studio-choice-heading>strong,.studio-menu strong){font-family:var(--app-font);font-weight:650;line-height:1.35;letter-spacing:normal}
-.app.app-polished.continuum-ui .studio-choice>.illustrated-card-action,.app.app-polished.continuum-ui.ui-illustrated .studio-choice>.illustrated-card-action{background:#f1edfa;color:#5b43aa;border-radius:10px;box-shadow:none;font-weight:600;min-height:40px}
+.app.app-polished.continuum-ui .studio-choice>.illustrated-card-action,.app.app-polished.continuum-ui.ui-illustrated .studio-choice>.illustrated-card-action{background:#7156c6;color:#fff;border-radius:10px;box-shadow:none;font-weight:600;min-height:40px}
 .app.app-polished.continuum-ui .studio-conversation>.illustrated-card-action,.app.app-polished.continuum-ui.ui-illustrated .studio-conversation>.illustrated-card-action{background:#7156c6;color:#fff}
 .app.app-polished.continuum-ui .illustrated-practice-encouragement{border:0;background:transparent;box-shadow:none;padding:0 4px;margin:12px 0}
 .app.app-polished.continuum-ui .illustrated-practice-encouragement p{font-size:13px;margin:0;color:var(--ui-muted)}
@@ -152,3 +152,6 @@
  .app.app-polished.continuum-ui .store-plan-body{padding:16px}
 }
 @media(prefers-reduced-motion:reduce){.continuum-ui input.settings-switch,.continuum-ui input.settings-switch::after{transition:none}}
+
+/* CTA text keeps its own foreground when its containing card is selected. */
+.app.app-polished.continuum-ui .studio-menu>.studio-choice>.illustrated-card-action,.app.app-polished.continuum-ui.ui-illustrated .studio-menu>.studio-choice>.illustrated-card-action{background:#7156c6;color:#fff}
