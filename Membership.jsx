@@ -1,7 +1,8 @@
 import {SettingsAction} from './SettingsControls.jsx';
 import {RotateCcw,FileText,Shield} from 'lucide-react';
-import {Check, MessageCircle, Star} from 'lucide-react';
+import {Check, MessageCircle, ChartNoAxesColumnIncreasing, ClipboardCheck, Video, MapPin} from 'lucide-react';
 import PremiumGuide from './PremiumGuide.jsx';
+import PremiumHero from './PremiumHero.jsx';
 import {InvitationAdmin,InvitationRedeem} from './PremiumAccess.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {t,tf} from './interface-runtime.mjs';
@@ -13,19 +14,19 @@ export function MembershipAd({user}){const [ad,setAd]=useState(null);useEffect((
 export function PremiumTicketChoice({thread,replaces}){const [d,setD]=useState(null);useEffect(()=>{let live=true;billingRequest().then(x=>{if(live)setD(x)}).catch(()=>{});return()=>{live=false}},[thread.id]);if(replaces||!d?.eligibleTeachers?.includes(thread.teacherId))return null;return d?.membership.premium&&d.tickets.some(t=>t.state==='available')?<label className="premium-ticket-choice"><input name="premiumTicket" type="checkbox"/>{t('Use a Premium class ticket')}<small>{t('Use tickets for eligible classes with participating teachers. Duration limits apply.')} ≤ {d.maxClassMinutes} {t('min')}</small></label>:null;}
 export const storeName=provider=>({apple:'App Store',google:'Google Play',apple_sandbox:'App Store',google_sandbox:'Google Play'})[provider];
 const benefits=[
- ['AI conversation sessions per day','1','15'],
- ['Focused Practice AI evaluations per day','2','15'],
- ['AI feedback','Summary','Detailed'],
- ['Exclusive courses','—','Included'],
- ['Continuum World','First city in each language','Both cities in each language'],
+ ['AI conversation sessions per day','1','15',MessageCircle],
+ ['Focused Practice AI evaluations per day','2','15',ChartNoAxesColumnIncreasing],
+ ['AI feedback','Summary','Detailed',ClipboardCheck],
+ ['Exclusive courses','—','Included',Video],
+ ['Continuum World','First city in each language','Both cities in each language',MapPin],
 ];
-function PlanFeatures({premium}){
- return <ul className="store-plan-features">
-  <li><Check aria-hidden="true"/><span>{t('Regular lessons and Learning Memory')}</span></li>
-  {premium&&<li><Check aria-hidden="true"/><span>{t('Vocabulary and expression review')}</span></li>}
-  {benefits.map(([label,free,paid])=><li key={label} className={label==='Continuum World'?'store-plan-feature-world':undefined}><Check aria-hidden="true"/><span>{t(label)}</span><strong>{t(premium?paid:free)}</strong></li>)}
-  {premium&&!isNative()&&<li><Check aria-hidden="true"/><span><b>{t('Meet a teacher')}</b><br/>{t('One introductory class ticket')} · {t('Coming with paid store subscriptions')}</span></li>}
-  {premium&&<li><Check aria-hidden="true"/><span>{t('No Continuum ads. YouTube may still show its own ads.')}</span></li>}
+function PlanFeatures({premium,highlights=false}){
+ return <ul className={"store-plan-features "+(highlights?"premium-plan-highlights":"")}>
+  {!highlights&&<li><Check aria-hidden="true"/><span>{t('Regular lessons and Learning Memory')}</span></li>}
+  {premium&&!highlights&&<li><Check aria-hidden="true"/><span>{t('Vocabulary and expression review')}</span></li>}
+  {benefits.filter(([label])=>!highlights||label!=='Exclusive courses').map(([label,free,paid,Icon])=><li key={label} className={label==='Continuum World'?'store-plan-feature-world':undefined}><Icon aria-hidden="true"/><span>{t(label)}</span><strong>{t(premium?paid:free)}</strong></li>)}
+  {premium&&!highlights&&!isNative()&&<li><Check aria-hidden="true"/><span><b>{t('Meet a teacher')}</b><br/>{t('One introductory class ticket')} · {t('Coming with paid store subscriptions')}</span></li>}
+  {premium&&!highlights&&<li><Check aria-hidden="true"/><span>{t('No Continuum ads. YouTube may still show its own ads.')}</span></li>}
  </ul>;
 }
 export default function Membership({user,initialData=null,onLearn,focusOffer=false,language='en'}){
@@ -40,11 +41,13 @@ export default function Membership({user,initialData=null,onLearn,focusOffer=fal
   <div className="store-membership-heading"><div><span className="eyebrow">CONTINUUM</span><h2>{t('Membership')}</h2></div><span className="store-plan-badge">{t('Your plan')} · {t(m.premium?'Premium':'Free')}</span></div>
   {error&&<p className="auth-error" role="alert">{t(error)}</p>}
   {!m.premium?<div className="store-plan-grid">
-   <article className="store-plan store-plan-premium">
-    <div className="store-plan-ribbon"><Star size={16} aria-hidden="true"/>{t('Go further with Premium')}</div>
-    <div className="store-plan-body"><div className="store-plan-intro"><div><h3>Premium</h3><p>{t('Make more room for real-life practice.')}</p></div><img className="store-plan-companion" src="/companions-v2/capybara-head-happy.webp" alt="" width="72" height="72"/></div>
-     <PlanFeatures premium/>
-     <div className="store-plan-purchase"><strong>{t('Monthly')} · {t('Yearly')}</strong><p>{t('Store purchases are in preparation. The app will show local prices, eligible trials and renewal terms before purchase.')}</p><span>{t('App Store')}</span><span>{t('Google Play')}</span></div>
+   <article className="store-plan store-plan-premium premium-offer">
+    <PremiumHero detail/>
+    <div className="store-plan-body premium-offer-body">
+     <PlanFeatures premium highlights/>
+     <p className="premium-offer-pace">{t('At your pace, a little further.')}</p>
+     <details className="premium-offer-details"><summary>{t('Premium benefits')}</summary><PlanFeatures premium/>
+     <div className="store-plan-purchase"><strong>{t('Monthly')} · {t('Yearly')}</strong><p>{t('Store purchases are in preparation. The app will show local prices, eligible trials and renewal terms before purchase.')}</p><span>{t('App Store')}</span><span>{t('Google Play')}</span></div></details>
     </div>
    </article>
    <article className="store-plan"><div className="store-plan-body"><div className="store-plan-intro"><div><h3>{t('Free')}</h3><p>{t('Build a daily learning habit.')}</p></div><MessageCircle className="store-plan-icon" size={27} aria-hidden="true"/></div><PlanFeatures/><button className="outline-button store-continue" onClick={onLearn}>{t('Keep learning for free')}</button></div></article>

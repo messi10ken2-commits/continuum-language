@@ -1,3 +1,4 @@
+import {premiumPresentationCopy} from './premium-presentation-copy.mjs';
 import {worldInternationalCopy} from './continuum-world-international-copy.mjs';
 import {worldLifeCopy} from './continuum-world-life-copy.mjs';
 import {worldPhase3Copy} from './continuum-world-phase3-copy.mjs';
@@ -233,3 +234,5 @@ for(const [source,translations] of Object.entries(displayLanguageSeed))if(interf
 
 Object.assign(interfaceCopy,immersiveCopy);
 Object.assign(interfaceCopy,worldInternationalCopy,worldLifeCopy,continuumWorldCopy,worldPhase2Copy,worldImmersiveCopy,worldPhase3Copy);
+
+Object.assign(interfaceCopy,premiumPresentationCopy);
