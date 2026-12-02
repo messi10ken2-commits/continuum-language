@@ -32,22 +32,22 @@ body:has(.native-privacy-sheet[open]){overflow:hidden}
 @media(max-width:600px){.continuum-native .entry-shell .entry-content{padding:20px 16px}.continuum-native .entry-shell>header{padding:16px}}
 
 /* iOS presentation system. Scoped to the bundled app, preserving both worlds. */
-.continuum-native {--native-bar-height:76px;--native-surface:#fffdfb;-webkit-text-size-adjust:100%;scroll-padding-block:20px}
+.continuum-native {--native-bar-height:76px;--native-surface:#f7f7fb;-webkit-text-size-adjust:100%;scroll-padding-block:20px}
 .continuum-native body {margin:0;overscroll-behavior-y:none;background:var(--native-surface)}
-.continuum-native:has(.ui-illustrated) {--native-surface:#fffaf1}
-.continuum-native .continuum-ui {font-family:-apple-system,BlinkMacSystemFont,'DM Sans',sans-serif;font-size:16px;--ui-primary:#6738d1;--ui-primary-deep:#4f269e;--ui-muted:#625d74;--ui-radius:20px;--ui-shadow:0 2px 12px #30204d08}
-.continuum-native .app.continuum-ui.ui-illustrated {--ui-primary:#713e97;--ui-primary-deep:#512b72;--ui-muted:#6c5969}
+.continuum-native:has(.ui-illustrated) {--native-surface:#f8f7fb}
+.continuum-native .continuum-ui {font-family:-apple-system,BlinkMacSystemFont,'DM Sans',sans-serif;font-size:16px;--ui-primary:#7156c6;--ui-primary-deep:#5b43aa;--ui-muted:#696575;--ui-radius:16px;--ui-shadow:0 1px 3px #24203508}
+.continuum-native .app.continuum-ui.ui-illustrated {--ui-primary:#7156c6;--ui-primary-deep:#5b43aa;--ui-muted:#696575}
 .continuum-native .continuum-ui :is(button,a,summary,input,select,textarea) {touch-action:manipulation;scroll-margin-block:24px}
 .continuum-native .continuum-ui :is(button,select,summary) {min-height:44px}
 .continuum-native .continuum-ui button {white-space:normal;overflow-wrap:anywhere;transition:background-color 120ms ease,box-shadow 120ms ease}
 .continuum-native .continuum-ui button:active:not(:disabled) {filter:brightness(.94)}
 .continuum-native .continuum-ui :is(button,a,summary,input,select,textarea):focus-visible {outline:3px solid var(--ui-primary);outline-offset:3px}
-.continuum-native .continuum-ui :is(.primary,.hero-card button,.study-hero .primary,.welcome-actions button) {min-height:50px;border-radius:15px;background:var(--ui-primary);box-shadow:0 3px 8px #4c258d1a;font-size:16px;font-weight:650;line-height:1.4;padding:13px 20px}
-.continuum-native .continuum-ui .outline-button {min-height:46px;border-radius:14px;font-size:15px;line-height:1.4;background:var(--ui-lavender);color:var(--ui-primary-deep)}
+.continuum-native .continuum-ui :is(.primary,.hero-card button,.study-hero .primary,.welcome-actions button) {min-height:48px;border-radius:12px;background:var(--ui-primary);box-shadow:none;font-size:15px;font-weight:600;line-height:1.4;padding:12px 18px}
+.continuum-native .continuum-ui .outline-button {min-height:44px;border-radius:12px;font-size:15px;line-height:1.4;background:#fff;color:var(--ui-primary-deep)}
 .continuum-native .continuum-ui :is(.panel,.store-plan) {box-shadow:var(--ui-shadow)}
-.continuum-native .continuum-ui :is(h1,h2,h3,h4) {text-wrap:balance;line-height:1.22}
-.continuum-native .app.continuum-ui h1 {font-size:clamp(27px,6vw,36px)}
-.continuum-native .app.continuum-ui h2 {font-size:24px}
+.continuum-native .continuum-ui :is(h1,h2,h3,h4) {text-wrap:balance;line-height:1.4}
+.continuum-native .app.continuum-ui h1 {font-size:clamp(25px,3vw,32px)}
+.continuum-native .app.continuum-ui h2 {font-size:23px}
 .continuum-native .continuum-ui p {line-height:1.6}
 .continuum-native .app.continuum-ui .continuum-header {gap:8px 12px;padding-block:12px;background:var(--native-surface)}
 .continuum-native .app.continuum-ui .continuum-account {width:44px;min-width:44px;height:44px;border-radius:15px;background:var(--ui-card)}
@@ -67,13 +67,13 @@ body:has(.native-privacy-sheet[open]){overflow:hidden}
  .continuum-native .app.continuum-ui>main {grid-column:auto}
  .continuum-native .app.continuum-ui>main>.content {padding-inline:20px;padding-bottom:calc(var(--native-bar-height) + env(safe-area-inset-bottom) + 24px)}
  .continuum-native .app.continuum-ui .continuum-header {padding-inline:20px}
- .continuum-native .app.continuum-ui .mobile-nav {display:grid!important;position:fixed;inset:auto 0 0;z-index:60;gap:4px;min-height:calc(var(--native-bar-height) + env(safe-area-inset-bottom));padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));border-radius:0;background:color-mix(in srgb,var(--native-surface) 94%,transparent);border-top:1px solid var(--ui-border);box-shadow:0 -3px 18px #30204d06;align-items:stretch}
+ .continuum-native .app.continuum-ui .mobile-nav {display:grid!important;position:fixed;inset:auto 0 0;z-index:60;gap:4px;min-height:calc(var(--native-bar-height) + env(safe-area-inset-bottom));padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));border-radius:0;background:color-mix(in srgb,var(--native-surface) 94%,transparent);border-top:1px solid var(--ui-border);box-shadow:none;align-items:stretch}
  .continuum-native .app.continuum-ui .mobile-nav>button {min-height:58px;gap:5px;padding:6px 2px;border-radius:14px;font-size:11px;line-height:1.25;color:#655c73}
  .continuum-native .app.continuum-ui .mobile-nav>button>svg {width:24px;height:24px;flex:none}
- .continuum-native .app.continuum-ui .mobile-nav>button.active {background:var(--ui-lavender);color:var(--ui-primary-deep);font-weight:700}
+ .continuum-native .app.continuum-ui .mobile-nav>button.active {background:transparent;color:var(--ui-primary);font-weight:600}
  .continuum-native .app.continuum-ui .mobile-nav>button>span {min-width:0}
- .continuum-native .app.continuum-ui .journey-visual {min-height:230px;margin-block:8px 20px}
- .continuum-native .app.continuum-ui .journey-visual>div {padding:100px 20px 20px}
+ .continuum-native .app.continuum-ui .journey-visual {min-height:190px;margin-block:8px 20px}
+ .continuum-native .app.continuum-ui .journey-visual>div {padding:66px 20px 18px}
  .continuum-native .app.continuum-ui :is(.journey-visual p,.page-intro>p,.practice-studio>p) {font-size:16px}
  .continuum-native .app.continuum-ui.ui-lesson>main>.content,
  .continuum-native .app.continuum-ui:has(.study-lesson)>main>.content {padding-bottom:calc(24px + env(safe-area-inset-bottom))}

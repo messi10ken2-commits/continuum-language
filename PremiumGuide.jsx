@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {MessageCircle,Target,ClipboardCheck,Ticket,Video,PawPrint,ShieldCheck,BookOpenCheck} from 'lucide-react';
+import {MessageCircle,Target,ClipboardCheck,Ticket,Video,PawPrint,ShieldCheck,BookOpenCheck,ChevronRight} from 'lucide-react';
 import {t,tf} from './interface-runtime.mjs';
 export default function PremiumGuide({user,onAccount,compact=false,premium:initialPremium,courses,language='en',ticketProgrammeAvailable,showUpcomingTicket=false}){
  const [billing,setBilling]=useState(null);
@@ -24,20 +24,16 @@ export default function PremiumGuide({user,onAccount,compact=false,premium:initi
   ...(ticketsAvailable||showUpcomingTicket?[[Ticket,'Meet a teacher',showUpcomingTicket?'One introductory class ticket will be available after your first successful paid store subscription.':'One introductory class ticket after your first successful paid subscription.']]:[]),
   [ShieldCheck,'Learn without interruptions','No Continuum ads. YouTube may still show its own ads.']
  ];
+ const renderBenefits=items=><div className="premium-guide-benefits">{items.map(([Icon,title,copy])=><article key={title}><Icon size={21} aria-hidden="true"/><div><h3>{t(title)}</h3><p>{Icon===Video&&courseCount>0&&<>{tf('{0} lessons in your learning language.',[courseCount])} </>}{t(copy)}</p></div></article>)}</div>;
  return <section className={'premium-guide panel '+(compact?'compact':'')}>
   <div className="premium-guide-hero">
-   <img src="/membership/premium-flow-v1.webp" alt="" width="1200" height="800" loading="lazy"/>
-   <div>
-    <span className="eyebrow">CONTINUUM PREMIUM</span>
-    <h2>{t(premium?'Make your Premium time count':'Turn your next real-life moment into progress.')}</h2>
-    <p>{t('Keep your regular lessons free. Add deeper practice when you want to go further.')}</p>
-    {onAccount&&<button className="primary" onClick={onAccount}>{t(premium?'Manage membership':'Explore Premium')}</button>}
-   </div>
+   <img src="/companions-v2/capybara-head-happy.webp" alt="" width="56" height="56" loading="lazy"/>
+   <div><span className="eyebrow">CONTINUUM</span><h2>{t('Premium')}</h2><p>{t(premium?'Make your Premium time count':'Make more room for real-life practice.')}</p></div>
+   {onAccount&&<button className="outline-button premium-guide-action" onClick={onAccount}>{t(premium?'Manage membership':'Explore Premium')}<ChevronRight size={18} aria-hidden="true"/></button>}
   </div>
-  <div className="premium-guide-benefits">
-   {benefits.map(([Icon,title,copy])=><article key={title}><Icon size={23} aria-hidden="true"/><h3>{t(title)}</h3><p>{Icon===Video&&courseCount>0&&<>{tf('{0} lessons in your learning language.',[courseCount])} </>}{t(copy)}</p></article>)}
-  </div>
-  <p className="premium-guide-note"><strong>{t('Free')}</strong> · {t('Standard and Light lessons, Word Town and one AI conversation a day for up to seven minutes.')}</p>
+  {compact?<><ul className="premium-guide-highlights">{[benefits[0],benefits[4]].map(([Icon,title])=><li key={title}><Icon size={18} aria-hidden="true"/>{t(title)}</li>)}</ul><details className="premium-guide-details"><summary>{t('Premium benefits')}<ChevronRight size={18} aria-hidden="true"/></summary>{renderBenefits(benefits)}
+   <p className="premium-guide-note"><strong>{t('Free')}</strong> · {t('Standard and Light lessons, Word Town and one AI conversation a day for up to seven minutes.')}</p>
+  </details></>:<>{renderBenefits(benefits)}<p className="premium-guide-note"><strong>{t('Free')}</strong> · {t('Standard and Light lessons, Word Town and one AI conversation a day for up to seven minutes.')}</p></>}
   {ticketsAvailable&&<small className="premium-guide-ticket-note">{t('The introductory ticket is granted once, not on renewal. Participating teachers and duration limits apply. Tester invitations include a ticket only when specified.')}</small>}
  </section>;
 }

@@ -1,3 +1,5 @@
+import {SettingsAction} from './SettingsControls.jsx';
+import {RotateCcw,FileText,Shield} from 'lucide-react';
 import {Check, MessageCircle, Star} from 'lucide-react';
 import PremiumGuide from './PremiumGuide.jsx';
 import {InvitationAdmin,InvitationRedeem} from './PremiumAccess.jsx';
@@ -55,7 +57,7 @@ export default function Membership({user,initialData=null,onLearn,focusOffer=fal
    <div className="store-practice-action"><button className="primary" onClick={onLearn}>{t('Open Practice Studio')}</button></div>
   </>}
   <p className="store-manage-note">{t('Manage or restore your subscription in the app where you purchased it.')}</p>
-  <div className="membership-actions"><button className="text-button" disabled={busy} onClick={refresh}>{t('Refresh membership')}</button><a href="/terms">{t('Terms of Service')}</a><a href="/privacy">{t('Privacy Policy')}</a></div>
+  <div className="membership-actions settings-group"><SettingsAction label="Refresh membership" Icon={RotateCcw} disabled={busy} onClick={refresh}/><SettingsAction label="Terms of Service" Icon={FileText} href="/terms"/><SettingsAction label="Privacy Policy" Icon={Shield} href="/privacy"/></div>
   <InvitationRedeem/>
   {(data.ticketProgrammeAvailable||tickets.length>0)&&<><h3>{t('Class tickets')}</h3><div className="membership-tickets">{['available','reserved','used','revoked'].map(state=><span key={state}>{t({available:'Available',reserved:'Reserved',used:'Used',revoked:'Revoked'}[state])} <b>{tickets.filter(x=>x.state===state).length}</b></span>)}</div></>}
  </section>;
