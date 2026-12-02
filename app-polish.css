@@ -1,0 +1,154 @@
+/* A / Soft Violet: the shared control language, independent of learning artwork.
+   These opt-in roots preserve Admin's navigation/layout and all game geometry. */
+:is(.app.app-polished,.entry-shell,.public-shell).continuum-ui,.app.app-polished:not(.continuum-ui){
+ --app-font:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Yu Gothic','Noto Sans',system-ui,sans-serif;
+ --ui-ink:#252335;--ui-muted:#696575;--ui-primary:#7156c6;--ui-primary-deep:#5b43aa;
+ --ui-paper:#f7f7fb;--ui-card:#fff;--ui-border:#e5e4ed;--ui-lavender:#f1edfa;
+ --ui-radius:16px;--ui-shadow:0 1px 3px #24203508;
+ color:var(--ui-ink);font-family:var(--app-font);font-size:15px;line-height:1.5;accent-color:var(--ui-primary);
+}
+.app.app-polished.continuum-ui.ui-illustrated{--ui-primary:#7156c6;--ui-primary-deep:#5b43aa;--ui-paper:#f8f7fb;--ui-card:#fff;--ui-border:#e5e4ed;--ui-lavender:#f1edfa;background:var(--ui-paper)}
+:is(.app.app-polished,.entry-shell,.public-shell).continuum-ui :is(h1,h2,h3,h4){font-family:var(--app-font);color:var(--ui-ink);letter-spacing:-.025em;line-height:1.3}
+.app.app-polished.continuum-ui h1{font-size:clamp(25px,3vw,32px);font-weight:700}
+.app.app-polished.continuum-ui h2{font-size:23px;font-weight:650}.app.app-polished.continuum-ui h3{font-size:17px;font-weight:650}
+.app.app-polished.continuum-ui :is(h1,h2,h3,h4,button,label,summary):is(:lang(ja),:lang(zh),:lang(ko),:lang(ar)){letter-spacing:normal;line-height:1.45}
+:is(.app.app-polished,.entry-shell,.public-shell).continuum-ui :is(button,input,select,textarea){font-family:var(--app-font)}
+.app.app-polished.continuum-ui button,.entry-shell.continuum-ui button,.app.app-polished:not(.continuum-ui) button{box-shadow:none}
+:is(.app.app-polished,.entry-shell,.public-shell).continuum-ui :is(button,a,summary,input,select,textarea):focus-visible{outline:3px solid #7156c6;outline-offset:3px}
+:is(.app.app-polished,.entry-shell).continuum-ui :is(.primary,.town-cta,.hero-card button),.app.app-polished.continuum-ui.ui-illustrated .primary{
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;max-width:100%;padding:12px 18px;
+ background:#7156c6;background-image:none;color:#fff;border:1px solid transparent;border-bottom-width:1px;border-radius:12px;
+ font-size:15px;font-weight:600;line-height:1.4;box-shadow:none;white-space:normal;overflow-wrap:break-word;text-decoration:none;
+}
+:is(.app.app-polished,.entry-shell).continuum-ui :is(.primary,.town-cta):not(:disabled):active{background:#6045b1;transform:none;box-shadow:none}
+:is(.app.app-polished,.entry-shell,.public-shell).continuum-ui .outline-button{
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;max-width:100%;padding:10px 15px;border:1px solid #dcd8e8;border-radius:12px;
+ background:#fff;background-image:none;color:#5b43aa;box-shadow:none;font-size:15px;font-weight:550;line-height:1.4;white-space:normal;overflow-wrap:break-word;
+}
+.app.app-polished.continuum-ui .outline-button:not(:disabled):active{background:#f1edfa;transform:none;box-shadow:none}
+:is(.app.app-polished,.entry-shell,.public-shell).continuum-ui :is(.text-button,.back){border:0;border-radius:8px;background:transparent;color:#5b43aa;min-height:44px;padding:8px;font-size:14px;font-weight:550;box-shadow:none;text-underline-offset:3px}
+.app.app-polished.continuum-ui :is(.primary,.outline-button,.text-button)>svg{flex-shrink:0}
+:is(.app.app-polished,.entry-shell).continuum-ui :is(.panel,.question-card,.lesson-intro-card,.assessment-question,.review-question,.teacher-card,.class-card,.assignment-card,.settings-group,.photo-overview-summary,.illustrated-metrics>div,.studio-menu>.studio-choice){border:1px solid var(--ui-border);border-radius:16px;background:var(--ui-card);box-shadow:var(--ui-shadow)}
+.app.app-polished.continuum-ui :is(.panel,.question-card,.lesson-intro-card){padding:20px}
+.app.app-polished.continuum-ui :is(.panel,.question-card,.lesson-intro-card,.assessment-question,.review-question) p{line-height:1.6}
+.app.app-polished.continuum-ui .eyebrow{font-family:var(--app-font);font-size:11px;font-weight:600;letter-spacing:.06em;color:#797285}
+.app.app-polished.continuum-ui :is(.class-tabs,.account-tabs){border-radius:11px;padding:4px;background:#eeedf3;gap:3px}
+.app.app-polished.continuum-ui :is(.class-tabs,.account-tabs)>button{font-size:14px;border-radius:8px;min-height:40px;color:var(--ui-muted);box-shadow:none}
+.app.app-polished.continuum-ui :is(.class-tabs,.account-tabs)>button.selected{background:#fff;color:#4e3c91;box-shadow:0 1px 2px #24203512}
+.app.app-polished.continuum-ui :is(.answers>div>button,.word-builder-tiles button,.town-option,.town-word){box-shadow:none;border-radius:12px}
+.app.app-polished.continuum-ui .answers>div>button{min-height:56px;font-size:16px;line-height:1.5}
+.app.app-polished.continuum-ui .answers>div>button.selected:not(.correct,.wrong){background:#f1edfa;border-color:#8a70cf;color:#40306d}
+.app.app-polished.continuum-ui :is(.question-prompt>h1,.lesson-context>b,.town-prompt h1){font-family:var(--app-font);font-size:clamp(21px,3vw,26px);line-height:1.45;letter-spacing:normal}
+.app.app-polished.continuum-ui .light-next{box-shadow:none}.app.app-polished.continuum-ui .town-cta{border-bottom:1px solid transparent}
+.app.app-polished.continuum-ui .light-town .primary.town-cta,.app.app-polished.continuum-ui .light-game .primary.light-game-button{min-height:48px;padding:12px 18px;border:1px solid transparent;border-radius:12px;background:#7156c6;background-image:none;color:#fff;font-size:15px;font-weight:600;box-shadow:none}
+.app.app-polished.continuum-ui .light-town .primary.town-cta:active:not(:disabled),.app.app-polished.continuum-ui .light-game .primary.light-game-button:active:not(:disabled){transform:none;box-shadow:none;border-bottom-width:1px;background:#6045b1}
+.app.app-polished.continuum-ui .light-town .light-game-choices>button{min-height:56px;padding:12px;border:1px solid #ded9e9;border-radius:12px;background:#fff;color:#252335;box-shadow:none;font-size:16px;line-height:1.5}
+.app.app-polished.continuum-ui .light-town .light-game-choices>button.selected{background:#f1edfa;border:2px solid #8a70cf;color:#40306d}
+.app.app-polished.continuum-ui .light-town .primary.town-cta:disabled,.app.app-polished.continuum-ui .light-game .primary.light-game-button:disabled{background:#eeedf3;color:#8d8699;border-color:#ded9e9;box-shadow:none;opacity:1;cursor:default}
+.app.app-polished.continuum-ui .light-town .town-paper{border:1px solid #e5e4ed;border-radius:16px;background:#fff;box-shadow:0 1px 3px #24203508}
+.app.app-polished.continuum-ui :is(.studio-choice-heading>strong,.studio-menu strong){font-family:var(--app-font);font-weight:650;line-height:1.35;letter-spacing:normal}
+.app.app-polished.continuum-ui .studio-choice>.illustrated-card-action,.app.app-polished.continuum-ui.ui-illustrated .studio-choice>.illustrated-card-action{background:#f1edfa;color:#5b43aa;border-radius:10px;box-shadow:none;font-weight:600;min-height:40px}
+.app.app-polished.continuum-ui .studio-conversation>.illustrated-card-action,.app.app-polished.continuum-ui.ui-illustrated .studio-conversation>.illustrated-card-action{background:#7156c6;color:#fff}
+.app.app-polished.continuum-ui .illustrated-practice-encouragement{border:0;background:transparent;box-shadow:none;padding:0 4px;margin:12px 0}
+.app.app-polished.continuum-ui .illustrated-practice-encouragement p{font-size:13px;margin:0;color:var(--ui-muted)}
+/* Keep learning scenery, but make utility pages and promotion compact. */
+.app.app-polished.continuum-ui[data-page="Account"]>.content>.journey-visual,.app.app-polished.continuum-ui[data-page="Account"] .content>.journey-visual{display:none}
+.app.app-polished.continuum-ui .photo-learner-account>.settings-heading{display:block}
+.app.app-polished.continuum-ui .settings-heading{margin:4px 0 20px}.app.app-polished.continuum-ui .settings-heading h1{margin:0 0 6px}
+.app.app-polished.continuum-ui .settings-heading>p{font-size:14px}
+.app.app-polished.continuum-ui .journey-visual{min-height:210px;border-radius:16px;box-shadow:none}
+.app.app-polished.continuum-ui .journey-visual>div{padding:80px 20px 20px}.app.app-polished.continuum-ui .journey-visual h1{font-size:28px}
+.app.app-polished.continuum-ui .settings-identity{margin:16px 0 20px}.app.app-polished.continuum-ui .settings-identity h2{font-size:22px}
+.app.app-polished.continuum-ui .settings-premium{background:#f2eefb;border:1px solid #e4dbf5;border-radius:14px;padding:14px;gap:12px;box-shadow:none}
+.app.app-polished.continuum-ui .settings-premium p{margin:4px 0;font-size:13px}
+.app.app-polished.continuum-ui .settings-premium-action{min-height:44px;padding:10px 12px;border:0;background:#fff;color:#5b43aa;border-radius:10px;font-size:14px;box-shadow:none;max-width:100%;white-space:normal}
+.app.app-polished.continuum-ui .premium-guide{padding:18px;border-radius:16px;box-shadow:none;background:#fff}
+.app.app-polished.continuum-ui .premium-guide-hero{display:flex;align-items:center;flex-wrap:wrap;gap:12px;min-height:0;border-radius:0;background:transparent;overflow:visible}
+.app.app-polished.continuum-ui .premium-guide-hero>img{position:static;inset:auto;width:52px;height:52px;max-width:52px;object-fit:contain;flex:0 0 52px;border-radius:12px}
+.app.app-polished.continuum-ui .premium-guide-hero>div{position:static;width:auto;max-width:none;flex:1;min-width:140px;padding:0;background:none}
+.app.app-polished.continuum-ui .premium-guide-hero h2{font-size:21px;line-height:1.3;margin:2px 0 5px}
+.app.app-polished.continuum-ui .premium-guide-hero p{font-size:14px;line-height:1.5;margin:0;max-width:none}
+.app.app-polished.continuum-ui .premium-guide-hero .premium-guide-action{flex:0 1 auto;margin:0;min-height:44px;font-size:14px}
+.app.app-polished.continuum-ui .premium-guide-highlights{display:flex;flex-wrap:wrap;gap:8px 18px;list-style:none;padding:0;margin:16px 0;font-size:14px;color:#514761}
+.app.app-polished.continuum-ui .premium-guide-highlights li{display:flex;align-items:center;gap:8px;line-height:1.5}
+.app.app-polished.continuum-ui .premium-guide-highlights svg{flex-shrink:0;color:#7156c6}
+.app.app-polished.continuum-ui .premium-guide-details{border-top:1px solid var(--ui-border);margin-top:12px}
+.app.app-polished.continuum-ui .premium-guide-details>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;list-style:none;font-size:14px;color:#5b43aa;cursor:pointer}
+.app.app-polished.continuum-ui .premium-guide-details[open]>summary>svg{transform:rotate(90deg)}
+.app.app-polished.continuum-ui .premium-guide-benefits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:18px 0 0}
+.app.app-polished.continuum-ui .premium-guide-benefits article{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.app.app-polished.continuum-ui .premium-guide-benefits article>svg{flex-shrink:0;color:#7156c6;margin-top:2px}
+.app.app-polished.continuum-ui .premium-guide-benefits article>div{min-width:0}
+.app.app-polished.continuum-ui .premium-guide-benefits h3{font-size:15px;line-height:1.45;margin:0 0 5px}
+.app.app-polished.continuum-ui .premium-guide-benefits p{font-size:13px;line-height:1.6;margin:0}
+.app.app-polished.continuum-ui .premium-guide-note{font-size:13px;line-height:1.6;margin:16px 0 0}
+.app.app-polished.continuum-ui .store-plan-premium,.app.app-polished.continuum-ui .store-plan{box-shadow:none;border:1px solid var(--ui-border);border-radius:14px;background:#fff}
+.app.app-polished.continuum-ui .store-plan-premium{border-color:#d4c8ed;background:#fcfaff}
+.app.app-polished.continuum-ui .store-plan-ribbon{background:#f0eafa;color:#5b43aa;min-height:36px;font-size:12px}
+.app.app-polished.continuum-ui .store-plan-body{padding:18px}.app.app-polished.continuum-ui .store-plan-intro h3{font-family:var(--app-font);font-size:23px;line-height:1.3}
+.app.app-polished.continuum-ui .store-plan-purchase{padding:14px;border-radius:12px;background:#f4f1fa}.app.app-polished.continuum-ui .store-plan-purchase p{font-size:13px}
+.app.app-polished.continuum-ui .store-plan-features{gap:14px}.app.app-polished.continuum-ui .store-plan-features li{font-size:14px;line-height:1.55}
+/* Full-row settings: no floating links, nested targets or pill-shaped saves. */
+.continuum-ui .settings-group{border:1px solid var(--ui-border);border-radius:14px;background:#fff;overflow:hidden;box-shadow:none}
+.continuum-ui :is(.settings-action,.settings-toggle,.settings-time){display:flex;align-items:center;gap:12px;width:100%;min-width:0;min-height:56px;margin:0;padding:14px 16px;border:0;border-bottom:1px solid var(--ui-border);border-radius:0;box-sizing:border-box;background:#fff;color:var(--ui-ink);font-family:var(--app-font);font-size:15px;font-weight:450;line-height:1.5;text-align:start;box-shadow:none;text-decoration:none}
+.continuum-ui :is(.settings-action,.settings-toggle,.settings-time)>svg{flex:0 0 20px;color:#7a718b}
+.continuum-ui .settings-action{cursor:pointer}.continuum-ui .settings-action-copy{flex:1;min-width:0;overflow-wrap:anywhere}
+.continuum-ui .settings-action-copy>small{display:block;font-size:13px;line-height:1.5;color:var(--ui-muted);margin-top:4px;font-weight:400}
+.continuum-ui .settings-action-value{margin-inline-start:auto;font-size:13px;color:var(--ui-muted);flex-shrink:0}
+.continuum-ui .settings-action>.settings-action-chevron{flex:0 0 18px;color:#9a94a4}
+.continuum-ui .settings-action:disabled{opacity:.45;cursor:default}
+.continuum-ui :is(.settings-action,.settings-link):active{background:#f2eef9}
+.continuum-ui .settings-group>:last-child{border-bottom:0}
+.continuum-ui .settings-toggle>span,.continuum-ui .settings-time>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.continuum-ui .settings-toggle{cursor:pointer}.continuum-ui .settings-toggle-wrap{border-bottom:1px solid var(--ui-border)}
+.continuum-ui .settings-toggle-wrap:last-child,.continuum-ui .settings-toggle-wrap>.settings-toggle{border-bottom:0}
+.continuum-ui .settings-help{font-size:13px;line-height:1.6;color:var(--ui-muted);margin:8px 0 12px;overflow-wrap:anywhere}
+.continuum-ui .settings-toggle-wrap>.settings-help{margin:0;padding:0 16px 14px 48px}
+.continuum-ui input.settings-switch[type=checkbox]{appearance:none;-webkit-appearance:none;position:relative;display:block;flex:0 0 46px;width:46px;height:28px;min-height:28px;margin:0;padding:0;border:1px solid #d3d0da;border-radius:20px;background:#d9d6df;cursor:pointer;transition:background-color .15s}
+.continuum-ui input.settings-switch[type=checkbox]::after{content:'';position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #18132926;transition:transform .15s}
+.continuum-ui input.settings-switch[type=checkbox]:checked{background:#7156c6;border-color:#7156c6}
+.continuum-ui input.settings-switch[type=checkbox]:checked::after{transform:translateX(18px)}
+.continuum-ui input.settings-switch:disabled{opacity:.45;cursor:default}
+.continuum-ui .settings-time input[type=time]{width:112px;min-width:0;min-height:40px;margin:0;padding:6px 8px;text-align:end;border:0;border-radius:8px;background:#f3f1f7;color:var(--ui-ink);font-size:16px}
+.continuum-ui .native-settings{border:0;box-shadow:none;background:transparent;padding:0;margin:24px 0}
+.continuum-ui .native-settings h3,.continuum-ui .native-notification-settings h3{font-size:14px;font-weight:600;color:#6a6378;margin:24px 4px 10px}
+.continuum-ui .settings-sharing{margin-top:20px}
+.continuum-ui .settings-notice{padding:12px 14px;border-radius:10px;background:#f0ecf9;color:#514078;font-size:14px;line-height:1.5}
+.app.app-polished.continuum-ui .setting-row{border:0;border-bottom:1px solid var(--ui-border);border-radius:0;background:#fff;box-shadow:none}
+.app.app-polished.continuum-ui .setting-row>summary{min-height:56px;padding:14px 16px;font-size:15px;line-height:1.5;font-weight:450;background:transparent;gap:12px}
+.app.app-polished.continuum-ui .setting-content{padding:16px;background:#faf9fc;border-top:1px solid var(--ui-border)}
+.app.app-polished.continuum-ui .settings-link{min-height:56px;padding:14px 16px;font-size:15px;color:var(--ui-ink);border-color:var(--ui-border)}
+.app.app-polished.continuum-ui .account-settings>details.setting-row{border:1px solid var(--ui-border);border-radius:14px;overflow:hidden}
+.app.app-polished.continuum-ui .settings-danger-section{margin-top:24px;border:1px solid var(--ui-border);border-radius:14px;overflow:hidden}
+.app.app-polished.continuum-ui .settings-danger-section>summary,.continuum-ui .settings-action-danger{color:#af3346}
+.app.app-polished.continuum-ui .settings-danger-section .setting-content{font-size:14px}
+.app.app-polished.continuum-ui .settings-signout{width:100%;margin-top:24px;background:#fff;border:1px solid var(--ui-border);color:#af3346}
+.app.app-polished.continuum-ui .account-support{padding:0;margin:0;border:0;box-shadow:none;background:none;display:block}
+.app.app-polished.continuum-ui .membership-actions.settings-group{display:block;gap:0;padding:0}.app.app-polished.continuum-ui .membership-actions.settings-group>a{font-size:15px}
+.app.app-polished.continuum-ui a:not(.primary,.outline-button,.settings-link,.settings-action){color:#5b43aa;text-underline-offset:3px}
+.app.app-polished.continuum-ui .policy-links{gap:4px 16px;font-size:12px}
+.app.app-polished.continuum-ui .policy-links a{display:inline-flex;align-items:center;min-height:44px;color:#696575;text-decoration:none}
+.app.app-polished.continuum-ui .continuum-wordmark{font-family:var(--app-font)}.app.app-polished.continuum-ui .continuum-wordmark>b{font-size:23px;letter-spacing:-.04em}
+.app.app-polished.continuum-ui .continuum-header{background:var(--ui-paper);border-bottom:1px solid var(--ui-border);padding-top:14px;padding-bottom:14px}
+.app.app-polished.continuum-ui :is(.continuum-header .journey-layout-picker select,.continuum-account){border-radius:10px;background:#fff}
+.app.app-polished.continuum-ui .continuum-header .journey-layout-picker select{min-height:36px;border:1px solid var(--ui-border)}
+.app.app-polished.continuum-ui .mobile-nav{border-radius:0;border-top:1px solid var(--ui-border);box-shadow:none;background:#fffffff5;backdrop-filter:blur(16px);padding:8px 6px max(10px,env(safe-area-inset-bottom))}
+.app.app-polished.continuum-ui .mobile-nav>button{border:0;border-radius:0;background:transparent;box-shadow:none;color:#7b7688;padding:6px 2px;min-height:48px;gap:4px}
+.app.app-polished.continuum-ui .mobile-nav>button.active{background:transparent;box-shadow:none;color:#7156c6;font-weight:600}
+.app.app-polished.continuum-ui .mobile-nav>button>svg{width:22px;height:22px}.app.app-polished.continuum-ui .mobile-nav>button>span{font-size:11px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+.app.app-polished.continuum-ui .mobile-nav.owner-primary-nav>button>span{font-size:10px}
+.app.app-polished.continuum-ui>aside{background:#fff;border-color:var(--ui-border)}.app.app-polished.continuum-ui>aside nav button.active{background:#f1edfa;color:#5b43aa;box-shadow:none}
+.app.app-polished:not(.continuum-ui) :is(.panel,.owner-console section){box-shadow:none;border-radius:14px}
+.app.app-polished:not(.continuum-ui) :is(button,input,select,textarea){font-family:var(--app-font);border-radius:10px}
+.app.app-polished:not(.continuum-ui) .primary{background:#7156c6;color:#fff;border:0;box-shadow:none;min-height:44px;padding:10px 16px}
+[dir=rtl] .continuum-ui .settings-action-chevron{transform:rotate(180deg)}
+@media(max-width:760px){
+ .app.app-polished.continuum-ui .premium-guide-hero .premium-guide-action{width:100%;margin-top:4px}
+ .app.app-polished.continuum-ui .premium-guide-benefits{grid-template-columns:minmax(0,1fr)}
+ .app.app-polished.continuum-ui .premium-guide{padding:16px}
+ .app.app-polished.continuum-ui :is(.panel,.question-card,.lesson-intro-card){padding:18px 16px}
+ .app.app-polished.continuum-ui .journey-visual{min-height:190px}.app.app-polished.continuum-ui .journey-visual>div{padding:66px 16px 18px}
+ .app.app-polished.continuum-ui .journey-visual h1{font-size:26px}
+ .app.app-polished.continuum-ui .store-plan-body{padding:16px}
+}
+@media(prefers-reduced-motion:reduce){.continuum-ui input.settings-switch,.continuum-ui input.settings-switch::after{transition:none}}

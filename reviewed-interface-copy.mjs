@@ -1,3 +1,4 @@
+import {appInterfaceCopy} from './app-interface-copy.mjs';
 import {worldAdminCopy} from './world-admin-copy.mjs';
 import {plainLessonCopy} from './plain-lesson-copy.mjs';
 import {lightLearningCopy} from './light-learning-copy.mjs';
@@ -290,3 +291,5 @@ for(const [locale,label] of Object.entries({ja:'音声',es:'Audio',pt:'Áudio',z
 for(const [source,values] of Object.entries(plainLessonCopy))for(const [locale,value] of Object.entries(values))reviewedInterfaceCopy[locale][source]=value;
 
 for(const [source,values] of Object.entries(worldAdminCopy))for(const [locale,value] of Object.entries(values))reviewedInterfaceCopy[locale][source]=value;
+
+for(const [source,values] of Object.entries(appInterfaceCopy))for(const [locale,value] of Object.entries(values))reviewedInterfaceCopy[locale][source]=value;
