@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   workflow_call:
   push:
-    branches: ['codex/ios-device-validation']
+    branches: ['codex/release-archive-check']
     paths: ['.github/workflows/ios-device-build.yml']
 permissions:
   contents: read
