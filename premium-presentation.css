@@ -56,3 +56,5 @@
 .app.app-polished.continuum-ui .premium-offer-details>.store-plan-features{margin-block:20px;gap:18px}
 @container (max-width:240px){.app.app-polished.continuum-ui .premium-celebration-content{grid-template-columns:minmax(0,1fr) 60px;gap:6px}.app.app-polished.continuum-ui .premium-celebration-copy :is(h2,h3){font-size:19px}.app.app-polished.continuum-ui .premium-celebration-copy p{font-size:13px}}
 .app.app-polished.continuum-ui .premium-celebration::before{content:'';position:absolute;z-index:-1;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(ellipse at 82% 25%,#f6d5ff26,transparent 36%),linear-gradient(165deg,#ffffff14 0%,transparent 34%,transparent 78%,#c79ce518 100%)}
+.app.app-polished.continuum-ui .premium-plan-highlights{list-style:none;padding:0}
+.app.app-polished.continuum-ui .premium-plan-highlights li{grid-template-columns:22px minmax(0,1fr);color:#30243f}

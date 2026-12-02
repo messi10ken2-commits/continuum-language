@@ -20,13 +20,13 @@ const benefits=[
  ['Exclusive courses','—','Included',Video],
  ['Continuum World','First city in each language','Both cities in each language',MapPin],
 ];
-function PlanFeatures({premium,highlights=false}){
- return <ul className={"store-plan-features "+(highlights?"premium-plan-highlights":"")}>
-  {!highlights&&<li><Check aria-hidden="true"/><span>{t('Regular lessons and Learning Memory')}</span></li>}
-  {premium&&!highlights&&<li><Check aria-hidden="true"/><span>{t('Vocabulary and expression review')}</span></li>}
-  {benefits.filter(([label])=>!highlights||label!=='Exclusive courses').map(([label,free,paid,Icon])=><li key={label} className={label==='Continuum World'?'store-plan-feature-world':undefined}><Icon aria-hidden="true"/><span>{t(label)}</span><strong>{t(premium?paid:free)}</strong></li>)}
-  {premium&&!highlights&&!isNative()&&<li><Check aria-hidden="true"/><span><b>{t('Meet a teacher')}</b><br/>{t('One introductory class ticket')} · {t('Coming with paid store subscriptions')}</span></li>}
-  {premium&&!highlights&&<li><Check aria-hidden="true"/><span>{t('No Continuum ads. YouTube may still show its own ads.')}</span></li>}
+function PlanFeatures({premium}){
+ return <ul className="store-plan-features">
+  <li><Check aria-hidden="true"/><span>{t('Regular lessons and Learning Memory')}</span></li>
+  {premium&&<li><Check aria-hidden="true"/><span>{t('Vocabulary and expression review')}</span></li>}
+  {benefits.map(([label,free,paid,Icon])=><li key={label} className={label==='Continuum World'?'store-plan-feature-world':undefined}><Icon aria-hidden="true"/><span>{t(label)}</span><strong>{t(premium?paid:free)}</strong></li>)}
+  {premium&&!isNative()&&<li><Check aria-hidden="true"/><span><b>{t('Meet a teacher')}</b><br/>{t('One introductory class ticket')} · {t('Coming with paid store subscriptions')}</span></li>}
+  {premium&&<li><Check aria-hidden="true"/><span>{t('No Continuum ads. YouTube may still show its own ads.')}</span></li>}
  </ul>;
 }
 export default function Membership({user,initialData=null,onLearn,focusOffer=false,language='en'}){
@@ -44,7 +44,7 @@ export default function Membership({user,initialData=null,onLearn,focusOffer=fal
    <article className="store-plan store-plan-premium premium-offer">
     <PremiumHero detail/>
     <div className="store-plan-body premium-offer-body">
-     <PlanFeatures premium highlights/>
+     <ul className="premium-plan-highlights">{[[MessageCircle,'AI conversations · 15 sessions a day'],[ChartNoAxesColumnIncreasing,'AI evaluations · 15 a day'],[ClipboardCheck,'Detailed feedback'],[MapPin,'Unlock the second city in each language']].map(([Icon,label])=><li key={label}><Icon aria-hidden="true"/><span>{t(label)}</span></li>)}</ul>
      <p className="premium-offer-pace">{t('At your pace, a little further.')}</p>
      <details className="premium-offer-details"><summary>{t('Premium benefits')}</summary><PlanFeatures premium/>
      <div className="store-plan-purchase"><strong>{t('Monthly')} · {t('Yearly')}</strong><p>{t('Store purchases are in preparation. The app will show local prices, eligible trials and renewal terms before purchase.')}</p><span>{t('App Store')}</span><span>{t('Google Play')}</span></div></details>

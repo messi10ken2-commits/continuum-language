@@ -14,7 +14,7 @@ createRoot(document.getElementById('root')).render(React.createElement('div',{cl
 const vite=await createServer({configFile:false,cacheDir:'.media-build/premium-vite-cache',server:{host:'127.0.0.1',port:0,hmr:false},plugins:[{name:'premium-fixture',resolveId(id){if(id==='virtual:premium.jsx')return '\0premium.jsx'},load(id){if(id==='\0premium.jsx')return entry},configureServer(s){s.middlewares.use('/__premium',(_req,res)=>{res.setHeader('Content-Type','text/html');res.end('<html class="continuum-native"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script>window.accountCalls=0;window.learnCalls=0;window.Capacitor={isNativePlatform:()=>true}</script><script type="module" src="/@id/virtual:premium.jsx"></script></body></html>')})}}]});
 let browser;try{
  await vite.listen();browser=await webkit.launch({headless:true});await mkdir('.media-build/premium',{recursive:true});let cases=0;const errors=[];
- for(const locale of ['en','ja','es','pt','zh','fr','ko','id','ru','ar'])for(const layout of ['photo','illustrated'])for(const premium of [false,true]){
+ for(const locale of (process.env.PREMIUM_QA_LOCALES||'en,ja,es,pt,zh,fr,ko,id,ru,ar').split(','))for(const layout of ['photo','illustrated'])for(const premium of [false,true]){
   const page=await browser.newPage({viewport:{width:390,height:844}});page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});page.setDefaultTimeout(15000);await page.route('**/api/**',r=>r.fulfill({json: new URL(r.request().url()).pathname==='/api/billing'?{membership:{premium,status:premium?'active':'free'},courses:[],tickets:[],ticketProgrammeAvailable:false}:{}}));
   await page.goto('http://127.0.0.1:'+vite.httpServer.address().port+`/__premium?locale=${locale}&layout=${layout}&premium=${premium}`,{waitUntil:'domcontentloaded',timeout:30000});await page.locator('.premium-guide-action').waitFor();
   await page.locator('.premium-guide-action').click();assert.equal(await page.evaluate(()=>accountCalls),1);
@@ -27,5 +27,5 @@ let browser;try{
   if(!premium&&layout==='illustrated'&&['en','ja'].includes(locale)){await page.setViewportSize({width:390,height:844});await guide.screenshot({path:'.media-build/premium/studio-'+locale+'.png'});await page.locator('.premium-offer').screenshot({path:'.media-build/premium/account-'+locale+'.png'});}
   console.log('Verified',locale,layout,premium?'Premium':'Free');await page.close();
  }
- assert.deepEqual(errors,[]);console.log('PASS '+cases+' WebKit native cases: 10 locales, Photo/Illustration, Free/Premium, 320/390/768px; no overflow/copy overlap, white headings, real CTA/disclosures, complete benefits and city MapPin.');
+ assert.deepEqual(errors,[]);console.log('PASS '+cases+' WebKit native cases: selected locales, Photo/Illustration, Free/Premium, 320/390/768px; no overflow/copy overlap, white headings, real CTA/disclosures, complete benefits and city MapPin.');
 }finally{await browser?.close();await vite.close()}
