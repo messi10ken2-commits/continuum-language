@@ -8,11 +8,11 @@ await writeFile(new URL('index.html',dir),'<!doctype html><html><meta name="view
 await writeFile(new URL('entry.jsx',dir),`
 import React from 'react';import {createRoot} from 'react-dom/client';
 import Membership from '../../Membership.jsx';import {setInterfaceLanguage} from '../../interface-runtime.mjs';
-import '../../journey.css';import '../../illustrated-world.css';import '../../styles.css';import '../../features.css';import '../../rpg-world.css';import '../../reference-layout.css';import '../../quest-continuity.css';import '../../approved-illustrated.css';import '../../continuum-ui.css';
+import '../../journey.css';import '../../illustrated-world.css';import '../../styles.css';import '../../features.css';import '../../rpg-world.css';import '../../reference-layout.css';import '../../quest-continuity.css';import '../../approved-illustrated.css';import '../../continuum-ui.css';import '../../app-polish.css';import '../../premium-presentation.css';
 const root=createRoot(document.getElementById('root'));
 const data={membership:{premium:false},tickets:[],courses:[],ticketProgrammeAvailable:false};
 window.renderMembership=(locale,layout,sequence)=>{setInterfaceLanguage(locale,{persist:false});
- root.render(<div data-case={sequence} className={'app journey-app learner-journey continuum-ui ui-'+layout+(layout==='illustrated'?' illustrated-world approved-illustrated quest-continuity':'')}><main><div className="content"><div className={'account-settings'+(layout==='photo'?' photo-learner-account':'')}><div className="setting-content"><Membership key={sequence} user={{id:'layout-test',role:'learner'}} initialData={data} onLearn={()=>{}}/></div></div></div></main></div>);
+ root.render(<div data-case={sequence} className={'app app-polished journey-app learner-journey continuum-ui ui-'+layout+(layout==='illustrated'?' illustrated-world approved-illustrated quest-continuity':'')}><main><div className="content"><div className={'account-settings'+(layout==='photo'?' photo-learner-account':'')}><div className="setting-content"><Membership key={sequence} user={{id:'layout-test',role:'learner'}} initialData={data} onLearn={()=>{}}/></div></div></div></main></div>);
 };window.renderMembership('en','photo',0);
 `);
 const vite=await createServer({configFile:false,server:{host:'127.0.0.1',port:0,hmr:false,watch:null}});await vite.listen();
@@ -30,7 +30,7 @@ try{
     sequence++;await page.setViewportSize({width,height:1000});await page.evaluate(({locale,layout,sequence})=>window.renderMembership(locale,layout,sequence),{locale,layout,sequence});
     await page.waitForFunction(sequence=>document.querySelector('[data-case]')?.dataset.case===String(sequence),sequence);await page.evaluate(()=>document.fonts.ready);
     const geometry=await page.evaluate(()=>{
-     const failures=[];
+     const failures=[];document.querySelector('.premium-offer-details').open=true;
      for(const [index,row] of [...document.querySelectorAll('.store-plan-features li')].entries()){
       const label=row.querySelector(':scope > span'),value=row.querySelector(':scope > strong');if(!label)continue;
       for(const element of [label,value].filter(Boolean))if(element.scrollWidth>element.clientWidth+1)failures.push('text overflow in row '+index);

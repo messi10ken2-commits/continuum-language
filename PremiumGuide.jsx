@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
-import {MessageCircle,Target,ClipboardCheck,Ticket,Video,PawPrint,ShieldCheck,BookOpenCheck,ChevronRight} from 'lucide-react';
+import {MessageCircle,Target,ClipboardCheck,Ticket,Video,MapPin,PawPrint,ShieldCheck,BookOpenCheck,ChevronRight} from 'lucide-react';
+import PremiumHero from './PremiumHero.jsx';
 import {t,tf} from './interface-runtime.mjs';
 export default function PremiumGuide({user,onAccount,compact=false,premium:initialPremium,courses,language='en',ticketProgrammeAvailable,showUpcomingTicket=false}){
  const [billing,setBilling]=useState(null);
@@ -18,7 +19,7 @@ export default function PremiumGuide({user,onAccount,compact=false,premium:initi
   [Target,'Practise for real life','Practise listening, writing and speaking for interviews, work, travel and life abroad.'],
   [ClipboardCheck,'Understand your next step','Get detailed skill feedback, corrections and personalised practice suggestions.'],
   [Video,'Exclusive courses','Explore regional varieties, idioms and academic language.'],
-  [PawPrint,'Explore more cities','Visit the second city in each Continuum World language with Premium. The first city is free for everyone.'],
+  [MapPin,'Explore more cities','Visit the second city in each Continuum World language with Premium. The first city is free for everyone.'],
   [PawPrint,'More companions','Choose a capybara, guinea pig, quokka or panda as your learning companion.'],
   [BookOpenCheck,'Vocabulary and expression review','Revisit words and phrases from your lessons as they come up for review.'],
   ...(ticketsAvailable||showUpcomingTicket?[[Ticket,'Meet a teacher',showUpcomingTicket?'One introductory class ticket will be available after your first successful paid store subscription.':'One introductory class ticket after your first successful paid subscription.']]:[]),
@@ -26,11 +27,9 @@ export default function PremiumGuide({user,onAccount,compact=false,premium:initi
  ];
  const renderBenefits=items=><div className="premium-guide-benefits">{items.map(([Icon,title,copy])=><article key={title}><Icon size={21} aria-hidden="true"/><div><h3>{t(title)}</h3><p>{Icon===Video&&courseCount>0&&<>{tf('{0} lessons in your learning language.',[courseCount])} </>}{t(copy)}</p></div></article>)}</div>;
  return <section className={'premium-guide panel '+(compact?'compact':'')}>
-  <div className="premium-guide-hero">
-   <img src="/companions-v2/capybara-head-happy.webp" alt="" width="56" height="56" loading="lazy"/>
-   <div><span className="eyebrow">CONTINUUM</span><h2>{t('Premium')}</h2><p>{t(premium?'Make your Premium time count':'Make more room for real-life practice.')}</p></div>
-   {onAccount&&<button className="outline-button premium-guide-action" onClick={onAccount}>{t(premium?'Manage membership':'Explore Premium')}<ChevronRight size={18} aria-hidden="true"/></button>}
-  </div>
+  <PremiumHero active={!!premium}>
+   {onAccount&&<button type="button" className="outline-button premium-guide-action" onClick={onAccount}>{t(premium?'Manage membership':'Explore Premium')}<ChevronRight size={18} aria-hidden="true"/></button>}
+  </PremiumHero>
   {compact?<><ul className="premium-guide-highlights">{[benefits[0],benefits[4]].map(([Icon,title])=><li key={title}><Icon size={18} aria-hidden="true"/>{t(title)}</li>)}</ul><details className="premium-guide-details"><summary>{t('Premium benefits')}<ChevronRight size={18} aria-hidden="true"/></summary>{renderBenefits(benefits)}
    <p className="premium-guide-note"><strong>{t('Free')}</strong> · {t('Standard and Light lessons, Word Town and one AI conversation a day for up to seven minutes.')}</p>
   </details></>:<>{renderBenefits(benefits)}<p className="premium-guide-note"><strong>{t('Free')}</strong> · {t('Standard and Light lessons, Word Town and one AI conversation a day for up to seven minutes.')}</p></>}

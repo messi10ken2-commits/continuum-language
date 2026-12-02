@@ -1,0 +1,60 @@
+/* Premium's invitation uses the approved violet/champagne finish. Other UI
+   controls retain Soft Violet. No bitmap text, animation or extra asset fetch. */
+.app.app-polished.continuum-ui .premium-celebration{
+ --premium-gold:#f1d58f;container-type:inline-size;position:relative;isolation:isolate;overflow:hidden;
+ padding:20px;border:1px solid #dfbd73;border-radius:20px;color:#fff;text-align:start;
+ background:radial-gradient(ellipse at 8% 0%,#b58ae766,transparent 54%),radial-gradient(ellipse at 90% 60%,#ae78df77,transparent 58%),linear-gradient(135deg,#7951b8,#57318d 65%,#633c97);
+ box-shadow:inset 0 1px 0 #ffffff57,0 3px 12px #53378412;
+}
+.app.app-polished.continuum-ui .premium-celebration::after{content:'';position:absolute;z-index:-1;pointer-events:none;width:150%;height:100px;inset-inline-start:-20%;bottom:-72px;border-top:2px solid #f6db9a;border-radius:50%;transform:rotate(-10deg);background:linear-gradient(#c497db66,transparent);box-shadow:0 -3px 15px #f6d9a84d}
+.app.app-polished.continuum-ui .premium-celebration-brand{position:relative;display:block;color:#fae2a4;font-size:11px;font-weight:750;letter-spacing:.1em;line-height:1.5;overflow-wrap:anywhere}
+.app.app-polished.continuum-ui .premium-celebration-content{position:relative;display:grid;grid-template-columns:minmax(0,1fr) clamp(64px,28cqi,120px);align-items:center;gap:10px;margin-block:12px 8px}
+.app.app-polished.continuum-ui .premium-celebration-copy{min-width:0}
+.app.app-polished.continuum-ui .premium-celebration-copy :is(h2,h3){margin:0;color:#fff;font-size:clamp(20px,7cqi,28px);font-weight:700;line-height:1.35;letter-spacing:-.025em;text-wrap:pretty;overflow-wrap:break-word}
+.app.app-polished.continuum-ui .premium-celebration-copy p{margin:10px 0 0;color:#f8efff;font-size:14px;line-height:1.55;overflow-wrap:break-word}
+.app.app-polished.continuum-ui .premium-celebration-companion{display:block;width:100%;height:auto;max-width:120px;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 4px 10px #2d154b35);align-self:end}
+.app.app-polished.continuum-ui .premium-celebration-footer{position:relative;margin-top:18px}
+.app.app-polished.continuum-ui .premium-celebration .premium-guide-action{display:flex;width:100%;min-height:48px;margin:0;padding:12px 14px;border:1px solid #f6e7ff;border-radius:12px;background:linear-gradient(#fff,#fcf7ff);color:#522887;font-size:15px;font-weight:700;line-height:1.4;box-shadow:0 1px 2px #39204d14}
+.app.app-polished.continuum-ui .premium-celebration .premium-guide-action:active{background:#eee3fb}
+.app.app-polished.continuum-ui .premium-celebration :is(button,summary):focus-visible{outline-color:#fff3cc;outline-offset:3px}
+.app.app-polished.continuum-ui .premium-guide-action>svg{flex-shrink:0}
+.app.app-polished.continuum-ui .premium-celebration-sparkles{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.app.app-polished.continuum-ui .premium-celebration-sparkles i{position:absolute;display:block;width:13px;height:19px;background:linear-gradient(#fff8df,#f3ce76);clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);filter:drop-shadow(0 0 4px #fff1be)}
+.app.app-polished.continuum-ui .premium-celebration-sparkles i:nth-child(1){inset-inline-end:9%;top:15%}
+.app.app-polished.continuum-ui .premium-celebration-sparkles i:nth-child(2){inset-inline-end:32%;top:33%;width:10px;height:15px;opacity:.8}
+.app.app-polished.continuum-ui .premium-celebration-sparkles i:nth-child(3){inset-inline-end:5%;top:57%;width:7px;height:10px}
+.app.app-polished.continuum-ui .premium-celebration-sparkles i:nth-child(4){inset-inline-end:37%;top:68%;width:8px;height:12px;opacity:.8}
+.app.app-polished.continuum-ui .premium-celebration-sparkles i:nth-child(5){inset-inline-start:59%;top:9%;width:4px;height:6px;opacity:.55}
+.app.app-polished.continuum-ui .premium-guide{padding:0;border:0;background:transparent;box-shadow:none}
+.app.app-polished.continuum-ui .premium-guide-highlights{display:grid;gap:0;padding:0 16px;margin:14px 0 0;border:1px solid #e5ddef;border-radius:14px;background:#fff}
+.app.app-polished.continuum-ui .premium-guide-highlights li{padding-block:12px;min-height:44px;box-sizing:border-box;font-size:14px;gap:10px}
+.app.app-polished.continuum-ui .premium-guide-highlights li+li{border-top:1px solid #ece6f3}
+.app.app-polished.continuum-ui .premium-guide-details{padding-inline:16px;margin-top:0;border:0}
+.app.app-polished.continuum-ui .premium-guide-benefits{padding-block:10px 16px;gap:24px}
+.app.app-polished.continuum-ui .premium-guide-benefits article>svg{color:#9b702b}
+.app.app-polished.continuum-ui .premium-guide-note{padding-bottom:16px}
+.app.app-polished.continuum-ui .premium-guide-ticket-note{padding:0 16px 12px}
+/* Account: violet hero, then a quiet aligned benefit list on a white surface. */
+.app.app-polished.continuum-ui .store-plan-premium.premium-offer{border:1px solid #dccde9;background:linear-gradient(#fff,#fdfbff);border-radius:20px;box-shadow:0 2px 6px #39204d08}
+.app.app-polished.continuum-ui .premium-offer>.premium-celebration{border-radius:19px 19px 0 0;border-width:0 0 1px;padding:20px 20px 24px}
+.app.app-polished.continuum-ui .premium-offer .premium-celebration-detail::after{bottom:-84px;transform:rotate(-5deg);background:#fff}
+.app.app-polished.continuum-ui .premium-offer .premium-celebration-copy h3{font-size:clamp(25px,8cqi,32px)}
+.app.app-polished.continuum-ui .premium-offer .premium-offer-body{padding:8px 20px 20px}
+.app.app-polished.continuum-ui .premium-plan-highlights{display:grid;gap:0;margin:0}
+.app.app-polished.continuum-ui .premium-plan-highlights li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:start;border-bottom:1px solid #eae2ef;padding:13px 0;font-size:14px;line-height:1.5}
+.app.app-polished.continuum-ui .premium-plan-highlights li:last-child{border-bottom:0}
+.app.app-polished.continuum-ui .premium-plan-highlights li>svg{width:20px;height:20px;color:#a3732c;margin-top:1px}
+.app.app-polished.continuum-ui .premium-plan-highlights li>strong{font-size:14px;color:#4e3178;max-width:96px}
+.app.app-polished.continuum-ui .premium-plan-highlights .store-plan-feature-world{grid-template-columns:22px minmax(0,1fr)}
+.app.app-polished.continuum-ui .premium-plan-highlights .store-plan-feature-world>strong{grid-column:2;max-width:none;text-align:start;font-weight:500;color:#696075}
+.app.app-polished.continuum-ui .premium-offer-pace{margin:12px 0 16px;padding:8px 12px;border-radius:12px;background:#f8ead5;color:#855b29;font-size:12px;line-height:1.5;text-align:center;font-weight:550}
+.app.app-polished.continuum-ui .premium-offer-details>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;min-height:48px;box-sizing:border-box;padding:12px 16px;background:linear-gradient(110deg,#7951c1,#6337a3);border:1px solid #7544b5;border-radius:12px;color:#fff;font-size:15px;line-height:1.5;font-weight:650;cursor:pointer}
+.app.app-polished.continuum-ui .premium-offer-details>summary::after{content:'+';font-size:20px;line-height:1;flex:none}
+.app.app-polished.continuum-ui .premium-offer-details[open]>summary::after{content:'−'}
+.app.app-polished.continuum-ui :is(.premium-offer-details,.premium-guide-details)>summary::-webkit-details-marker{display:none}
+.app.app-polished.continuum-ui .premium-offer-details>summary:active{background:#59308f}
+.app.app-polished.continuum-ui .premium-offer-details>.store-plan-features{margin-block:20px;gap:18px}
+@container (max-width:240px){.app.app-polished.continuum-ui .premium-celebration-content{grid-template-columns:minmax(0,1fr) 60px;gap:6px}.app.app-polished.continuum-ui .premium-celebration-copy :is(h2,h3){font-size:19px}.app.app-polished.continuum-ui .premium-celebration-copy p{font-size:13px}}
+.app.app-polished.continuum-ui .premium-celebration::before{content:'';position:absolute;z-index:-1;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(ellipse at 82% 25%,#f6d5ff26,transparent 36%),linear-gradient(165deg,#ffffff14 0%,transparent 34%,transparent 78%,#c79ce518 100%)}
+.app.app-polished.continuum-ui .premium-plan-highlights{list-style:none;padding:0}
+.app.app-polished.continuum-ui .premium-plan-highlights li{grid-template-columns:22px minmax(0,1fr);color:#30243f}
