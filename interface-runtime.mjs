@@ -63,7 +63,7 @@ export function lessonTranslationState(value,learningLanguage=''){
 export function primeLessonQuestion(question,language){
  if(!question)return;
  const prime=(text,scope='')=>{t(text,scope);const item=queue.get(locale+':'+translationKey(text?.trim(),scope));if(item)item.priority=true;};
- prime(question.presentation?.instruction||question.prompt,language);prime(question.note,language);
+ prime(question.presentation?.instruction||question.prompt,language);prime(question.meaningCue);prime(question.note,language);
  if(displayLanguageOptions(question,{language}))for(const value of question.options||[])prime(value);
 }
 function schedule(){if(scheduled||running>=2||!account||!queue.size)return;scheduled=true;queueMicrotask(()=>{scheduled=false;while(running<2&&account&&queue.size)void flush()});}

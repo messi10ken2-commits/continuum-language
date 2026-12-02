@@ -1,3 +1,4 @@
+import {plainMeaning} from './plain-meanings.mjs';
 import {everydayPastLesson} from './plain-past-aspect.mjs';
 import {plainLightActivities} from './plain-light-activities.mjs';
 import {plainLesson,plainLessonSeed} from './plain-lesson-questions.mjs';
@@ -63,6 +64,7 @@ for(const l of localizationLessons){
  const preserve=[...headers,...terms,...forms,...(isInstructionalExample(l)?[]:[l.example]),...(l.breakdown?.examples||[]).map(x=>x[0]),...(l.soundGuide?.pairs||[]).flatMap(([a,b])=>[a,...(/^[\p{L}\p{M}ー-]+$/u.test(b)?[b]:[])]),...(l.characters||[]).flatMap(x=>[x.glyph,x.reading])];
  for(const frame of visualFrames(l,{all:true}))for(const key of ['label','meaning','note'])add(frame[key],language,[...preserve,frame.text]);
  for(const k of ['title','explanation','priority','speak','characterGuidance'])add(l[k],language,preserve);
+ for(const w of [...(l.vocabulary||[]),...(l.expressions||[])])add(plainMeaning(w.meaning));
  for(const w of [...(l.vocabulary||[]),...(l.expressions||[])])for(const k of ['meaning','translation','use','pitfall','type','register','region'])add(w[k],language,preserve);
  for(const s of l.breakdown?.steps||[])add(s,language,preserve);add(l.breakdown?.pitfall,language,preserve);
  for(const [,en] of l.breakdown?.examples||[])add(en,language,preserve);
@@ -88,7 +90,7 @@ for(const l of localizationLessons){
   const targetOptions=!meaningOptions&&(!q.optionsLang||q.optionsLang.split('-')[0]===language)?q.options||[]:[];
   const protectedQ=[...preserve,...questionLearningText(q,language),...targetOptions];
   const parts=questionPromptSource(q);if(parts){add(parts.instruction);add(parts.hint);add(parts.context,language,protectedQ);if(!parts.learningText){add(parts.body,language,protectedQ);for(const line of parts.body.split('\n').filter(Boolean))add(line,language,protectedQ);}}
-  add(q.cue,language);add(q.prompt,language,q.instructionOnly?[]:protectedQ);add(q.note,language,protectedQ);
+  add(q.meaningCue);add(q.cue,language);add(q.prompt,language,q.instructionOnly?[]:protectedQ);add(q.note,language,protectedQ);
   for(const value of Object.values(q.mistakeFeedback||{}))add(value,language,protectedQ);
   if(q.prompt?.includes('Complete with tocar:'))for(const answer of ['ligou','tocava','tocar','toquei','tocaram'])add(mistakeFeedback(q,answer),language,protectedQ);
   if(meaningOptions)for(const o of q.options||[])add(o);
