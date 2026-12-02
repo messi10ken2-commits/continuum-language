@@ -100,7 +100,36 @@ def counts(conn):
         return result
 
 
-def isolated_restore(dump, expected, root, review=None):
+def content_fingerprints(conn, tables):
+    """Compare restored account/learning/class values, without logging rows.
+
+    Fixed tables only; no caller-supplied SQL or production write operations.
+    Canonical JSON is streamed in C order with a fixed timezone on both sides.
+    """
+    from psycopg2 import sql
+    wanted = {"users", "learner_profiles", "practice_attempts", "assessments",
+              "teacher_notes", "class_notes", "class_bookings", "class_assignments"}
+    result = []
+    with conn.cursor() as cur:
+        cur.execute("SET LOCAL TIME ZONE 'UTC'")
+    for schema, table, _ in tables:
+        if schema != "public" or table not in wanted:
+            continue
+        h = hashlib.sha256()
+        with conn.cursor(name="backup_fingerprint_" + uuid.uuid4().hex) as cur:
+            cur.itersize = 500
+            cur.execute(sql.SQL("SELECT row_to_json(t)::text FROM {}.{} t "
+                                "ORDER BY (row_to_json(t)::text) COLLATE \"C\"").format(
+                                    sql.Identifier(schema), sql.Identifier(table)))
+            for row in cur:
+                value = row[0].encode("utf-8")
+                h.update(len(value).to_bytes(8, "big"))
+                h.update(value)
+        result.append([schema, table, h.hexdigest()])
+    return result
+
+
+def isolated_restore(dump, expected, root, review=None, fingerprints=None):
     import psycopg2
     # Always create a new local cluster; there is no restore-target URL input.
     cluster = root / "restore-cluster"
@@ -125,6 +154,8 @@ def isolated_restore(dump, expected, root, review=None):
         with psycopg2.connect(host=str(socket), port=55432, user="postgres", dbname="postgres") as conn:
             if counts(conn) != expected:
                 raise RuntimeError("RESTORE_ROW_COUNTS_MISMATCH")
+            if fingerprints is not None and content_fingerprints(conn, expected) != fingerprints:
+                raise RuntimeError("RESTORE_CONTENT_MISMATCH")
             return review(conn) if review else {}
     finally:
         if started:
@@ -186,12 +217,14 @@ def main():
                 if version // 10000 != 18:
                     raise RuntimeError("SOURCE_MAJOR_VERSION_MISMATCH")
             expected = counts(source)
+            fingerprints = content_fingerprints(source, expected)
             if not expected:
                 raise RuntimeError("SOURCE_DATABASE_EMPTY")
             run(["pg_dump", "--format=custom", "--no-owner", "--no-privileges",
                  "--lock-wait-timeout=10s", "--snapshot=" + snapshot, "--file=" + str(dump)], env=pg_env)
         manifest = {"format": 1, "createdAt": now.isoformat(), "serverVersion": version,
-                    "dumpSha256": digest(dump), "tables": expected}
+                    "dumpSha256": digest(dump), "tables": expected,
+                    "contentFingerprints": fingerprints}
         (root / "manifest.json").write_text(json.dumps(manifest))
         archive = root / "backup.tar"
         with tarfile.open(archive, "w") as tar:
@@ -220,7 +253,8 @@ def main():
             raise RuntimeError("DUMP_CHECKSUM_MISMATCH")
         from recovery import review_restored
         recovery_review = isolated_restore(restored_dump, expected, root,
-            review=lambda conn: review_restored(conn, s3, bucket, key))
+            review=lambda conn: review_restored(conn, s3, bucket, key),
+            fingerprints=fingerprints)
         receipt = {"status": "verified", "createdAt": now.isoformat(),
                    "verifiedAt": datetime.now(timezone.utc).isoformat(),
                    "objectKey": object_key, "sha256": digest(encrypted),
@@ -228,6 +262,8 @@ def main():
                    "rowCount": sum(row[2] for row in expected), "retentionDays": retention,
                    "durationSeconds": round(time.monotonic() - started, 2),
                    "recoveryReview": recovery_review}
+        receipt["contentVerifiedTables"] = [row[1] for row in fingerprints]
+        receipt["contentFingerprintsMatched"] = True
         offsite_names = ["OFFSITE_S3_ENDPOINT", "OFFSITE_S3_BUCKET", "OFFSITE_ACCESS_KEY_ID", "OFFSITE_SECRET_ACCESS_KEY"]
         configured = [bool(os.environ.get(name)) for name in offsite_names]
         if any(configured) and not all(configured):
