@@ -261,7 +261,7 @@ function TeacherOverviewLive({record,notes,onNavigate}){
    <AssessmentSummary language={record.language} assessment={record.assessment} privateResult={record.sharing?.selfLearning===false} onOpen={()=>onNavigate('Full report')}/>
    <section className="panel streak"><span className="eyebrow">{uiText("PRACTICE RESULT")}</span><h3>{uiText("Latest shared exercise")}</h3>{latest?<div className="live-score"><Ring value={latest.score} label="latest exercise"/><p>{latest.total}{uiText(" questions")}<br/>{uiText(latest.source==='imported'?'Imported from device':'Saved to account')}</p></div>:<p>{uiText(record.sharing?.selfLearning===false?uiTemplate("{0} has chosen to keep self-study activity private.",[learner]):uiTemplate("No exercise result yet. Invite {0} to try a lesson in this language.",[learner]))}</p>}</section>
    <section className="panel recurring"><div className="panel-head"><div><span className="eyebrow">{uiText("CLASS MEMORY")}</span><h3>{uiText("Teaching priorities")}</h3></div><button onClick={()=>onNavigate('Learning memory')}>{uiText("See history ")}<ChevronRight size={15}/></button></div>{notes.length?notes.slice(0,3).map(n=><article className="connected-note" key={n.id}><b>{n.focus} · {n.teacher}</b><p>{n.note}</p><small>{new Date(n.at).toLocaleString()}</small></article>):<p>{uiText("No observations yet. Save a class note to create the first priority.")}</p>}</section>
-   <SavedTimeline attempts={attempts} notes={notes}/>
+   <SavedTimeline attempts={attempts} notes={notes} limit={null}/>
   </div>
  </>;
 }
