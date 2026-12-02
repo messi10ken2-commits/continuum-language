@@ -19,3 +19,11 @@ test('translated explanations retain their meaning while dropping a repeated lea
  assert.equal(explanationAfterModel('Podrías softens a request in the present.','Podrías'),'Podrías softens a request in the present.');
  assert.equal(explanationAfterModel('Bought is the past form of buy.','She bought a ticket.'),'Bought is the past form of buy.');
 });
+
+import {feedbackParts} from './localized-feedback.mjs';
+test('Standard and review feedback keep the expected answer once and preserve useful notes',()=>{
+ const model='She bought a ticket, then caught the train.',q={type:'text',answer:model,note:model};
+ const wrong=feedbackParts(q,'She buyed a ticket.');assert.equal(wrong.displayNote,'');assert.equal(wrong.expected,model);assert.equal(wrong.note,model);
+ assert.equal(feedbackParts(q,model).displayNote,model,'correct feedback still shows the model once');
+ const note=model+' — Both actions are in the past.';assert.equal(feedbackParts({...q,note},'She buyed a ticket.').displayNote,note,'translate the full registered note before display-only cleanup');
+});

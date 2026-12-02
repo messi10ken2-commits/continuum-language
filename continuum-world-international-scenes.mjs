@@ -58,7 +58,7 @@ function foreground(c,city,secondary){
   const basin=c.c(d.trim,[0,.35,-20.5],[2.7,.6,1.9]);basin.scale.z=1.9/2.7;
   if(city.id==='madrid'){c.c(0x497d81,[0,.68,-20.5],[2.45,.035,1.65]);c.c(d.trim,[0,1.3,-20.5],[.22,1.4,.22]);c.c(d.trim,[0,1.85,-20.5],[1,.16,1]);}
   else if(city.id==='sao-paulo'){for(const x of[-1.5,0,1.5])c.ball(0x536d44,[x,.85,-20.5],[.7,.6,.8]);}
-  else{b(d.metal,[-7,2.3,-19.5],[.3,4,.3]);c.meshes.sign(c.root,'HUDSON',[-7,3.8,-19.3],3.2,'#2b4944');}
+  else{b(d.metal,[-5.8,2.3,-19.5],[.3,4,.3]);c.meshes.sign(c.root,'HUDSON',[-5.8,3.8,-19.3],3.2,'#2b4944');}
   for(const p of stationLayout.streetTrees)makeStreetTree(c.meshes,c.root,p.x,p.z,Math.abs(p.x));
   for(const p of stationLayout.shelters){b(d.metal,[p.x,1.35,p.z],[p.width,2.7,.12]);b(d.roof,[p.x,2.8,p.z],[p.width,.12,p.depth]);}
   // The established pocket-park interaction remains clear, with city-owned planting.

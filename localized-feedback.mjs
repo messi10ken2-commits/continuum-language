@@ -1,3 +1,4 @@
+import {uniqueAnswerDetail} from './lesson-answer-details.mjs';
 import {mistakeFeedback} from './mistake-feedback.mjs';
 export const feedbackTemplates=[
  'You answered {0}; the expected answer is {1}. ',
@@ -10,5 +11,7 @@ export const feedbackTemplates=[
 export function feedbackParts(q,answer){
  const original=mistakeFeedback(q,answer),note=q.note&&original.endsWith(q.note)?q.note:'',prefix=note?original.slice(0,-note.length):original,values=[];
  const source=prefix.replace(/“[^”]*”/g,value=>`{${values.push(value)-1}}`);
- return {source,values,note,original};
+ const expected=q.type==='text'?q.answer:q.options?.[q.answer];
+ const displayNote=values.length?uniqueAnswerDetail(note,expected):note;
+ return {source,values,note,original,displayNote,expected};
 }

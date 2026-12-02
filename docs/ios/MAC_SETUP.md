@@ -159,7 +159,7 @@ street sign moves in front of its support so the pole cannot cover the text.
 The browser audit captures the actual atlases from all eight cities and their
 interiors; these are asset/geometry checks, not physical-iPhone distance tests.
 
-Light feedback displays each model sentence once and retains distinct authored
+Light, Standard and review feedback display each model sentence once and retain distinct authored
 meanings/explanations. Translation delivery uses at most two requests of four
 items, prioritizes the active question and primes the next Light/Standard question.
 Malformed translations still isolate and retry; busy responses retry at most
@@ -171,3 +171,7 @@ A cache miss can still wait for the provider; no fixed network latency is promis
 
 After `git pull --ff-only`, run `npm run ios:sync` and Run **App** on your iPhone
 in Xcode. Keep existing signing settings and your local dependency-lock changes.
+
+The startup overlay is dismissed by the shared root for both the main app and
+direct Privacy Settings entry, so it cannot block consent controls. Privacy
+consent/revocation browser checks cover the direct-entry route.

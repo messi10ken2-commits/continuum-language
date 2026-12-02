@@ -1,3 +1,4 @@
+import {explanationAfterModel} from './lesson-answer-details.mjs';
 import {immersiveHeadingTranslation} from './immersive/heading-copy.mjs';
 import {isInstructionContext,exerciseContextCopy} from './exercise-context.mjs';
 import {displayLanguageOptions} from './answer-language.mjs';
@@ -78,7 +79,7 @@ async function flush(){if(running>=2||!account||!queue.size)return;running++;emi
 export function retryInterfaceTranslations(){for(const [key,item] of failed)queue.set(key,item);failed.clear();emit();schedule();}
 export function tf(source,values){return t(source).replace(/\{(\d+)\}/g,(token,index)=>index<values.length?String(values[index]):token);}
 
-export function localizedFeedback(q,answer,language){const {source,values,note,original}=feedbackParts(q,answer);if(locale==='en')return original;if(!values.length)return t(original,language);return tf(source,values)+t(note,language);}
+export function localizedFeedback(q,answer,language){const {source,values,displayNote,expected,original}=feedbackParts(q,answer);if(!values.length)return t(original,language);return tf(source,values)+explanationAfterModel(t(displayNote,language),expected);}
 
 export function optionText(q,value,lesson){return displayLanguageOptions(q,lesson)?t(value):value;}
 
