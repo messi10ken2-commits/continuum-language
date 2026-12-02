@@ -331,8 +331,8 @@ async function handle(req,res){
 const publicPages=new Map([['/terms','terms'],['/privacy','privacy'],['/help','help']]);
 async function serve(req,res,route){
  if(req.method!=='GET'&&req.method!=='HEAD')return send(res,405,{error:'Method not allowed'});
- // Only named bundled World model/surface files allow native WebGL access.
- if(/^\/world-tokyo\/(?:materials\/(?:pavement_04|asphalt_02|wood_planks)\.jpg|people\/(?:traveller|resident)\.glb|pbr\/(?:concrete_wall_001_(?:color|normal|roughness)|(?:pavement_04|asphalt_02|wood_planks)_(?:normal|roughness))\.jpg)$/.test(route)){
+ // Only named bundled World model/surface/product files allow native WebGL access.
+ if(/^\/world-tokyo\/(?:materials\/(?:pavement_04|asphalt_02|wood_planks)\.jpg|people\/(?:traveller|resident)\.glb|pbr\/(?:concrete_wall_001_(?:color|normal|roughness)|(?:pavement_04|asphalt_02|wood_planks)_(?:normal|roughness))\.jpg)$/.test(route)||/^\/world-products\/(?:organic-surfaces-v1|retail-v[12]-(?:ja|en|es|pt))\.webp$/.test(route)){
   res.setHeader('Vary','Origin');
   if(nativeOrigins.has(req.headers.origin))res.setHeader('Access-Control-Allow-Origin',req.headers.origin);
  }

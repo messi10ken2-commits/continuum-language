@@ -3,7 +3,7 @@ import http from 'node:http';import {readFile} from 'node:fs/promises';import as
 let requests=0;const bytes=await readFile('public/world-products/organic-surfaces-v1.webp');
 const assets=http.createServer((req,res)=>{requests++;res.setHeader('Content-Type','image/webp');res.setHeader('Access-Control-Allow-Origin','*');res.end(bytes)}).listen(0,'127.0.0.1');await new Promise(r=>assets.on('listening',r));
 const assetURL='http://127.0.0.1:'+assets.address().port+'/atlas.webp';
-const server=await createServer({configFile:false,server:{host:'127.0.0.1',port:0,hmr:false},plugins:[{name:'native-retail-cross-origin',enforce:'pre',transform(code,id){if(id.endsWith('/continuum-world-product-catalog.mjs'))return code.replace("'/world-products/organic-surfaces-v1.webp'",JSON.stringify(assetURL));}}],appType:'custom'});
+const server=await createServer({configFile:false,server:{host:'127.0.0.1',port:0,hmr:false},plugins:[{name:'native-retail-cross-origin',enforce:'pre',transform(code,id){if(id.endsWith('/continuum-world-product-catalog.mjs'))return code.replace("'/world-products/organic-surfaces-v1.webp?v=retail-v2-cors1'",JSON.stringify(assetURL));}}],appType:'custom'});
 server.middlewares.use('/__retail-cors',(_req,res)=>{res.setHeader('Content-Type','text/html');res.end('<html><body><script type="module" src="/scripts/world-product-studio.mjs"></script></body></html>')});
 let browser;try{
  await server.listen();browser=await webkit.launch({headless:true});const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/__retail-cors',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.studioReady,{timeout:120000});

@@ -12,4 +12,4 @@ export const shopProductIds=['house-coffee','cafe-cake','green-tea','rice-ball',
 export const worldProductColumns=4;
 export const worldProductSlot=item=>shopProductIds.indexOf(item.id);
 export const worldProductImage=(item,language='ja')=>`/world-products/${shopProductRevision}-${item.language||language}.webp`;
-export const shopSurfaceAtlas='/world-products/organic-surfaces-v1.webp';
+export const shopSurfaceAtlas='/world-products/organic-surfaces-v1.webp?v=retail-v2-cors1';
