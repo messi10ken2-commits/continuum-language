@@ -131,13 +131,14 @@ def is_vlog_day(day):
     return day >= VLOG_FIRST_DATE and (day - VLOG_FIRST_DATE).days % VLOG_SPACING_DAYS == 0
 
 
-def media_paths(day):
-    return [f"assets/instagram/{day.isoformat()}-vlog-{VLOG_ASSET_VERSION}-{n}.jpg" for n in range(1, 5)]
+def media_paths(day, version=VLOG_ASSET_VERSION):
+    suffix = f"-{version}" if version else ""
+    return [f"assets/instagram/{day.isoformat()}-vlog{suffix}-{n}.jpg" for n in range(1, 5)]
 
 
-def media_urls(day):
+def media_urls(day, version=VLOG_ASSET_VERSION):
     repo = os.environ["GITHUB_REPOSITORY"]
-    return [f"https://raw.githubusercontent.com/{repo}/{ASSET_BRANCH}/{path}" for path in media_paths(day)]
+    return [f"https://raw.githubusercontent.com/{repo}/{ASSET_BRANCH}/{path}" for path in media_paths(day, version)]
 
 
 def media_all_hosted(day):
