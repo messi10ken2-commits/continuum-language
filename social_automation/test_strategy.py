@@ -113,6 +113,52 @@ class TestSocialStrategy(unittest.TestCase):
         self.assertTrue(urls[0].endswith("2026-11-09-vlog-1.jpg"))
         self.assertTrue(urls[-1].endswith("2026-11-09-vlog-4.jpg"))
 
+    def test_existing_december_carousel_keeps_legacy_media_and_caption(self):
+        day = date(2026,12,8)
+        with patch.dict(os.environ, {"GITHUB_REPOSITORY":"owner/continuum-language"}):
+            def opener(req, timeout):
+                self.assertNotIn("mission-v2", req.full_url)
+                self.assertIn("2026-12-07-vlog-", req.full_url)
+                return MockResponse(b"\xff\xd8\xffabc")
+            urls = vlog_assets_for(day, opener)
+            self.assertEqual(len(urls), 4)
+            self.assertIn("10 AM", vlog_caption_for("threads", day, urls))
+
+    def test_new_media_uses_four_versioned_urls_and_matches_caption(self):
+        with patch.dict(os.environ, {"GITHUB_REPOSITORY":"owner/continuum-language"}):
+            def opener(req, timeout):
+                if "mission-v2" not in req.full_url:
+                    return MockResponse(b"<html>")
+                return MockResponse(b"\xff\xd8\xffabc")
+            for day, phrase in (
+                (date(2026,12,15), "駅はどこですか？"),
+                (date(2026,12,22), "Quanto custa?"),
+                (date(2026,12,29), "¿Está libre esta mesa?"),
+                (date(2027,1,5), "I missed my train."),
+            ):
+                with self.subTest(day=day):
+                    urls = vlog_assets_for(day, opener)
+                    self.assertEqual(len(urls), 4)
+                    self.assertTrue(all("mission-v2" in url for url in urls))
+                    for channel in ("x", "threads"):
+                        caption = vlog_caption_for(channel, day, urls)
+                        self.assertIn(phrase, caption)
+                        self.assertNotIn("10 AM", caption)
+
+    def test_new_complete_set_wins_over_orphaned_legacy_files(self):
+        with patch.dict(os.environ, {"GITHUB_REPOSITORY":"owner/continuum-language"}):
+            urls = vlog_assets_for(date(2026,12,15),
+                                   lambda req, timeout: MockResponse(b"\xff\xd8\xffabc"))
+            self.assertTrue(all("mission-v2" in url for url in urls))
+
+    def test_partial_sets_are_not_mixed(self):
+        with patch.dict(os.environ, {"GITHUB_REPOSITORY":"owner/continuum-language"}):
+            def opener(req, timeout):
+                new = "mission-v2" in req.full_url
+                first = req.full_url.endswith("-1.jpg")
+                return MockResponse(b"\xff\xd8\xffabc" if new != first else b"<html>")
+            self.assertIsNone(vlog_assets_for(date(2026,12,15), opener))
+
     def test_missing_carousel_does_not_fabricate_media(self):
         with patch.dict(os.environ, {"GITHUB_REPOSITORY":"owner/continuum-language"}):
             self.assertIsNone(vlog_assets_for(date(2026,11,10),
