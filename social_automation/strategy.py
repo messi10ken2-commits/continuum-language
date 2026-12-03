@@ -133,8 +133,21 @@ def instagram_vlog_date(social_day):
     return ig_day if social_day.weekday() == 1 and is_vlog_day(ig_day) else None
 
 
-def vlog_caption_for(platform):
-    if platform == "x":
+def vlog_caption_for(platform, social_day=None, urls=None):
+    from social_automation.vlog_carousel import media_urls, mission_for_day
+    ig_day = instagram_vlog_date(social_day) if social_day else None
+    if ig_day and urls and urls == media_urls(ig_day):
+        mission = mission_for_day(ig_day)
+        if platform == "x":
+            caption = (f"{mission['hook']} Try: {mission['lines'][0]} "
+                       "Illustrative scene from Continuum × Kotoba. #LanguageLearning")
+        elif platform == "threads":
+            phrases = "\n".join(line.split(" — ", 1)[0] for line in mission["lines"])
+            caption = (f"{mission['hook']}\n\n{phrases}\n\n{mission['question']}\n\n"
+                       "Illustrative scenes from Continuum × Kotoba.")
+        else:
+            raise ValueError("Unsupported vlog platform")
+    elif platform == "x":
         caption = ("📸 Study with me (illustrative): 10 AM—listen + repeat 3 phrases. "
                    "2 PM—use one while out. 8:30 PM—speak + reflect. "
                    "Small steps count. Which moment fits your day? #LanguageLearning")
@@ -162,18 +175,23 @@ def vlog_assets_for(social_day, opener=urlopen):
     ig_day = instagram_vlog_date(social_day)
     if not ig_day:
         return None
-    from social_automation.vlog_carousel import media_urls
+    from social_automation.vlog_carousel import MISSION_ROTATION_START, media_urls
     if not os.getenv("GITHUB_REPOSITORY"):
         return None
-    urls = media_urls(ig_day)
-    if len(urls) != 4:
-        return None
-    for url in urls:
+    def is_jpeg(url):
         try:
             with opener(Request(url, headers={"User-Agent": "continuum-social-vlog"}),
                         timeout=12) as response:
-                if response.status != 200 or response.read(3) != b"\xff\xd8\xff":
-                    return None
+                return response.status == 200 and response.read(3) == b"\xff\xd8\xff"
         except (OSError, ValueError):
-            return None
-    return urls
+            return False
+
+    # Before the transition the original set is most likely to be the one
+    # queued. Afterward, prefer the new set over any orphaned legacy files.
+    # Probe full sets independently and never combine two formats.
+    legacy, updated = media_urls(ig_day, version=None), media_urls(ig_day)
+    sets = (legacy, updated) if ig_day < MISSION_ROTATION_START else (updated, legacy)
+    for urls in sets:
+        if len(urls) == 4 and all(is_jpeg(url) for url in urls):
+            return urls
+    return None
