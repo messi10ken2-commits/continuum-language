@@ -462,7 +462,7 @@ def main():
             print(f"{target}: reusing 4 Instagram vlog photos in X/Threads afternoon slots", flush=True)
         for platform, slot in sorted(needed):
             shared_images = vlog_urls if slot == "afternoon" else None
-            body = (vlog_caption_for(platform) if shared_images else
+            body = (vlog_caption_for(platform, target, shared_images) if shared_images else
                     with_link(posts[f"{platform}_{slot}"], platform, slot, target))
             print(f"{target} {platform} {slot}: {body}", flush=True)
             if not args.dry_run:
