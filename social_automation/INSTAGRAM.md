@@ -40,9 +40,11 @@ On **Mondays, starting 2026-11-09**, the existing weekly general language-tip In
 - The carousel can be scheduled automatically only with a properly connected Instagram Professional account configured for Buffer automatic publishing.
 
 To verify, inspect the Instagram workflow log for **four-image lifestyle carousel scheduled in Buffer**, then check Instagram Queue to confirm four assets on one post and "Automatic".
-\n
+
 ## Monday field-note carousel
 
 New, **unfilled** Monday slots use one coherent story rather than interchangeable home-study shots. A cinematic opening photo establishes a real-world problem; the next three panels each teach one step. Scenarios rotate through Tokyo after dark (Japanese), a Brazilian feira (Portuguese), a Madrid café (Spanish), and a missed train in London (English). The caption uses the same hook and scene, teaches three example lines with English glosses or prompts, asks a concrete question, and includes only tags relevant to its lesson. Images are original illustrative fiction, not product screenshots, game assets or a partnership.
 
 The Monday **19:00 Malaysia time** slot, same one-generation request size/model/quality defaults, four attachments, Buffer auto-publish, and the existing Wednesday/Friday posts are unchanged. No edits to queued or sent posts. Versioned image paths prevent unused files from an earlier visual format being combined with a new caption. No automated posting on trending topics, external outreach, or paid ad spend is added here. Fresh, time-sensitive topics can be reviewed independently alongside this evergreen format.
+
+The existing Tuesday 15:00 MYT X/Threads reuse selects a complete previously hosted four-image set, preserving already-scheduled legacy posts and matching each caption to its photos. If neither complete set exists, it keeps the normal text-only slot.
