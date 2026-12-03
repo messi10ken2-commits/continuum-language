@@ -7,7 +7,7 @@ import {t,tf} from './interface-runtime.mjs';
 import './lesson-milestone.css';
 import PremiumAdScene from './PremiumAdScene.jsx';
 import {promotionAfterCompletion,promotionDurationSeconds} from './lesson-promotion.mjs';
-import {isNative,isAppHidden} from './native-platform.mjs';
+import {isNative,isNativeIOS,isAppHidden} from './native-platform.mjs';
 
 function MilestoneDialog({kind,label,title,art,children,onClose}){
  const dialog=useRef(null),titleId=useId();
@@ -138,6 +138,11 @@ function PromotionDialog({onFinish}){
 }
 
 export function LessonPromotion({user}){
+ // Leave the gate unmounted on iOS, even if an older build queued a promotion.
+ return isNativeIOS()?null:<EligibleLessonPromotion user={user}/>;
+}
+
+function EligibleLessonPromotion({user}){
  const key='continuum-lesson-promotion:'+user.id;
  const [offer,setOffer]=useState(false),[adNumber,setAdNumber]=useState(0);
  const status=useRef(null),state=useRef({recent:[],count:0,pending:0});
