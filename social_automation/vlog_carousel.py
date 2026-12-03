@@ -17,18 +17,114 @@ from social_automation.instagram_poster import (
 # The first carousel is after the currently scheduled Instagram posts.
 VLOG_FIRST_DATE = date(2026, 11, 9)
 VLOG_SPACING_DAYS = 7
-SLIDE_STEPS = (
-    ("STUDY WITH ME", "A day of language learning"),
-    ("10:00 AM", "Listen and repeat 3 useful phrases"),
-    ("2:00 PM", "Use one phrase on the go"),
-    ("8:30 PM", "Say it aloud and write a quick reflection"),
+# Give the format its own asset key so a v1 image can never be paired with a v2 caption.
+VLOG_ASSET_VERSION = "mission-v2"
+MISSION_ROTATION_START = date(2026, 12, 14)
+
+MISSIONS = (
+    {
+        "title": "TOKYO AFTER DARK",
+        "hook": "One night. Three chances to speak Japanese.",
+        "steps": (
+            ("01 / GET YOUR BEARINGS", "Ask where the station is"),
+            ("02 / ORDER TO GO", "Order one thing without pointing"),
+            ("03 / ASK FOR HELP", "Find out which platform you need"),
+        ),
+        "photos": (
+            "Hero cover: at blue hour on a rain-glossed Tokyo side street, "
+            "wide low-angle shot, vivid reflections, the learner deciding where to go",
+            "The learner asks a local for directions at a small neighborhood crossing",
+            "Close candid shot: the learner speaks with a clerk at a warm takeaway counter",
+            "At the station, the learner speaks with an attendant beside a platform entrance",
+        ),
+        "lines": (
+            "駅はどこですか？ (Eki wa doko desu ka?) — Where’s the station?",
+            "おにぎりを一つください。 (Onigiri o hitotsu kudasai.) — One onigiri, please.",
+            "何番線ですか？ (Nanbansen desu ka?) — Which platform is it?",
+        ),
+        "question": "Which mission would you try first: directions, food or the train?",
+        "tags": "#LearnJapanese #TravelJapanese #StudyVlog",
+    },
+    {
+        "title": "THE MARKET TEST",
+        "hook": "Three short phrases for a Brazilian street market.",
+        "steps": (
+            ("01 / CHECK THE PRICE", "Ask before reaching for your wallet"),
+            ("02 / TRY SOMETHING NEW", "Ask for a little taste"),
+            ("03 / MAKE THE ORDER", "Ask for half a kilo"),
+        ),
+        "photos": (
+            "Hero cover: bright Brazilian feira, red and yellow canvas stalls, "
+            "learner approaching a colorful fruit stall in a candid wide shot",
+            "Learner talks to the fruit vendor beside crates of mangoes",
+            "Vendor offers a small piece of fruit; candid close-up of the exchange",
+            "Learner places an order while the vendor weighs fruit on a scale",
+        ),
+        "lines": (
+            "Quanto custa? — How much does it cost?",
+            "Posso provar? — Can I try it?",
+            "Me vê meio quilo, por favor? — Can I get half a kilo, please?",
+        ),
+        "question": "What would you buy at your first feira?",
+        "tags": "#BrazilianPortuguese #PortuguesePractice #StudyVlog",
+    },
+    {
+        "title": "ONE TABLE LEFT",
+        "hook": "A busy Madrid café. Can you order in Spanish?",
+        "steps": (
+            ("01 / FIND A SEAT", "Ask if the table is free"),
+            ("02 / ORDER A COFFEE", "Keep it short and natural"),
+            ("03 / GET THE BILL", "Ask without switching languages"),
+        ),
+        "photos": (
+            "Hero cover: cinematic view through a busy Madrid café window, "
+            "warm amber interior, learner notices the last empty chair",
+            "The learner asks the server about the last table",
+            "At the counter, the learner orders a coffee; espresso machine in the background",
+            "At the table, the learner signals politely and asks the server for the bill",
+        ),
+        "lines": (
+            "¿Está libre esta mesa? — Is this table free?",
+            "Un café con leche, por favor. — A coffee with milk, please.",
+            "¿Me trae la cuenta, por favor? — Could you bring me the bill, please?",
+        ),
+        "question": "What’s your go-to coffee order? Try writing it in Spanish.",
+        "tags": "#LearnSpanish #SpanishPractice #StudyVlog",
+    },
+    {
+        "title": "MISSED YOUR TRAIN?",
+        "hook": "Three English phrases when travel goes off script.",
+        "steps": (
+            ("01 / OWN THE MIX-UP", "Tell staff you missed your train"),
+            ("02 / FIND PLAN B", "Ask about the next departure"),
+            ("03 / CHECK YOUR TICKET", "Find out if you can still use it"),
+        ),
+        "photos": (
+            "Hero cover: moody busy London railway station, the learner has just missed "
+            "a train, departing carriages and moving travelers behind, motion blur and sunlight",
+            "The traveler talks to staff at a glass service desk",
+            "The traveler and staff member look toward the concourse departure board",
+            "Natural close-up of the learner holding a plain ticket while speaking to staff",
+        ),
+        "lines": (
+            "I missed my train. — Start with what happened.",
+            "When’s the next one? — Ask for the simplest alternative.",
+            "Can I still use this ticket? — Check before paying again.",
+        ),
+        "question": "What travel situation do you most want to practise in English?",
+        "tags": "#EnglishPractice #TravelEnglish #StudyVlog",
+    },
 )
-PROMPTS = (
-    "A realistic language-learning day in four small moments",
-    "Everyday listening, shadowing and practical conversations",
-    "Build a confident speaking habit through small daily routines",
-    "The story of a language learner's progress, one step at a time",
-)
+
+
+def mission_for_day(day):
+    week = (day - MISSION_ROTATION_START).days // VLOG_SPACING_DAYS
+    return MISSIONS[week % len(MISSIONS)]
+
+
+def slide_steps(day):
+    mission = mission_for_day(day)
+    return ((mission["title"], mission["hook"]), *mission["steps"])
 
 
 def is_vlog_day(day):
@@ -36,7 +132,7 @@ def is_vlog_day(day):
 
 
 def media_paths(day):
-    return [f"assets/instagram/{day.isoformat()}-vlog-{n}.jpg" for n in range(1, 5)]
+    return [f"assets/instagram/{day.isoformat()}-vlog-{VLOG_ASSET_VERSION}-{n}.jpg" for n in range(1, 5)]
 
 
 def media_urls(day):
@@ -49,26 +145,30 @@ def media_all_hosted(day):
     return all(gh_request(f"contents/{path}?ref={ASSET_BRANCH}", token) for path in media_paths(day))
 
 
+def collage_prompt(day):
+    mission = mission_for_day(day)
+    scenes = "\n".join(f"Photo {panel}: {scene}." for panel, scene in zip(
+        ("A, top left", "B, top right", "C, bottom left", "D, bottom right"),
+        mission["photos"],
+    ))
+    return f"""Create ONE photorealistic 2-by-2 contact sheet of four equal rectangular panels.
+Exact edge-to-edge quadrants, crisp straight boundaries, no gaps or gutters.
+Follow one consistently recognizable fictional adult learner across all four scenes.
+Make the first panel immediately legible as a dramatic scene with a real decision.
+Compose the main subject in the central 70% of each panel with clear breathing space
+at top and bottom for our separate typesetting. Show real people speaking face-to-face,
+not phones, home-study stock photos, or people smiling directly at the camera.
+Editorial travel photography, 35mm grain, tactile setting, expressive gestures,
+deliberate cinematic contrast and a distinct palette for the location.
+Do not render legible words, subtitles, app UI, game UI, recognizable characters,
+logos, brand marks, or existing game artwork. This is an original fictional vignette.
+{scenes}"""
+
+
 def make_collage_photo(day):
     """One paid generation per four-image carousel. Fail safely on API errors."""
     key = os.environ["OPENAI_API_KEY"]
-    theme = PROMPTS[(day - VLOG_FIRST_DATE).days // 7 % len(PROMPTS)]
-    prompt = f"""Make ONE premium photorealistic 2-by-2 CONTACT SHEET with 4 equally sized
-rectangular photos, clear panel boundaries, no overlay text or lettering.
-All four show THE SAME FICTIONAL adult language learner (young woman with
-dark hair in a casual bun, navy outfit; keep the same recognisable face).
-Photograph A top left: 10 AM cozy bright bedroom study, cup of coffee,
-paper notebook, phone on desk. Photograph B top right: headphones, short
-listening practice by sunny window. Photograph C bottom left: 2 PM on the
-go at an outdoor cafe or transit stop, natural candid documentary feel.
-Photograph D bottom right: 8:30 PM warm golden light at home, notebook and
-gentle speaking/reflective practice.
-This is a fictional, illustrative learner journey, not a real user's vlog,
-not a product screenshot. NO written words or fake app logos on devices.
-Fashion/editorial documentary photography, friendly natural imperfections,
-soft sunlight, 35mm film aesthetic, carefully composed, real-ish not CGI.
-Deep navy, cobalt, turquoise and subtle warm orange brand accents.
-Theme: {theme}. Every photo must fill its own quadrant, no overlap."""
+    prompt = collage_prompt(day)
     payload = {
         "model": os.getenv("INSTAGRAM_IMAGE_MODEL") or "gpt-image-1-mini",
         "prompt": prompt,
@@ -94,7 +194,7 @@ Theme: {theme}. Every photo must fill its own quadrant, no overlap."""
     return raw
 
 
-def make_slides(photo_bytes):
+def make_slides(photo_bytes, day):
     """Render legible editorial captions in Pillow, no AI-generated text."""
     from PIL import Image, ImageDraw, ImageFont, ImageOps
     original = Image.open(io.BytesIO(photo_bytes)).convert("RGB")
@@ -104,21 +204,28 @@ def make_slides(photo_bytes):
     font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
     regular_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
     images = []
-    for i, (headline, subhead) in enumerate(SLIDE_STEPS):
+    for i, (headline, subhead) in enumerate(slide_steps(day)):
         col, row = i % 2, i // 2
         panel = original.crop((col * w // 2, row * h // 2,
                                (col + 1) * w // 2, (row + 1) * h // 2))
         panel = ImageOps.fit(panel, (1080, 1350), method=Image.Resampling.LANCZOS)
         overlay = Image.new("RGBA", panel.size, (0, 0, 0, 0))
         draw = ImageDraw.Draw(overlay)
-        draw.rounded_rectangle((45, 62, 1035, 288), radius=34,
-                               fill=(7, 28, 62, 225))
-        draw.rounded_rectangle((40, 1210, 1040, 1310), radius=28,
-                               fill=(7, 28, 62, 220))
-        title = ImageFont.truetype(font_path, 68 if len(headline)<18 else 56)
-        small = ImageFont.truetype(regular_path, 36 if len(subhead)>38 else 41)
-        foot = ImageFont.truetype(font_path, 37)
-        draw.text((84, 92), headline, font=title, fill="#FFFFFF")
+        # A transparent gradient keeps the photo visible, unlike the old opaque header.
+        for y in range(350):
+            draw.line((0, y, 1079, y), fill=(6, 18, 34, int(224 * (1 - y / 350) ** 1.4)))
+        for y in range(1120, 1350):
+            draw.line((0, y, 1079, y), fill=(6, 18, 34, int(216 * ((y - 1120) / 230))))
+        small = ImageFont.truetype(regular_path, 36)
+        foot = ImageFont.truetype(font_path, 30)
+        kick = ImageFont.truetype(font_path, 26)
+        for size in range(84 if i == 0 else 60, 39, -2):
+            title = ImageFont.truetype(font_path, size)
+            if draw.textlength(headline, font=title) <= 930:
+                break
+        draw.text((76, 54), "CONTINUUM WORLD / FIELD NOTES", font=kick, fill="#81E8E4")
+        draw.text((76, 99), headline, font=title, fill="#FFFFFF", stroke_width=1,
+                  stroke_fill="#09182F")
         # Wrap to stay clear of edges and not rely on generated text.
         words, lines, acc = subhead.split(), [], ""
         for word in words:
@@ -129,9 +236,10 @@ def make_slides(photo_bytes):
         if acc:lines.append(acc)
         if len(lines)>2:raise RuntimeError("Slide subheading too long")
         for j,line in enumerate(lines):
-            draw.text((84, 175 + j * 47), line, font=small, fill="#81E8E4")
-        draw.text((84, 1237), "Continuum × Kotoba", font=foot, fill="#FFFFFF")
-        draw.text((920, 1243), f"{i+1}/4", font=small, fill="#FFD572")
+            draw.text((78, 202 + j * 44), line, font=small, fill="#FFFFFF", stroke_width=1,
+                      stroke_fill="#09182F")
+        draw.text((78, 1240), "Continuum × Kotoba", font=foot, fill="#FFFFFF")
+        draw.text((948, 1237), f"{i+1}/4", font=foot, fill="#FFD572")
         finished = Image.alpha_composite(panel.convert("RGBA"),overlay).convert("RGB")
         output = io.BytesIO()
         finished.save(output,format="JPEG",quality=88,optimize=True,subsampling=0)
@@ -168,17 +276,15 @@ def host_photo_carousel(day, slides):
 
 
 def vlog_caption(day):
-    theme=PROMPTS[(day-VLOG_FIRST_DATE).days//7 % len(PROMPTS)]
-    return (f"📸 Study with me — a day of language learning!\n\n"
-            f"Today's idea: {theme.lower()}.\n\n"
-            "☀️ 10:00 AM — Listen to one short clip. Repeat three useful phrases.\n"
-            "☕ 2:00 PM — Put your headphones on and practise one phrase while you're out.\n"
-            "🌙 8:30 PM — Say one sentence out loud and write a quick reflection.\n\n"
-            "You don't need a perfect schedule. Small moments add up, "
-            "and practising in context makes new language easier to use.\n\n"
-            "Which part of the day works best for you? 💬\n\n"
-            "Illustrative study-vlog concept from Continuum × Kotoba.\n"
-            "#LanguageLearning #StudyWithMe #StudyVlog #LearnLanguages #Continuum")
+    mission = mission_for_day(day)
+    missions = "\n".join(f"{i}️⃣ {line}" for i, line in enumerate(mission["lines"], 1))
+    return (f"{mission['hook']}\n\n"
+            f"Continuum World field notes: {mission['title'].title()}\n\n"
+            f"{missions}\n\n"
+            f"{mission['question']}\n\n"
+            "Fictional practice scenes from Continuum × Kotoba. "
+            "Illustrative visuals, not app screenshots.\n"
+            f"#LanguageLearning {mission['tags']} #Continuum")
 
 
 def schedule_carousel(token, channel, day, urls, caption):
@@ -213,7 +319,7 @@ def produce_and_schedule(day, token=None, channel=None):
         urls=media_urls(day)
     else:
         photo=make_collage_photo(day)
-        slides=make_slides(photo)
+        slides=make_slides(photo, day)
         urls=host_photo_carousel(day,slides)
     pid=schedule_carousel(token,channel,day,urls,vlog_caption(day))
     print(f"{day}: four-image lifestyle carousel scheduled in Buffer: {pid}",flush=True)
