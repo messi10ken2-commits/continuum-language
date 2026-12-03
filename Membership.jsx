@@ -7,10 +7,14 @@ import {InvitationAdmin,InvitationRedeem} from './PremiumAccess.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {t,tf} from './interface-runtime.mjs';
 import './membership.css';
-import {isNative} from './native-platform.mjs';
+import {isNative,isNativeIOS} from './native-platform.mjs';
 export async function billingRequest(path='',method='GET',body){const r=await fetch('/api/billing'+path,{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const d=await r.json();if(!r.ok)throw Error(d.error||'Please try again');return d;}
 export const membershipStatusLabel=status=>t(({active:'Active',free:'Free',trialing:'Trial',past_due:'Past due',unpaid:'Unpaid',incomplete:'Incomplete',incomplete_expired:'Expired',paused:'Paused',canceled:'Cancelled',cancelled:'Cancelled',payment_review:'Payment review'})[status]||status);
-export function MembershipAd({user}){const [ad,setAd]=useState(null);useEffect(()=>{let live=true;if(user)billingRequest().then(d=>{if(live)setAd(d.membership.adFree?null:d.ad)}).catch(()=>{});return()=>{live=false}},[user?.id]);return ad?<aside className="membership-ad" aria-label={t('Advertisement')}><small>{t('Advertisement')}</small><a href={ad.url} target="_blank" rel="sponsored noopener noreferrer">{ad.title}</a><p>{ad.body}</p></aside>:null;}
+export function MembershipAd({user}){
+ // Do not display sponsor ads without an in-app report action on iOS.
+ return isNativeIOS()?null:<EligibleMembershipAd user={user}/>;
+}
+function EligibleMembershipAd({user}){const [ad,setAd]=useState(null);useEffect(()=>{let live=true;if(user)billingRequest().then(d=>{if(live)setAd(d.membership.adFree?null:d.ad)}).catch(()=>{});return()=>{live=false}},[user?.id]);return ad?<aside className="membership-ad" aria-label={t('Advertisement')}><small>{t('Advertisement')}</small><a href={ad.url} target="_blank" rel="sponsored noopener noreferrer">{ad.title}</a><p>{ad.body}</p></aside>:null;}
 export function PremiumTicketChoice({thread,replaces}){const [d,setD]=useState(null);useEffect(()=>{let live=true;billingRequest().then(x=>{if(live)setD(x)}).catch(()=>{});return()=>{live=false}},[thread.id]);if(replaces||!d?.eligibleTeachers?.includes(thread.teacherId))return null;return d?.membership.premium&&d.tickets.some(t=>t.state==='available')?<label className="premium-ticket-choice"><input name="premiumTicket" type="checkbox"/>{t('Use a Premium class ticket')}<small>{t('Use tickets for eligible classes with participating teachers. Duration limits apply.')} ≤ {d.maxClassMinutes} {t('min')}</small></label>:null;}
 export const storeName=provider=>({apple:'App Store',google:'Google Play',apple_sandbox:'App Store',google_sandbox:'Google Play'})[provider];
 const benefits=[
