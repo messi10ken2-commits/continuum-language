@@ -188,7 +188,7 @@ def extract_response_text(result):
         raise RuntimeError("AI returned no text")
     return "".join(parts)
 
-def generate(day, editorial_brief=""):
+def generate(day):
     key = os.environ["OPENAI_API_KEY"]
     launch = first_day(day)
     keys = FIRST_DAY_TIP_KEYS if launch else KEYS
@@ -199,7 +199,8 @@ Brand truth: Kotoba is already launched and offers practical Japanese for travel
 Continuum is an IN-DEVELOPMENT project combining AI self-study and human language
 teaching with the goal of connecting learners' progress. Never claim Continuum is launched,
 publicly available as an app, or that pilot-only features are already publicly available.
-No made-up statistics, trending news, false service claims, or misleading statements.
+This scheduled feed is evergreen: do not use current trends, trending topics or hashtags,
+news hooks, made-up statistics, false service claims, or misleading statements.
 X posts max 235 characters; Threads posts max 365. No URLs; at most one hashtag.
 Write distinct messages for each network and slot. Use friendly, natural English.
 """
@@ -231,12 +232,6 @@ Do NOT repeat the same generic pitch daily. No empty hype like "big news soon".
 Keep the usual Japanese travel tips in the morning and the conversational
 learning post in the afternoon UNCHANGED in editorial purpose and cadence.
 """
-    if editorial_brief and not launch:
-        guidance += ("\nEDITORIAL SIGNALS FOR THIS GENERATION (may be incomplete):\n"
-                     + editorial_brief[:1800]
-                     + "\nUse them only to refine hooks, relevance or helpfulness. "
-                       "Never claim that a social topic is trending without a source. "
-                       "Do not copy past posts or infer product usage from reactions.\n")
     guidance += "Output ONLY a JSON object with these keys: " + ", ".join(keys)
     payload = {
         "model": (os.getenv("OPENAI_MODEL") or "gpt-4.1-mini"),
@@ -435,10 +430,8 @@ def main():
     buffer_key = os.environ["BUFFER_API_KEY"]
     print("Step 1/3: Discovering connected Buffer channels...", flush=True)
     channels = discover_channels(buffer_key)
-    from social_automation.strategy import (google_trend_brief, performance_brief,
-                                            vlog_assets_for, vlog_caption_for)
+    from social_automation.strategy import vlog_assets_for, vlog_caption_for
     print("Step 2/3: Checking Buffer for missing future slots...", flush=True)
-    trend_signal = None
     created = 0
     for target in targets:
         print(f"Checking {target} (Malaysia date)...", flush=True)
@@ -448,13 +441,8 @@ def main():
             print(f"{target}: all future slots covered (or already passed); nothing to do.", flush=True)
             continue
         print(f"Step 3/3: Generating {target} content for {len(needed)} missing slots...", flush=True)
-        if trend_signal is None:
-            trend_signal = google_trend_brief() or ""
-            print("Relevant public trend signal: " + ("available" if trend_signal else "none; using evergreen topics"), flush=True)
-        feedback = performance_brief(buffer_key, channels, target)
-        print("Post performance signal: " + ("available" if feedback else "unavailable; no fabricated metrics"), flush=True)
-        editorial_brief = "\n".join(x for x in (trend_signal, feedback) if x)
-        posts = generate(target, editorial_brief=editorial_brief)
+        # Timely content is managed separately, never by this shared X/Threads workflow.
+        posts = generate(target)
         times = target_datetimes(target)
         vlog_urls = (vlog_assets_for(target)
                      if any(slot == "afternoon" for _, slot in needed) else None)
@@ -481,3 +469,4 @@ if __name__ == "__main__":
     except (ValueError, KeyError, RuntimeError, HTTPError, URLError) as exc:
         print(f"Automation failed safely: {exc}", file=sys.stderr)
         sys.exit(1)
+
