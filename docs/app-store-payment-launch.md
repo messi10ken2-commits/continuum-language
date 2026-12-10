@@ -2,11 +2,15 @@
 
 Implementation is default-off. Developer membership approval alone does not enable billing. No live purchase, transfer, payout or bank onboarding is represented as tested by the automated suites.
 
-## Observed account setup (10 December 2026)
+## Account setup checkpoint (11 December 2026)
 
-App Store Connect sign-in and two-factor authentication succeeded. No app records or selectable bundle IDs existed. The Free Apps Agreement was Active; the Paid Apps Agreement was New, and Apple required legal-entity information to be updated before signing it. EU trader-compliance information was also pending. The bundle-ID portal failed to load its registration controls (capabilities request HTTP 403) even after one reload. No app record, product, key, legal agreement, bank or tax submission was created/accepted by this implementation session.
+The app record is **Continuum: Learn Languages**, with numeric Apple app ID **6845623714** supplied by the Account Holder. The Account Holder reported registering production bundle ID `com.continuum.language` under Team ID `K243P9W6JJ`; verify the app record's Bundle ID before signing/uploading.
 
-These account-side steps are blockers to real purchase testing, not a completed launch. Continue from the saved Business legal-entity review before activating the server gates.
+The subscription-group screenshot confirms both `com.continuum.premium.monthly` (1 month) and `com.continuum.premium.yearly` (1 year) at Level 1 in Continuum Premium, with English group localization. The Account Holder reports completing USD prices (9.99 monthly / 79.99 yearly), three-day introductory trials and product localization. Both products remain Prepare for Submission; no purchase or review approval is claimed.
+
+Apple's Business page showed both US tax forms Active; a later Account Holder screenshot showed the Paid Apps Agreement Active. Bank processing completion is not independently confirmed. EU trader address verification is deferred: exclude EU countries from initial app and subscription availability. Wise Personal's permission to receive business revenue remains unresolved separately from Apple's bank review.
+
+The `.env.example` public identifiers now match these records, with server and purchase gates still OFF. Real verification credentials and actual device/provider tests remain necessary. The installed development app is not migrated by this checkpoint.
 
 ## App Store configuration
 
