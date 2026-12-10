@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [main]
-    paths: ['BrandIcon.jsx', 'brand.css', 'assets/capybara-icon.png', 'native-entry.mjs', 'index.html', 'scripts/qa-capybara-update.mjs', 'native-ios.css', 'native-presentation*', 'native-runtime.mjs', 'native-localization-build*', 'localization-protection.mjs', 'localization-corpus.mjs', 'vite.config.mjs', 'ios/**', 'scripts/qa-native-presentation.mjs', '.github/workflows/ios-integration.yml']
+    paths: ['LessonMilestone.jsx', 'lesson-milestone.css', 'lesson-promotion.mjs', 'lesson-promotion.test.mjs', 'scripts/qa-forced-native-ad.mjs', 'BrandIcon.jsx', 'brand.css', 'assets/capybara-icon.png', 'native-entry.mjs', 'index.html', 'scripts/qa-capybara-update.mjs', 'native-ios.css', 'native-presentation*', 'native-runtime.mjs', 'native-localization-build*', 'localization-protection.mjs', 'localization-corpus.mjs', 'vite.config.mjs', 'ios/**', 'scripts/qa-native-presentation.mjs', '.github/workflows/ios-integration.yml']
   push:
     branches: ['codex/ios-*', '!codex/ios-app-polish']
     paths-ignore: ['docs/**']

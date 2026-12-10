@@ -18,7 +18,20 @@ let browser;try{
  await page.goto(base);await dialog.waitFor();await page.locator('.milestone-report').click();await dialog.waitFor({state:'detached'});assert.equal(await page.evaluate(()=>window.adReportDestination),'report-ad');
  await page.goto(base);await dialog.waitFor();await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
  await page.goto(base);await dialog.waitFor();await page.getByRole('button',{name:'Continue learning',exact:true}).waitFor({timeout:25000});await page.getByRole('button',{name:'Continue learning',exact:true}).click();await dialog.waitFor({state:'detached'});
- // A controls refresh must not silently activate iOS ads previously disabled for release.
- await page.goto(base+'?platform=ios');await page.waitForFunction(()=>window.adFixtureReady===true);assert.equal(await dialog.count(),0);
- assert.deepEqual(errors,[]);console.log('PASS ad controls: nine EN/JA/RTL phone/landscape layouts, 44px targets outside artwork, immediate close, report support routing, Escape, completed playback and unchanged iOS gate.');
+ // Free iPhone members receive the same dismissible capybara promotion.
+ await page.goto(base+'?platform=ios');await dialog.waitFor();
+ await page.locator('.milestone-close').click();await dialog.waitFor({state:'detached'});
+ // Count completed lessons after dismissal; one completion must not show an ad.
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('continuum-lesson-completed',{detail:{userId:'ad-qa',id:'ios-lesson-one'}})));
+ assert.equal(await dialog.count(),0);
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('continuum-lesson-completed',{detail:{userId:'ad-qa',id:'ios-lesson-two'}})));
+ await dialog.waitFor();
+ // A membership upgrade removes the current promotion and clears pending ads.
+ await page.route('**/api/billing',r=>r.fulfill({json:{membership:{adFree:true}}}));
+ await page.evaluate(()=>window.dispatchEvent(new Event('continuum-membership-changed')));
+ await dialog.waitFor({state:'detached'});
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('continuum-lesson-promotion:ad-qa')).pending),0);
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('continuum-lesson-completed',{detail:{userId:'ad-qa',id:'ios-premium-lesson'}})));
+ assert.equal(await dialog.count(),0);
+ assert.deepEqual(errors,[]);console.log('PASS ad controls: nine EN/JA/RTL phone/landscape layouts, 44px targets outside artwork, immediate close, report support routing, Escape, completed playback, iOS free-member cadence and Premium ad suppression.');
 }finally{await browser?.close();await server.close()}
