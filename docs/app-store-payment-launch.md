@@ -2,6 +2,12 @@
 
 Implementation is default-off. Developer membership approval alone does not enable billing. No live purchase, transfer, payout or bank onboarding is represented as tested by the automated suites.
 
+## Observed account setup (10 December 2026)
+
+App Store Connect sign-in and two-factor authentication succeeded. No app records or selectable bundle IDs existed. The Free Apps Agreement was Active; the Paid Apps Agreement was New, and Apple required legal-entity information to be updated before signing it. EU trader-compliance information was also pending. The bundle-ID portal failed to load its registration controls (capabilities request HTTP 403) even after one reload. No app record, product, key, legal agreement, bank or tax submission was created/accepted by this implementation session.
+
+These account-side steps are blockers to real purchase testing, not a completed launch. Continue from the saved Business legal-entity review before activating the server gates.
+
 ## App Store configuration
 
 The distribution app must use the same bundle identifier as the App Store Connect app record, registered subscriptions and `APPLE_STORE_BUNDLE_ID`. Do not change an installed development app's identifier until the actual App Store record is inspected. `com.continuum.language.dev` is the existing development identifier, not evidence of an approved distribution identifier.

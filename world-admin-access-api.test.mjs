@@ -16,7 +16,7 @@ try{
   assert.equal((await api(endpoint)).status,401);for(const user of [free,teacher])assert.equal((await api(endpoint,'GET',null,user)).status,403);assert.equal((await api(endpoint,'GET',null,owner)).status,200);
  }
  const docs=(await api('/owner/documents','GET',null,owner)).data.documents;
- assert.deepEqual(docs.map(d=>d.page).sort(),['help','privacy','privacySettings','terms']);
+ assert.deepEqual(docs.map(d=>d.page).sort(),['classPayments','help','privacy','privacySettings','terms']);
  for(const original of docs){
   const document={title:'Reviewed '+original.page,intro:'Plain text for '+original.page,sections:[['First section','<script>alert(1)</script> Safe text & detail.']]};
   const path='/owner/documents/'+original.page,reason='Synthetic document review';
@@ -25,9 +25,9 @@ try{
   assert.equal((await api(path,'PUT',{action:'save',revision:0,document,reason},owner)).status,409);
   let record=(await api('/owner/documents','GET',null,owner)).data.documents.find(d=>d.page===original.page);
   assert.deepEqual(record.published,original.published,'saving does not publish');
-  const before=await fetch(base+'/'+(original.page==='privacySettings'?'api/privacy/notice':original.page));assert.ok(!(await before.text()).includes('Reviewed '+original.page));
+  const before=await fetch(base+'/'+(original.page==='privacySettings'?'api/privacy/notice':original.page==='classPayments'?'class-payment-policy':original.page));assert.ok(!(await before.text()).includes('Reviewed '+original.page));
   assert.equal((await api(path,'PUT',{action:'publish',revision:record.revision,reason},owner)).status,200);
-  const published=await fetch(base+'/'+(original.page==='privacySettings'?'api/privacy/notice':original.page));assert.equal(published.status,200);const text=await published.text();assert.ok(text.includes(document.title));
+  const published=await fetch(base+'/'+(original.page==='privacySettings'?'api/privacy/notice':original.page==='classPayments'?'class-payment-policy':original.page));assert.equal(published.status,200);const text=await published.text();assert.ok(text.includes(document.title));
   if(original.page!=='privacySettings'){assert.ok(!text.includes('<script>alert(1)</script>'));assert.ok(text.includes('&lt;script&gt;'));}
   assert.equal((await api(path,'PUT',{action:'publish',revision:record.revision,reason},owner)).status,409);
  }
@@ -65,7 +65,7 @@ try{
  await pause('worldMemory');const consent=(await api('/privacy/settings','GET',null,other)).data.worldNpcMemory;
  assert.equal((await api('/world/memory-consent','PUT',{enabled:true,version:consent.version},other)).status,503);
  assert.equal((await api('/world/memory-consent','PUT',{enabled:false,version:consent.version},other)).status,200);
- const audit=(await api('/owner/audit','GET',null,owner)).data.events;assert.equal(audit.filter(e=>e.kind==='document_published').length,4);
+ const audit=(await api('/owner/audit','GET',null,owner)).data.events;assert.equal(audit.filter(e=>e.kind==='document_published').length,docs.length);
  const privacy=(await api('/owner/privacy','GET',null,owner)).data;assert.ok(!JSON.stringify(privacy).includes('summary'));
  console.log('PASS: owner-only document drafts/publication, stale edits, escaped HTML, four-language Free/Premium/expiry and forged-flag boundaries, physical boarding, saved-visit expiry, return journeys, owner preview and privacy withdrawal during maintenance.');
 }finally{delete process.env.CONTINUUM_OWNER_USER_ID;await new Promise(r=>testServer.close(r));await db.close();}
