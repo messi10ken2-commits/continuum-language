@@ -1,13 +1,20 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {randomUUID,X509Certificate} from 'node:crypto';import {readFileSync} from 'node:fs';
 import {PGlite} from '@electric-sql/pglite';import {SignedDataVerifier} from '@apple/app-store-server-library';
 import {syntheticAppleSigner} from './test-fixtures/apple-signing.mjs';
-import {appleStoreSettings,migrateAppleStore,verifiedAppleState,reconcileApplePurchase,handleAppleNotifications,appleStoreAccess,appleStoreServices} from './apple-store-api.mjs';
+import {appleSettingsForUser,appleStoreSettings,migrateAppleStore,verifiedAppleState,reconcileApplePurchase,handleAppleNotifications,appleStoreAccess,appleStoreServices} from './apple-store-api.mjs';
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
 const env={NODE_ENV:'test',APPLE_STORE_SERVER_ENABLED:'true',APPLE_STORE_ENVIRONMENT:'Sandbox',APPLE_STORE_BUNDLE_ID:'com.continuum.synthetic',APPLE_STORE_ISSUER_ID:'test-issuer',APPLE_STORE_KEY_ID:'test-key',APPLE_STORE_PRIVATE_KEY:'never-used-test-key',APPLE_STORE_PRODUCT_IDS:'com.continuum.premium.monthly'};
 test('store gates require explicit production approval and keep Sandbox off Production',()=>{
- assert.equal(appleStoreSettings({}).enabled,false);assert.equal(appleStoreSettings({...env,NODE_ENV:'production',RAILWAY_ENVIRONMENT_NAME:'production'}).enabled,false);
+ assert.equal(appleStoreSettings({}).enabled,false);
+ assert.equal(appleStoreSettings({...env,APPLE_STORE_PURCHASES_ENABLED:'true'}).purchasesEnabled,true);
+ assert.equal(appleStoreSettings({...env,APPLE_STORE_PURCHASES_ENABLED:'false'}).purchasesEnabled,false);
+ assert.equal(appleStoreSettings({APPLE_STORE_PURCHASES_ENABLED:'true'}).purchasesEnabled,false);assert.equal(appleStoreSettings({...env,NODE_ENV:'production',RAILWAY_ENVIRONMENT_NAME:'production'}).enabled,false);
  assert.equal(appleStoreSettings({...env,APPLE_STORE_ENVIRONMENT:'Production',APPLE_STORE_APP_ID:'42'}).enabled,false);
  assert.equal(appleStoreSettings({...env,APPLE_STORE_ENVIRONMENT:'Production',APPLE_STORE_APP_ID:'42',APPLE_STORE_LIVE_APPROVED:'true'}).enabled,true);
+ const tester=randomUUID(),production={...env,APPLE_STORE_ENVIRONMENT:'Production',APPLE_STORE_APP_ID:'42',APPLE_STORE_LIVE_APPROVED:'true',APPLE_STORE_SANDBOX_TESTER_IDS:tester};
+ assert.equal(appleSettingsForUser(tester,production).environment,'Sandbox');
+ assert.equal(appleSettingsForUser(randomUUID(),production).environment,'Production');
+ assert.equal(appleSettingsForUser(tester,{...production,APPLE_STORE_LIVE_APPROVED:'false'}).enabled,false);
  const root=new X509Certificate(readFileSync(new URL('./certificates/apple/AppleRootCA-G3.pem',import.meta.url)));assert.equal(root.fingerprint256,'63:34:3A:BF:B8:9A:6A:03:EB:B5:7E:9B:3F:5F:A7:BE:7C:4F:5C:75:6F:30:17:B3:A8:C4:88:C3:65:3E:91:79');
  assert.ok(appleStoreServices(env).verifier instanceof SignedDataVerifier);
 });

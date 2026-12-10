@@ -39,6 +39,7 @@ jobs:
       - run: npx playwright install --with-deps webkit
       - run: npm run build:native
       - run: node scripts/qa-native-presentation.mjs
+      - run: node scripts/qa-forced-native-ad.mjs
       - run: node scripts/qa-capybara-update.mjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -47,6 +48,7 @@ jobs:
           path: |
             .media-build/native-presentation/
             .media-build/capybara-update/
+            .media-build/native-fixes/
   native-build:
     runs-on: macos-26
     timeout-minutes: 45

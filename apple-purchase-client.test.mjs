@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createApplePurchaseClient} from './apple-purchase-client.mjs';
+const userId='d723bf91-43dc-498c-aab9-06016eb6fc63',id='com.continuum.premium.monthly';
+function fixture(){const calls=[];let fail=false,current=true,result={transactionId:'1002',environment:'Sandbox'};
+ const request=async(method='GET',body)=>{calls.push([method,body]);if(method==='GET')return {enabled:true,purchasesEnabled:true,appleAccountToken:userId,productIds:[id]};if(fail)throw Error('offline');return {verified:true,active:true}};
+ const native={localStoreKitStatus:async()=>({enabled:false}),products:async()=>({products:[{id,months:1},{id:'unapproved',months:12}]}),purchase:async()=>result,finishTransaction:async d=>calls.push(['finish',d]),pendingPurchases:async()=>({transactionIds:['1002','1002']}),restore:async()=>({transactionIds:['1002']})};
+ const client=createApplePurchaseClient({native,request,userId,isCurrent:()=>current,onChange:()=>calls.push(['changed'])});
+ return {client,native,calls,offline:v=>{fail=v},switchAccount:()=>{current=false},result:v=>{result=v}};
+}
+test('local prices are restricted to registered products; successful purchase finishes only after server verification',async()=>{const f=fixture();assert.equal((await f.client.load()).products.length,1);await f.client.purchase(id);assert.deepEqual(f.calls.slice(-3),[['POST',{transactionId:'1002'}],['finish',{transactionId:'1002'}],['changed']]);});
+test('failed verification leaves StoreKit transaction unfinished; reopening recovers it once',async()=>{const f=fixture();f.offline(true);await assert.rejects(f.client.purchase(id));assert.ok(!f.calls.some(x=>x[0]==='finish'));f.offline(false);await f.client.recover();assert.equal(f.calls.filter(x=>x[0]==='finish').length,1);});
+test('pending and cancelled purchases do not grant access or finish transactions',async()=>{for(const result of [{pending:true},{cancelled:true}]){const f=fixture();f.result(result);assert.deepEqual(await f.client.purchase(id),result);assert.ok(!f.calls.some(x=>x[0]==='POST'||x[0]==='finish'));}});
+test('local fixtures, unapproved products and changed signed-in accounts cannot be purchased',async()=>{const f=fixture();f.native.localStoreKitStatus=async()=>({enabled:true});assert.equal((await f.client.load()).purchasesEnabled,false);await assert.rejects(f.client.purchase(id));await assert.rejects(f.client.purchase('unapproved'));f.switchAccount();await assert.rejects(f.client.restore());assert.ok(!f.calls.some(x=>x[0]==='POST'||x[0]==='finish'));});
+test('missing verified result never finishes or grants, and simultaneous purchases are rejected',async()=>{const f=fixture();let release;f.native.purchase=()=>new Promise(r=>release=r);const first=f.client.purchase(id);while(!release)await new Promise(r=>setImmediate(r));await assert.rejects(f.client.purchase(id),/already in progress/);release({pending:true});await first;
+ const c=createApplePurchaseClient({userId,native:f.native,request:async(method)=>method==='POST'?{active:true}:{enabled:true,appleAccountToken:userId},onChange:()=>assert.fail('unverified grant')});await assert.rejects(c.restore(),/incomplete/);});

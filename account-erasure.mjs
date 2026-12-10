@@ -52,6 +52,7 @@ export async function fulfilAccountErasure(pool,requestId,actor,input,{env=proce
   // The original account ID, identity, password and owned data are actually deleted.
   const needsPlaceholder=manifest.some(row=>row.strategy==='retain'&&preview.counts[row.table_name+'.'+row.column_name]>0);
   if(needsPlaceholder)await c.query("INSERT INTO users(id,email,name,role,password_hash,system_actor,share_self_learning) VALUES($1,$2,'Deleted account',$3,'!no-login',true,false)",[placeholder,'deleted-'+placeholder+'@continuum.invalid',preview.role]);
+  await c.query("UPDATE class_payments SET refund_required=CASE WHEN payment_intent IS NOT NULL THEN true ELSE refund_required END,state=CASE WHEN payment_intent IS NOT NULL THEN 'refund_pending' ELSE 'expired' END WHERE booking_id IN (SELECT id FROM class_bookings WHERE (learner_id=$1 OR teacher_id=$1) AND status IN ('requested','confirmed') AND ends_at>now())",[id]);
   const threadWhere='thread_id IN (SELECT id FROM class_threads WHERE teacher_id=$1 OR learner_id=$1)';
   await c.query(`DELETE FROM class_messages WHERE author_id=$1 OR ${threadWhere}`,[id]);
   await c.query(`DELETE FROM class_reads WHERE user_id=$1 OR ${threadWhere}`,[id]);

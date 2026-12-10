@@ -94,13 +94,18 @@
  position: relative;
  isolation: isolate;
  height: 100%;
+ min-height: 0;
  max-width: none;
+ grid-template-rows: auto minmax(0, 1fr) auto;
+ align-content: stretch;
+ gap: 0;
  animation: none;
 }
 .lesson-milestone-premium .milestone-art {
- position: absolute;
- z-index: -1;
- inset: 0;
+ position: relative;
+ z-index: 0;
+ grid-row: 2;
+ min-height: 0;
  height: 100%;
  border: 0;
  border-radius: 0;
@@ -113,27 +118,62 @@
  overflow: hidden;
  clip-path: inset(50%);
 }
-.milestone-ad-footer {
- position: absolute;
- inset: auto 0 0;
- display: grid;
- justify-items: center;
- gap: .55rem;
- padding: 1.5rem max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
- background: linear-gradient(transparent, #120d20ed 70%);
+.milestone-ad-toolbar {
+ grid-row: 1;
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 1rem;
+ width: 100%;
+ box-sizing: border-box;
+ padding: max(.5rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-right)) .5rem max(.75rem, env(safe-area-inset-left));
+ background: #120d20;
 }
-.milestone-ad-footer .milestone-skip { background: #241541; }
-.milestone-sound {
- position: absolute;
- top: max(1rem, env(safe-area-inset-top));
- right: max(1rem, env(safe-area-inset-right));
+.milestone-ad-label {color: #eee8f6; font-size: .8125rem; font-weight: 600; text-align: start;}
+.milestone-ad-actions {display: flex; gap: .5rem; flex-shrink: 0;}
+.lesson-milestone :is(.milestone-sound, .milestone-close) {
  display: grid;
  place-items: center;
  width: 44px;
  height: 44px;
- border: 1px solid #ffffff80;
+ min-width: 44px;
+ padding: 0;
+ border: 1px solid #ffffff40;
  border-radius: 50%;
- background: #120d20d9;
+ background: #ffffff12;
  color: #fff;
  cursor: pointer;
 }
+.milestone-ad-footer {
+ grid-row: 3;
+ display: grid;
+ justify-items: center;
+ gap: .5rem;
+ width: 100%;
+ box-sizing: border-box;
+ padding: .25rem max(.75rem, env(safe-area-inset-right)) max(.5rem, env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
+ background: #120d20;
+}
+.milestone-ad-meta {display: flex; align-items: center; gap: 1rem; width: 100%; min-width: 0;}
+.milestone-ad-meta .milestone-timer {flex: 1; min-width: 24px; width: auto; height: 3px;}
+.lesson-milestone .milestone-report {
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ gap: .4rem;
+ flex-shrink: 0;
+ max-width: calc(100% - 40px);
+ min-height: 44px;
+ padding: .5rem .25rem;
+ border: 0;
+ border-radius: .5rem;
+ background: transparent;
+ color: #eee8f6;
+ font: inherit;
+ font-size: .8125rem;
+ line-height: 1.35;
+ cursor: pointer;
+}
+.milestone-report svg {flex-shrink: 0;}
+.milestone-ad-footer .milestone-skip {background: #241541;}
+.premium-ad-video {width: 100%; height: 100%; object-fit: contain;}

@@ -1,13 +1,13 @@
 import React,{useEffect,useId,useRef,useState} from 'react';
-import {ArrowRight,Sparkles,Volume2,VolumeX} from 'lucide-react';
+import {ArrowRight,Flag,Sparkles,Volume2,VolumeX,X} from 'lucide-react';
 import {createPortal} from 'react-dom';
 import {billingRequest} from './Membership.jsx';
 import {playRewardSound} from './feedback-sound.mjs';
-import {t,tf} from './interface-runtime.mjs';
+import {t} from './interface-runtime.mjs';
 import './lesson-milestone.css';
 import PremiumAdScene from './PremiumAdScene.jsx';
 import {promotionAfterCompletion,promotionDurationSeconds} from './lesson-promotion.mjs';
-import {isNative,isNativeIOS,isAppHidden} from './native-platform.mjs';
+import {isNativeIOS,isAppHidden} from './native-platform.mjs';
 
 function MilestoneDialog({kind,label,title,art,children,onClose}){
  const dialog=useRef(null),titleId=useId();
@@ -95,8 +95,10 @@ function PromotionDialog({onFinish}){
   };
  },[videoUnavailable]);
  const scene=seconds>11?0:seconds>7?1:seconds>2?2:3;
- const label=t(isNative()?'Advertisement':'Continuum Premium promotion');
- return <MilestoneDialog kind="premium" label={label} title={t('Go further with Premium')} onClose={seconds===0?()=>onFinish(false):undefined} art={videoUnavailable
+ const label=t('Advertisement');
+ const dismiss=()=>onFinish(false);
+ const report=()=>{dismiss();window.dispatchEvent(new CustomEvent('continuum-native-navigation',{detail:'report-ad'}));};
+ return <MilestoneDialog kind="premium" label={label} title={t('Go further with Premium')} onClose={dismiss} art={videoUnavailable
   ?<PremiumAdScene key={scene} scene={scene}/>
   :<video
    ref={video}
@@ -122,18 +124,25 @@ function PromotionDialog({onFinish}){
    onError={()=>setVideoUnavailable(true)}
   />
  }>
-  {seconds>0?<>
-   {!videoUnavailable&&<button className="milestone-sound" type="button" aria-label={t('Audio')} aria-pressed={!muted} onClick={()=>setMuted(!muted)}>
-    {muted?<VolumeX size={22} aria-hidden="true"/>:<Volume2 size={22} aria-hidden="true"/>}
-   </button>}
-   <div className="milestone-ad-footer">
-    <progress className="milestone-timer" aria-label={label} value={promotionDurationSeconds-seconds} max={promotionDurationSeconds}/>
-    <p>{tf('Continue in {0} seconds',[seconds])}</p>
+  <div className="milestone-ad-toolbar">
+   <span className="milestone-ad-label">{label}</span>
+   <div className="milestone-ad-actions">
+    {!videoUnavailable&&<button className="milestone-sound" type="button" aria-label={t('Audio')} aria-pressed={!muted} onClick={()=>setMuted(!muted)}>
+     {muted?<VolumeX size={20} aria-hidden="true"/>:<Volume2 size={20} aria-hidden="true"/>}
+    </button>}
+    <button className="milestone-close" type="button" data-milestone-focus aria-label={t('Close')} onClick={dismiss}><X size={22} aria-hidden="true"/></button>
    </div>
-  </>:<div className="milestone-ad-footer">
-   <button className="milestone-primary" onClick={()=>onFinish(true)}>{t('Explore Premium')}<ArrowRight size={18} aria-hidden="true"/></button>
-   <button className="milestone-skip" onClick={()=>onFinish(false)}>{t('Continue learning')}</button>
-  </div>}
+  </div>
+  <div className="milestone-ad-footer">
+   <div className="milestone-ad-meta">
+    <progress className="milestone-timer" aria-label={label} value={promotionDurationSeconds-seconds} max={promotionDurationSeconds}/>
+    <button className="milestone-report" type="button" onClick={report}><Flag size={15} aria-hidden="true"/>{t('Report advertisement')}</button>
+   </div>
+   {seconds===0&&<>
+    <button className="milestone-primary" onClick={()=>onFinish(true)}>{t('Explore Premium')}<ArrowRight size={18} aria-hidden="true"/></button>
+    <button className="milestone-skip" onClick={dismiss}>{t('Continue learning')}</button>
+   </>}
+  </div>
  </MilestoneDialog>;
 }
 

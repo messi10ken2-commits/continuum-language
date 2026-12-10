@@ -138,8 +138,32 @@
     "strategy": "cascade"
   },
   {
+    "table_name": "class_payment_audit",
+    "column_name": "actor_id",
+    "delete_rule": "NO ACTION",
+    "strategy": "retain"
+  },
+  {
+    "table_name": "class_payments",
+    "column_name": "learner_id",
+    "delete_rule": "NO ACTION",
+    "strategy": "retain"
+  },
+  {
+    "table_name": "class_payments",
+    "column_name": "teacher_id",
+    "delete_rule": "NO ACTION",
+    "strategy": "retain"
+  },
+  {
     "table_name": "class_reads",
     "column_name": "user_id",
+    "delete_rule": "NO ACTION",
+    "strategy": "delete"
+  },
+  {
+    "table_name": "class_teacher_payments",
+    "column_name": "teacher_id",
     "delete_rule": "NO ACTION",
     "strategy": "delete"
   },
