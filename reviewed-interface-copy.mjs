@@ -1,3 +1,4 @@
+import {classPaymentCopy} from './class-payment-copy.mjs';
 import {appInterfaceCopy} from './app-interface-copy.mjs';
 import {worldAdminCopy} from './world-admin-copy.mjs';
 import {plainLessonCopy} from './plain-lesson-copy.mjs';
@@ -293,3 +294,5 @@ for(const [source,values] of Object.entries(plainLessonCopy))for(const [locale,v
 for(const [source,values] of Object.entries(worldAdminCopy))for(const [locale,value] of Object.entries(values))reviewedInterfaceCopy[locale][source]=value;
 
 for(const [source,values] of Object.entries(appInterfaceCopy))for(const [locale,value] of Object.entries(values))reviewedInterfaceCopy[locale][source]=value;
+
+for(const [source,translations] of Object.entries(classPaymentCopy))for(const [locale,value] of Object.entries(translations))(reviewedInterfaceCopy[locale]??={})[source]=value;

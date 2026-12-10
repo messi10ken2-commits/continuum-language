@@ -29,7 +29,8 @@ export default function NativeAccountTools({user}){
  const restore=()=>run(async()=>{
    const result=await Native.restore();if(!result.transactionIds.length){setNotice(t('No purchases to restore.'));return;}
    const configuration=await fetch('/api/billing/apple').then(r=>r.ok?r.json():({enabled:false}));
-   for(const id of result.transactionIds){const r=await fetch(configuration.enabled?'/api/billing/apple':'/api/billing/store-sandbox',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(configuration.enabled?{transactionId:id}:{provider:'apple',purchase:id})});if(!r.ok)throw Error(t('Store verification is not configured for this environment.'));if(configuration.enabled)await Native.finishTransaction({transactionId:id});}
+   if(!configuration.enabled)throw Error(t('Store verification is not configured for this environment.'));
+   for(const id of result.transactionIds){const r=await fetch('/api/billing/apple',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({transactionId:id})});const verified=await r.json();if(!r.ok||verified.verified!==true)throw Error(t('Purchase verification is incomplete. Please try again.'));await Native.finishTransaction({transactionId:id});}
    window.dispatchEvent(new Event('continuum-membership-changed'));setNotice(t('Purchases restored.'));
 
  });
@@ -44,7 +45,7 @@ export default function NativeAccountTools({user}){
   </div>
   <div className="settings-group settings-sharing"><SettingsAction label="Share Continuum" Icon={Share2} disabled={busy} onClick={()=>run(()=>Share.share({title:'Continuum',text:t('One continuous record—across self-study and every class.'),url:'https://continuum-language-production.up.railway.app'}))}/></div>
   {user.role==='learner'&&<LocalStoreKitTools user={user}/>}
-  {user.role==='learner'&&<><h3>{t('App Store')}</h3><p className="settings-help">{t('Store purchases are in preparation. The app will show local prices, eligible trials and renewal terms before purchase.')}</p><div className="settings-group">
+  {user.role==='learner'&&<><h3>{t('App Store')}</h3><p className="settings-help">{t('Manage or restore your subscription in the app where you purchased it.')}</p><div className="settings-group">
    <SettingsAction label="Manage subscription" Icon={CreditCard} disabled={busy} onClick={()=>run(()=>Native.manageSubscriptions())}/>
    <SettingsAction label="Restore purchases" Icon={RotateCcw} disabled={busy} onClick={restore}/>
   </div></>}

@@ -1,0 +1,4 @@
+import {isNative} from './native-platform.mjs';
+export async function classPaymentRequest(path,method='GET',body){const r=await fetch('/api/class-payments'+path,{method,headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const d=await r.json();if(!r.ok)throw Object.assign(Error(d.error||'Please try again'),{status:r.status});return d;}
+export async function openClassPayment(url){const parsed=new URL(url);if(parsed.protocol!=='https:'||parsed.username||parsed.password||!['checkout.stripe.com','connect.stripe.com','dashboard.stripe.com'].includes(parsed.hostname))throw Error('Invalid payment destination.');if(isNative()){const {Browser}=await import('@capacitor/browser');await Browser.open({url:parsed.href});}else window.location.assign(parsed.href);}
+export const usdPrice=minor=>new Intl.NumberFormat(undefined,{style:'currency',currency:'USD'}).format(minor/100);

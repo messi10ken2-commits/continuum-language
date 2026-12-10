@@ -12,7 +12,20 @@ export function appleStoreSettings(env=process.env){
  const configured=!!(env.APPLE_STORE_BUNDLE_ID&&env.APPLE_STORE_ISSUER_ID&&env.APPLE_STORE_KEY_ID&&env.APPLE_STORE_PRIVATE_KEY&&env.APPLE_STORE_PRODUCT_IDS&&
   ['Production','Sandbox'].includes(environment)&&(environment!=='Production'||Number.isSafeInteger(appAppleId)&&appAppleId>0));
  const enabled=configured&&env.APPLE_STORE_SERVER_ENABLED==='true'&&(environment==='Production'?env.APPLE_STORE_LIVE_APPROVED==='true':isolated);
- return {enabled,configured,environment,appAppleId,bundle:env.APPLE_STORE_BUNDLE_ID,products:new Set((env.APPLE_STORE_PRODUCT_IDS||'').split(',').map(x=>x.trim()).filter(Boolean))};
+ return {enabled,purchasesEnabled:enabled&&env.APPLE_STORE_PURCHASES_ENABLED==='true',configured,environment,appAppleId,bundle:env.APPLE_STORE_BUNDLE_ID,products:new Set((env.APPLE_STORE_PRODUCT_IDS||'').split(',').map(x=>x.trim()).filter(Boolean))};
+}
+// TestFlight/App Review use Sandbox receipts even against the production API.
+// Only explicitly designated Continuum test accounts may receive that access.
+export function appleSettingsForUser(userId,env=process.env){
+ const settings=appleStoreSettings(env);
+ const testers=(env.APPLE_STORE_SANDBOX_TESTER_IDS||'').split(',').map(id=>id.trim().toLowerCase()).filter(id=>uuid.test(id));
+ if(settings.enabled&&settings.environment==='Production'&&testers.includes(userId?.toLowerCase()))return {...settings,environment:'Sandbox'};
+ return settings;
+}
+function appleServicesForUser(userId,env=process.env){
+ const settings=appleSettingsForUser(userId,env);
+ if(settings.environment==='Sandbox'&&appleStoreSettings(env).environment==='Production')return appleStoreServices({...env,APPLE_STORE_ENVIRONMENT:'Sandbox',RAILWAY_ENVIRONMENT_NAME:'billing-staging'});
+ return appleStoreServices(env);
 }
 export async function migrateAppleStore(pool){await pool.query(`
  CREATE TABLE IF NOT EXISTS apple_store_subscriptions(original_id text PRIMARY KEY,user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,environment text NOT NULL,product_id text NOT NULL,transaction_id text NOT NULL,access_until timestamptz NOT NULL,revoked boolean NOT NULL DEFAULT false,cancel_at_period_end boolean NOT NULL DEFAULT false,verified_at timestamptz NOT NULL);
@@ -33,7 +46,7 @@ export function appleStoreServices(env=process.env){
  cached={fingerprint,services};return services;
 }
 export async function appleStoreAccess(db,userId){
- const s=appleStoreSettings();if(!s.enabled)return null;
+ const s=appleSettingsForUser(userId);if(!s.enabled)return null;
  const row=(await db.query('SELECT access_until,cancel_at_period_end FROM apple_store_subscriptions WHERE user_id=$1 AND environment=$2 AND NOT revoked AND access_until>now() ORDER BY access_until DESC LIMIT 1',[userId,s.environment])).rows[0];
  return row?{...row,provider:'apple',source:s.environment==='Production'?'apple':'apple_sandbox'}:null;
 }
@@ -67,7 +80,7 @@ async function saveStates(c,userId,states,settings,checkedAt){
  }
 }
 async function transaction(pool,work){const c=await pool.connect();try{await c.query('BEGIN');const r=await work(c);await c.query('COMMIT');return r}catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}}
-export async function reconcileApplePurchase(pool,userId,id,{services=appleStoreServices(),checkedAt=new Date(),notification}={}){
+export async function reconcileApplePurchase(pool,userId,id,{services=appleServicesForUser(userId),checkedAt=new Date(),notification}={}){
  const states=await verifiedAppleState(id,userId,services);
  return transaction(pool,async c=>{
   // All refreshes for one account serialize; early requests cannot overwrite later observations.
@@ -77,16 +90,19 @@ export async function reconcileApplePurchase(pool,userId,id,{services=appleStore
  });
 }
 export async function handleAppleNotifications({route,req,res,pool,json,send,fail,services}){
- if(route!=='/api/billing/apple/notifications')return false;
+ if(!['/api/billing/apple/notifications','/api/billing/apple/notifications/sandbox'].includes(route))return false;
+ const sandboxRoute=route.endsWith('/sandbox');
  if(!appleStoreSettings().enabled)fail(404,'Apple notifications are disabled.');
  if(req.method!=='POST')fail(405,'Use POST.');
  const data=await json(req);if(typeof data.signedPayload!=='string'||data.signedPayload.length>200000)fail(400,'Invalid store notification.');
- services??=appleStoreServices();let notice,tx;
+ if(sandboxRoute){const testers=(process.env.APPLE_STORE_SANDBOX_TESTER_IDS||'').split(',').map(x=>x.trim()).filter(x=>uuid.test(x));if(!testers.length)fail(404,'Sandbox notifications are disabled.');services??=appleServicesForUser(testers[0]);if(services.settings.environment!=='Sandbox')fail(404,'Sandbox notifications are disabled.');}
+ else services??=appleStoreServices();let notice,tx;
  try{notice=await services.verifier.verifyAndDecodeNotification(data.signedPayload);if(!uuid.test(notice.notificationUUID||''))throw Error('Invalid identifier');
   if(notice.notificationType==='TEST'){send(res,200,{received:true,test:true});return true;}
   tx=await services.verifier.verifyAndDecodeTransaction(notice.data?.signedTransactionInfo);
  }catch{fail(400,'Store notification signature is invalid.');}
  if(tx.bundleId!==services.settings.bundle||tx.environment!==services.settings.environment||!services.settings.products.has(tx.productId)||!uuid.test(tx.appAccountToken||''))fail(422,'Store notification does not match this app.');
+ if(sandboxRoute&&appleSettingsForUser(tx.appAccountToken).environment!=='Sandbox')fail(422,'This account is not enabled for Sandbox.');
  const notification={id:notice.notificationUUID,type:String(notice.notificationType),hash:createHash('sha256').update(data.signedPayload).digest('hex')};
  if((await pool.query('SELECT 1 FROM apple_store_notifications WHERE notification_id=$1',[notification.id])).rows.length){send(res,200,{received:true,duplicate:true});return true;}
  const user=(await pool.query('SELECT id FROM users WHERE id=$1',[tx.appAccountToken.toLowerCase()])).rows[0];
@@ -97,16 +113,17 @@ export async function handleAppleNotifications({route,req,res,pool,json,send,fai
 }
 export async function handleAppleStore({route,req,res,pool,required,json,send,fail,limited,services}){
  if(route!=='/api/billing/apple')return false;
- const user=await required(req,'learner'),settings=appleStoreSettings();
- if(req.method==='GET'){send(res,200,{enabled:settings.enabled,environment:settings.enabled?settings.environment:null,appleAccountToken:user.id,purchasesEnabled:false});return true;}
+ const user=await required(req,'learner'),settings=appleSettingsForUser(user.id);
+ if(req.method==='GET'){send(res,200,{enabled:settings.enabled,environment:settings.enabled?settings.environment:null,appleAccountToken:user.id,purchasesEnabled:settings.purchasesEnabled,productIds:settings.enabled?[...settings.products]:[]});return true;}
  if(!settings.enabled)fail(404,'Apple store verification is disabled.');
  if(req.method!=='POST')fail(405,'Use GET or POST.');limited(req,'apple-store-restore',16);
- const data=await json(req);try{await reconcileApplePurchase(pool,user.id,data.transactionId,{services:services||appleStoreServices()});}catch(e){if(e.status)throw e;fail(503,'Store reconciliation is temporarily unavailable.');}
+ const data=await json(req);try{await reconcileApplePurchase(pool,user.id,data.transactionId,{services:services||appleServicesForUser(user.id)});}catch(e){if(e.status)throw e;fail(503,'Store reconciliation is temporarily unavailable.');}
  const access=await appleStoreAccess(pool,user.id);send(res,200,{verified:true,active:!!access,accessUntil:access?.access_until||null});return true;
 }
 export async function reconcileAppleDue(pool,{services,limit=20}={}){
- if(!appleStoreSettings().enabled)return {checked:0,failed:0};services??=appleStoreServices();
- const rows=(await pool.query("SELECT user_id,original_id FROM apple_store_subscriptions WHERE environment=$1 AND verified_at<now()-interval '6 hours' ORDER BY verified_at LIMIT $2",[services.settings.environment,Math.min(20,limit)])).rows;
- let checked=0,failed=0;for(const row of rows){try{await reconcileApplePurchase(pool,row.user_id,row.original_id,{services});checked++}catch{failed++}}
+ if(!appleStoreSettings().enabled)return {checked:0,failed:0};
+ const base=appleStoreSettings(),testers=(process.env.APPLE_STORE_SANDBOX_TESTER_IDS||'').split(',').map(x=>x.trim().toLowerCase()).filter(x=>uuid.test(x));
+ const rows=(await pool.query("SELECT user_id,original_id,environment FROM apple_store_subscriptions WHERE verified_at<now()-interval '6 hours' AND ((environment=$1 AND NOT($1='Production' AND user_id=ANY($2::uuid[]))) OR ($1='Production' AND environment='Sandbox' AND user_id=ANY($2::uuid[]))) ORDER BY verified_at LIMIT $3",[base.environment,testers,Math.min(20,limit)])).rows;
+ let checked=0,failed=0;for(const row of rows){try{const selected=services||appleServicesForUser(row.user_id);if(selected.settings.environment!==row.environment)continue;await reconcileApplePurchase(pool,row.user_id,row.original_id,{services:selected});checked++}catch{failed++}}
  return {checked,failed};
 }

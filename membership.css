@@ -68,3 +68,11 @@
 @media(max-width:420px){.app.continuum-ui .setting-content:has(.store-membership){padding:8px}.app.continuum-ui .setting-content .store-membership{padding:10px}.store-plan-companion{width:52px;height:52px}}
 
 .store-practice-action { margin-block-start: 1.25rem; }
+
+.apple-purchase-panel {margin-block:24px; color:var(--text,#29263a)}
+.apple-purchase-plan {padding:20px; margin-block:12px; background:var(--surface,#fff); border:1px solid #d8cfee; border-radius:16px}
+.apple-purchase-plan h4 {margin:0 0 8px}
+.apple-purchase-price {font-size:1.2rem; font-weight:700; font-variant-numeric:tabular-nums}
+.apple-purchase-panel .settings-group {display:flex; flex-wrap:wrap; gap:12px; margin-block:16px}
+.apple-purchase-panel button {min-height:44px; white-space:normal}
+.apple-purchase-panel .primary {color:#fff; background:#6242b4}

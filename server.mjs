@@ -1,3 +1,4 @@
+import {handleClassPayments,handleClassPaymentWebhook} from './class-payment-api.mjs';
 import {createRestoreReceipt} from './restore-receipt.mjs';
 const restoreReceipt=createRestoreReceipt();
 import {createRequestMetrics} from './request-observability.mjs';
@@ -193,6 +194,7 @@ async function handle(req,res){
  if(!route.startsWith('/api/'))return serve(req,res,route);
  if(handleNativeOrigin(req,res,route,fail))return;
  if(await handleAppleNotifications({route,req,res,pool,json,send,fail}))return;
+ if(await handleClassPaymentWebhook({route,req,res,pool,send}))return;
  if(await handleBillingWebhook({route,req,res,pool,send,fail}))return;
  if(req.method!=='GET'&&req.method!=='HEAD'){const origin=req.headers.origin;if(origin&&!nativeOrigins.has(origin)){let host;try{host=new URL(origin).host}catch{fail(403,'Invalid request origin')}if(host!==req.headers.host)fail(403,'Invalid request origin')}}
  if(await handleMailOperations({route,req,res,pool,required,json,send,fail,limited}))return;
@@ -213,6 +215,7 @@ async function handle(req,res){
  if(await handleImmersiveAudio({route,req,res,pool,send,fail,limited}))return;
  if(await handleBilling({route,req,res,pool,required,json,send,fail,limited}))return;
  if(await handleLocalization({route,req,res,pool,required,json,send,fail,limited}))return;
+ if(await handleClassPayments({route,req,res,pool,required,json,send,limited}))return;
  if(await handleClassroom({route,req,res,pool,required,json,send,fail,limited}))return;
  if(await handleWorld({route,req,res,pool,required,json,send,fail,limited}))return;
  if(await handleSpeaking({route,req,res,pool,required,json,send,fail,limited}))return;
@@ -339,7 +342,7 @@ async function handle(req,res){
  if(route==='/api/notes'&&req.method==='GET'){const user=await required(req,'learner');const r=await pool.query('SELECT n.id,n.teacher_id AS "teacherId",n.revision,n.suggested_lesson_id AS "lessonId",(SELECT id FROM class_assignments a WHERE a.note_id=n.id LIMIT 1) AS "assignmentId",n.language,n.focus,n.note,n.created_at AS at,u.name AS teacher FROM class_notes n JOIN users u ON u.id=n.teacher_id WHERE n.learner_id=$1 ORDER BY n.created_at DESC LIMIT 50',[user.id]);return send(res,200,{notes:r.rows})}
  fail(404,'Not found');
 }
-const publicPages=new Map([['/terms','terms'],['/privacy','privacy'],['/help','help']]);
+const publicPages=new Map([['/class-payment-policy','classPayments'],['/terms','terms'],['/privacy','privacy'],['/help','help']]);
 async function serve(req,res,route){
  if(req.method!=='GET'&&req.method!=='HEAD')return send(res,405,{error:'Method not allowed'});
  // Only named bundled World model/surface/product files allow native WebGL access.

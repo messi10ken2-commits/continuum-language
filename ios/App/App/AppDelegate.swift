@@ -77,11 +77,13 @@ public class ContinuumNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "localStoreKitStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "products", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "purchase", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pendingPurchases", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "manageSubscriptions", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "finishTransaction", returnType: CAPPluginReturnPromise)
     ]
     private var observers: [NSObjectProtocol] = []
+    private var storeUpdates: Task<Void, Never>?
     private func sessionKeychain(_ call: CAPPluginCall) -> [String: Any]? {
         guard let origin = call.getString("origin"), let url = URLComponents(string: origin),
               url.scheme == "https", url.host != nil, url.user == nil, url.password == nil,
@@ -92,6 +94,15 @@ public class ContinuumNativePlugin: CAPPlugin, CAPBridgedPlugin {
          kSecAttrAccount as String: "continuum-session:" + origin]
     }
     public override func load() {
+        storeUpdates = Task { [weak self] in
+            for await result in StoreKit.Transaction.updates {
+                guard !Task.isCancelled else { break }
+                if case .verified(let tx) = result, self?.productIDs.contains(tx.productID) == true {
+                    // JS asks the server to verify; the native event never grants access.
+                    self?.notifyListeners("storeTransactionUpdated", data: ["transactionId": String(tx.id)], retainUntilConsumed: true)
+                }
+            }
+        }
         observers.append(NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] event in
             guard let value = event.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt else { return }
             if value == AVAudioSession.InterruptionType.began.rawValue {
@@ -107,7 +118,7 @@ public class ContinuumNativePlugin: CAPPlugin, CAPBridgedPlugin {
             self?.notifyListeners("audioInterrupted", data: ["reason": "route"])
         })
     }
-    deinit { observers.forEach { NotificationCenter.default.removeObserver($0) } }
+    deinit { storeUpdates?.cancel(); observers.forEach { NotificationCenter.default.removeObserver($0) } }
     @objc func remoteCapabilities(_ call: CAPPluginCall) {
         call.resolve(["push": Bundle.main.object(forInfoDictionaryKey: "ContinuumRemotePushEnabled") as? Bool ?? false,
                       "bundle": Bundle.main.bundleIdentifier ?? "",
@@ -185,28 +196,42 @@ public class ContinuumNativePlugin: CAPPlugin, CAPBridgedPlugin {
         Task {
             do {
                 let products = try await Product.products(for: productIDs)
-                call.resolve(["products": products.map { ["id": $0.id, "name": $0.displayName, "price": $0.displayPrice] }, "purchasesEnabled": false])
+                var rows: [[String: Any]] = []
+                for product in products {
+                    guard product.type == .autoRenewable, let subscription = product.subscription else { continue }
+                    let period = subscription.subscriptionPeriod
+                    // Only the registered monthly and yearly plans are supported.
+                    let months = period.unit == .year ? period.value * 12 : period.unit == .month ? period.value : 0
+                    guard (product.id == productIDs[0] && months == 1) || (product.id == productIDs[1] && months == 12) else { continue }
+                    var trialDays = 0
+                    if let offer = subscription.introductoryOffer, offer.paymentMode == .freeTrial,
+                       offer.period.unit == .day, await subscription.isEligibleForIntroOffer {
+                        trialDays = offer.period.value * offer.periodCount
+                    }
+                    rows.append(["id": product.id, "name": product.displayName, "price": product.displayPrice, "months": months, "trialDays": trialDays])
+                }
+                call.resolve(["products": rows])
             } catch { call.reject("Store products unavailable", nil, error) }
         }
     }
     @objc func purchase(_ call: CAPPluginCall) {
-        // Never activate real payments by changing a JS flag. Approval and a reviewed
-        // production verifier are required before removing this native release gate.
-        #if DEBUG
-        guard Bundle.main.object(forInfoDictionaryKey: "ContinuumLocalStoreKitTesting") as? Bool == true else { call.reject("StoreKit purchases are not enabled"); return }
         guard let id = call.getString("productId"), productIDs.contains(id), let account = UUID(uuidString: call.getString("accountToken") ?? "") else { call.reject("Invalid store purchase"); return }
         Task { @MainActor in
             do {
-                guard #available(iOS 17.0, *) else { call.reject("Local StoreKit testing requires iOS 17 or later"); return }
-                let app = try await AppTransaction.shared
-                guard case .verified(let appTransaction) = app, appTransaction.environment == .xcode else { call.reject("Only the local Xcode StoreKit environment is allowed"); return }
-                guard let product = try await Product.products(for: [id]).first else { call.reject("Product unavailable"); return }
-                guard let scene = self.bridge?.viewController?.view.window?.windowScene else { call.reject("App window unavailable"); return }
-                switch try await product.purchase(confirmIn: scene, options: [.appAccountToken(account)]) {
+                var localTesting = false
+                #if DEBUG
+                if Bundle.main.object(forInfoDictionaryKey: "ContinuumLocalStoreKitTesting") as? Bool == true {
+                    let app = try await AppTransaction.shared
+                    guard case .verified(let appTransaction) = app, appTransaction.environment == .xcode else { call.reject("Only the local Xcode StoreKit environment is allowed"); return }
+                    localTesting = true
+                }
+                #endif
+                guard let product = try await Product.products(for: [id]).first, product.type == .autoRenewable else { call.reject("Product unavailable"); return }
+                switch try await product.purchase(options: [.appAccountToken(account)]) {
                 case .success(let result):
                     guard case .verified(let transaction) = result else { call.reject("Unverified store transaction"); return }
-                    // Do not finish or grant access before the server verifies ownership.
-                    call.resolve(["transactionId": String(transaction.id), "environment": "local-testing"])
+                    // Finish only after the authenticated server verifies this account.
+                    call.resolve(["transactionId": String(transaction.id), "environment": localTesting ? "local-testing" : String(describing: transaction.environment)])
                 case .pending: call.resolve(["pending": true])
                 case .userCancelled: call.resolve(["cancelled": true])
                 @unknown default: call.reject("Unknown store purchase state")
@@ -214,9 +239,19 @@ public class ContinuumNativePlugin: CAPPlugin, CAPBridgedPlugin {
             } catch StoreKitError.userCancelled { call.resolve(["cancelled": true]) }
             catch { call.reject("Store purchase failed", nil, error) }
         }
-        #else
-        call.reject("Live purchases await approved StoreKit configuration")
-        #endif
+    }
+    @objc func pendingPurchases(_ call: CAPPluginCall) {
+        guard let account = UUID(uuidString: call.getString("accountToken") ?? "") else { call.reject("Invalid store account"); return }
+        Task {
+            var ids = Set<String>()
+            for await result in StoreKit.Transaction.unfinished {
+                if case .verified(let tx) = result, productIDs.contains(tx.productID), tx.appAccountToken == account { ids.insert(String(tx.id)) }
+            }
+            for await result in StoreKit.Transaction.currentEntitlements {
+                if case .verified(let tx) = result, productIDs.contains(tx.productID), tx.appAccountToken == account { ids.insert(String(tx.id)) }
+            }
+            call.resolve(["transactionIds": Array(ids)])
+        }
     }
     @objc func restore(_ call: CAPPluginCall) {
         Task {
@@ -241,7 +276,7 @@ public class ContinuumNativePlugin: CAPPlugin, CAPBridgedPlugin {
         guard let id = call.getString("transactionId") else { call.reject("Missing transaction"); return }
         Task {
             for await result in StoreKit.Transaction.unfinished {
-                if case .verified(let tx) = result, String(tx.id) == id { await tx.finish(); call.resolve(); return }
+                if case .verified(let tx) = result, productIDs.contains(tx.productID), String(tx.id) == id { await tx.finish(); call.resolve(); return }
             }
             call.resolve()
         }

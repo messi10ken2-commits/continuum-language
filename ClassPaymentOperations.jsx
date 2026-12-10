@@ -1,0 +1,16 @@
+import React,{useEffect,useState} from 'react';
+import {classPaymentRequest,usdPrice} from './class-payment-client.mjs';
+import {t} from './interface-runtime.mjs';
+export default function ClassPaymentOperations(){
+ const [data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[selected,setSelected]=useState(null);
+ const load=async()=>{const policy=await classPaymentRequest('/policy');if(!policy.enabled){setData(null);return;}setData(await classPaymentRequest('/admin'));};
+ useEffect(()=>{void load().catch(e=>setError(e.message));},[]);
+ const act=async()=>{if(busy||!selected)return;setBusy(true);setError('');try{await classPaymentRequest('/admin/'+selected.id+'/'+selected.action,'POST',{});setSelected(null);await load()}catch(e){setError(e.message)}finally{setBusy(false)}};
+ if(!data)return error?<p role="alert">{t(error)}</p>:null;
+ return <section className="panel"><h3>{t('Class payments')}</h3><p>{t('Review payments, refunds and teacher transfers. Bank payouts are managed in Stripe.')}</p>
+  {error&&<p role="alert">{t(error)}</p>}
+  <button className="outline-button" disabled={busy} onClick={()=>void load().catch(e=>setError(e.message))}>{t('Refresh payment status')}</button>
+  {data.payments.map(p=><article key={p.id} className="class-payment-disclosure"><p><b>{usdPrice(p.amount_minor)}</b> · {t(p.state)}</p><p>{t('Teacher share')}: {usdPrice(p.teacher_minor)}</p><small>{p.booking_id}</small><div className="class-actions"><button className="outline-button" disabled={busy||p.state!=='paid'||p.disputed} onClick={()=>setSelected({id:p.id,action:'release'})}>{t('Review teacher transfer')}</button><button className="outline-button" disabled={busy||p.state==='refunded'||p.state==='pending'||p.state==='expired'} onClick={()=>setSelected({id:p.id,action:'refund'})}>{t('Review full refund')}</button></div></article>)}
+  {selected&&<div role="group" aria-label={t('Confirm payment action')} className="class-payment-disclosure"><p>{t(selected.action==='release'?'Confirm that the class took place and there is no unresolved complaint before transferring the teacher share.':'Queue a full refund to the original payment method. An existing teacher transfer will be reversed first.')}</p><button className="primary" disabled={busy} onClick={act}>{t('Confirm payment action')}</button><button className="text-button" disabled={busy} onClick={()=>setSelected(null)}>{t('Cancel')}</button></div>}
+ </section>;
+}

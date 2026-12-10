@@ -1,10 +1,18 @@
 import {languages} from './languages.mjs';
 
 export const supportEmail='continuum.language@gmail.com';
-export const policyVersion='2026-12-01';
+export const policyVersion='2026-12-10';
 const learningLanguages=new Intl.ListFormat('en',{style:'long',type:'conjunction'}).format(languages.map(language=>language.name));
 const policyDate=new Intl.DateTimeFormat('en-US',{dateStyle:'long',timeZone:'UTC'}).format(new Date(policyVersion));
 export const publicDocuments={
+ classPayments:{title:'Class Payment and Cancellation Policy',intro:'Policy class-usd-v1 applies only when a live one-to-one class is explicitly offered as a paid booking. Free pilot and complimentary ticket bookings have no class charge.',sections:[
+ ['Prices and payment','Teachers set separate USD prices for 25 and 50 minute classes. The learner sees and accepts the price before opening Stripe-hosted Checkout. Card and Apple Pay availability depends on Stripe and the device. A slot is reserved temporarily; the booking is confirmed only after server-verified payment. A paid class that cannot be confirmed is queued for a full refund.'],
+ ['Cancellation and refunds','Learner cancellations at least 12 hours before class and all teacher cancellations receive a full refund. Late learner cancellations and learner no-shows have no automatic refund. Disputes, teacher no-shows and exceptional circumstances may be reviewed through Support. Refunds return through the original payment method; processing and bank timing vary. These rules do not limit mandatory consumer rights.'],
+ ['Rescheduling','A paid class keeps its original price, commission and duration when moved to a new available slot. Teacher proposals require learner acceptance; the original booking remains confirmed until accepted. A reschedule does not collect another payment.'],
+ ['Teacher commission','Continuum retains 30% below 20 completed paid teaching hours, 25% from 20 hours, 20% from 100 hours and 15% from 400 hours. Free pilot, ticket, cancelled, refunded and disputed classes do not add qualifying hours. Completed hours use the scheduled duration, not measured call time. The rate and USD amounts are fixed when each booking is made. Stripe processing fees are paid from the platform commission.'],
+ ['Teacher verification and payouts','Paid bookings require teacher payment onboarding and an eligible payout country. Earnings transfer after class completion and operator review. Stripe transfers and bank payouts are separate; verification, refunds and disputes may delay release. Cross-border payouts are offered only after eligibility is verified.'],
+ ['Digital Premium','App Store Premium subscriptions are separate from class payments and are managed through Apple. Cancelling a class does not cancel a Premium subscription. Contact '+supportEmail+' for class payment questions.']
+ ]},
  terms:{title:'Terms of Service',intro:'These terms explain how you may use Continuum as a learner or teacher. Please read them together with our Privacy Policy before creating an account or buying a service.',sections:[
  ['About Continuum','Continuum connects language self-study, optional AI assistance and human teacher classes through a shared learning record. Contact the Continuum operator at '+supportEmail+'. These terms apply to the Continuum website and the services offered through it.'],
  ['Who can use the service','You must be at least 18 years old. Provide accurate account information, keep your password private and use an account you are authorised to access. Tell us promptly if you suspect unauthorised access. You are responsible for activity you authorise through your account.'],
@@ -54,7 +62,7 @@ export const publicDocuments={
  ]}
 };
 const escape=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export const documentLinks=[['/terms','Terms of Service'],['/privacy','Privacy Policy'],['/privacy-settings','Privacy Settings'],['/help','Help']];
+export const documentLinks=[['/terms','Terms of Service'],['/privacy','Privacy Policy'],['/privacy-settings','Privacy Settings'],['/help','Help'],['/class-payment-policy','Class Payment Policy']];
 export function renderPublicDocument(page,q='',override=null,version=policyVersion){
  const d=override||publicDocuments[page];if(!d)return null;
  const sections=d.sections.map((s,i)=>({s,i})).filter(({s})=>page!=='help'||!q||s.join(' ').toLowerCase().includes(q.toLowerCase()));

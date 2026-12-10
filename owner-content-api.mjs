@@ -16,7 +16,7 @@ export async function handleOwnerContent({route,req,res,pool,user,json,send,fail
   const rows=(await pool.query('SELECT * FROM managed_documents')).rows;
   send(res,200,{documents:managedPages.map(page=>{const row=rows.find(r=>r.page===page);return {page,draft:row?.draft||defaults[page],published:row?.published||defaults[page],revision:row?.revision||0,publishedRevision:row?.published_revision||0,publishedAt:row?.published_at||null}})});return true;
  }
- const match=route.match(/^\/api\/owner\/documents\/(terms|privacy|help|privacySettings)$/);
+ const match=route.match(/^\/api\/owner\/documents\/(terms|privacy|help|privacySettings|classPayments)$/);
  if(!match||req.method!=='PUT')return false;
  const page=match[1],d=await json(req);
  if(!Number.isInteger(d.revision)||d.revision<0||!['save','publish'].includes(d.action)||typeof d.reason!=='string'||d.reason.trim().length<3||d.reason.length>500)fail(400,'Choose a current revision and a reason for this change.');

@@ -1,0 +1,84 @@
+# Payment launch: App Store Premium and one-to-one classes
+
+Implementation is default-off. Developer membership approval alone does not enable billing. No live purchase, transfer, payout or bank onboarding is represented as tested by the automated suites.
+
+## App Store configuration
+
+The distribution app must use the same bundle identifier as the App Store Connect app record, registered subscriptions and `APPLE_STORE_BUNDLE_ID`. Do not change an installed development app's identifier until the actual App Store record is inspected. `com.continuum.language.dev` is the existing development identifier, not evidence of an approved distribution identifier.
+
+Create one auto-renewable subscription group, with both plans at the same service level:
+
+| Reference / product ID | Duration | Existing intended USD base price | Introductory offer |
+| --- | --- | --- | --- |
+| `com.continuum.premium.monthly` | 1 month | 9.99 | 3-day free trial, eligible subscribers only |
+| `com.continuum.premium.yearly` | 1 year | 79.99 | 3-day free trial, eligible subscribers only |
+
+These are setup targets, not hardcoded customer prices. StoreKit returns each storefront's actual display price, billing period and trial eligibility. Do not claim an introductory offer until Apple returns it. No class ticket is promised by the native subscription offer.
+
+Account Holder must complete the Paid Apps Agreement, tax and banking requirements. The operator must personally review/sign agreements and provide bank/tax information. Create an App Store Server API In-App Purchase key; store its private key through Railway secret settings, never git or chat. Fill the numeric Apple app ID, issuer/key IDs and product allowlist using actual account records.
+
+- Production notification URL: `https://continuum-language-production.up.railway.app/api/billing/apple/notifications`
+- Sandbox notification URL: `https://continuum-language-production.up.railway.app/api/billing/apple/notifications/sandbox`
+- Notifications version: V2.
+- Monthly/yearly products must be available and submitted with the first app version as Apple requires.
+
+### Verification and rollout
+
+1. Isolated Staging: configure Apple credentials, bundle and allowlist; `APPLE_STORE_ENVIRONMENT=Sandbox`, `APPLE_STORE_SERVER_ENABLED=true`, `APPLE_STORE_PURCHASES_ENABLED=true`. Native build must target this Staging API.
+2. Production configuration: `APPLE_STORE_ENVIRONMENT=Production`, correct `APPLE_STORE_APP_ID`, `APPLE_STORE_LIVE_APPROVED=true`, and server enabled. Keep `APPLE_STORE_PURCHASES_ENABLED=false` until device tests and store configuration are approved.
+3. Reserve explicit Continuum learner UUIDs in `APPLE_STORE_SANDBOX_TESTER_IDS` for TestFlight and App Review. TestFlight/App Review receipts are Sandbox even when the API is production. Only those learner accounts use the Sandbox verifier and Sandbox entitlement; ordinary learners cannot receive Sandbox access. Do not use a paying customer's account as a designated test account.
+4. Test initial purchase, eligible and ineligible trial, monthly/yearly switch, cancellation, restore after reinstall, signed-out/account switching, pending approval, offline verification retry, renewal, expiry, refund and both V2 notification URLs. Use Apple Sandbox/TestFlight; local `.storekit` fixtures are not end-to-end evidence.
+5. Verify paid production receipts against Production, then enable purchases. Keep a review account on the explicit Sandbox list. Do not distribute a local StoreKit scheme or fixture.
+
+Native transactions remain unfinished until server verification succeeds. Pending/unfinished transactions retry on launch, foreground, network recovery and StoreKit updates. Restore always requires server account ownership. A client success response cannot grant access.
+
+## Live one-to-one classes
+
+Approved policy `class-usd-v1`:
+
+- Teacher sets separate USD prices for 25/50-minute lessons (1.00–1,000.00 each).
+- Completed paid hours, across teaching languages, determine commission: below 20h = 30%; 20–99h = 25%; 100–399h = 20%; 400h+ = 15%. Scheduled minutes count only after an actually paid, completed class ends. Free pilot/ticket, refunded and disputed classes do not count. Rate/amount snapshots never change retrospectively.
+- Full refund for learner cancellation at least 12h before class and any teacher cancellation. Late learner cancellation/no-show has no automatic refund. Disputes and teacher no-shows remain reviewable. Mandatory consumer rights remain applicable.
+- Stripe processing fees come from the platform share. Teacher earnings transfer after completion and explicit owner review. Bank payout timing is separate; this is not escrow.
+
+Card/eligible Apple Pay checkout is for real-time one-to-one tutoring only. Group classes/digital products must not use this endpoint. Digital Premium continues through Apple IAP on iOS.
+
+Use Stripe Connect v2 recipient accounts with Express Dashboard and hosted identity/bank onboarding. The connected sandbox is Japanese; no live merchant/KYC approval is inferred. Initial teacher payout country allowlist is JP. Cross-border payout support must be verified with Stripe before expanding it; never infer it from nationality or a country selector.
+
+### Server setup
+
+Use a dedicated restricted credential with only required permissions for Checkout, payments/refunds, charges, Connect v2 accounts/account links and transfers. Configure `CLASS_STRIPE_SECRET_KEY`, `CLASS_STRIPE_WEBHOOK_SECRET` and the HTTPS `BILLING_PUBLIC_URL`. Existing legacy Stripe Premium Checkout remains disconnected.
+
+Create a **platform-account snapshot webhook** at `/api/class-payments/webhook` for:
+
+- `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`
+- `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`
+
+Webhook signatures, mode/account matching, current Stripe state and immutable amount/currency/ownership must verify. Checkout return URLs cannot confirm a booking. A paid-but-unavailable or expired reservation queues a refund. The maintenance worker retries reconciliation, expired holds, refunds and transfer reversals. Keep `READINESS_MAINTENANCE_ENABLED=true` and monitor failures. Loss/dispute review is a platform responsibility.
+
+Set `CLASS_PAYMENTS_ENABLED=true` only in isolated Staging first. Production additionally needs `CLASS_PAYMENTS_LIVE_APPROVED=true` and `CLASS_PAYMENT_TAX_REVIEWED=true` after merchant verification, jurisdiction/tax review, required published policies and real sandbox tests. Tax collection is not silently enabled by a flag; no Stripe Tax registrations are claimed.
+
+Paid classes are limited to 60 days ahead and at least 45 minutes notice. Confirm the platform balance/payout schedule retains enough funds for committed teacher shares, refunds and disputes; default automatic bank payouts must not drain the funds needed for later transfers. Release/review timing must meet Stripe holding limits.
+
+Required provider tests: 3DS, decline, cancelled browser, delayed payment, repeated webhook, price change during checkout, simultaneous reservations, paid rescheduling, early/late cancellation, teacher cancellation, failed/pending refund, partial refund, dispute before/after transfer, failed transfer, invalid KYC and account deletion. Verify actual hosted onboarding and Apple Pay on an eligible device. Automated provider mocks do not substitute for these checks.
+
+### Administration
+
+Owner payment endpoints are `/api/class-payments/admin`, `POST /api/class-payments/admin/:paymentId/refund`, and `POST /api/class-payments/admin/:paymentId/release`. Both mutation routes require the authenticated platform owner and write an audit record. Releases recheck settlement, dispute/refund state, class completion/end time and recipient capability; transfers use stable idempotency keys. Separate charges and transfers retain commission through transfer math, not application fees. Refunding/reversing already-transferred funds may fail and requires operator resolution; never mark a bank payout successful from an API transfer.
+
+## iPhone update after merge
+
+```bash
+cd ~/Developer/continuum-language
+npm run ios:update
+```
+
+Then open the main App scheme, select the approved paid Developer team and correct App Store bundle ID, and run the connected iPhone. For TestFlight, archive a distribution-signed Release build and upload it through Xcode. This repository environment cannot sign with the owner's certificate or validate their physical phone.
+
+## Official references
+
+- https://developer.apple.com/app-store/review/guidelines/#business
+- https://developer.apple.com/help/app-store-connect/manage-agreements/sign-and-update-agreements/
+- https://developer.apple.com/documentation/storekit/product
+- https://docs.stripe.com/connect/marketplace/tasks/accept-payment/separate-charges-and-transfers
+- https://docs.stripe.com/connect/connect-cross-border-payouts
