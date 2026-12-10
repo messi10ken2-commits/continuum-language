@@ -41,7 +41,20 @@ final class NativeUITests: XCTestCase {
         tap("Sign out")
         XCTAssertTrue(app.webViews.buttons["Already a member? Sign in"].waitForExistence(timeout: 90))
         app.terminate(); app.launch()
-        XCTAssertTrue(app.webViews.buttons["Already a member? Sign in"].waitForExistence(timeout: 90))
+        // Native resume may route a signed-out user to Account instead of Welcome.
+        // Verify authentication is required, rather than depending on the landing tab.
+        let welcomeSignIn = app.webViews.buttons["Already a member? Sign in"]
+        let signedOutEmail = app.webViews.textFields["Email"]
+        let signedOutScreen = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            welcomeSignIn.exists || signedOutEmail.exists
+        }, object: app)
+        XCTAssertEqual(XCTWaiter.wait(for: [signedOutScreen], timeout: 90), .completed)
+        if welcomeSignIn.exists { tap("Already a member? Sign in") }
+        XCTAssertTrue(signedOutEmail.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.webViews.secureTextFields.firstMatch.exists)
+        XCTAssertTrue(app.webViews.buttons.matching(NSPredicate(format: "label == %@", "Sign in")).firstMatch.exists)
+        XCTAssertFalse(app.webViews.buttons["Sign out"].exists)
+        XCTAssertFalse(app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Native QA learner")).firstMatch.exists)
     }
     func testStoreScreenshotsUseSyntheticAccount() throws {
         continueAfterFailure = false
