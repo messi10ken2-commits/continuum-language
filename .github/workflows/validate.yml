@@ -31,6 +31,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
+      - name: Verify Apple membership refresh does not restart transaction recovery
+        run: QA_BROWSER=chromium node scripts/qa-apple-membership-refresh.mjs && QA_BROWSER=webkit node scripts/qa-apple-membership-refresh.mjs
       - run: QA_BROWSERS=chromium,webkit node scripts/qa-owner-console.mjs && QA_BROWSERS=chromium,webkit node scripts/qa-legal-privacy.mjs
       - uses: actions/upload-artifact@v4
         if: always()
