@@ -9,12 +9,18 @@ import React,{useEffect,useRef,useState,useContext} from 'react';
 import {Play,Square,LoaderCircle} from 'lucide-react';
 import {isolatedSpeechWord,speechParts,speechPronunciation} from './sentence-audio.mjs';
 import {audioLookahead} from './audio-lookahead.mjs';
-import {setStudyPlayback} from './study-playback.mjs';
+import {isAppHidden} from './native-platform.mjs';
+import {setStudyPlayback,pauseLessonFilm} from './study-playback.mjs';
 import {decodeSpeechEnvelope,speechLevelAt} from './speech-envelope.mjs';
 import './sentence-audio.css';
 let active=null;
 export const stopSentenceAudio=()=>active?.stop();
-if(typeof window!=='undefined')window.addEventListener('pagehide',stopSentenceAudio);
+if(typeof window!=='undefined'){
+ const stopWhenHidden=()=>{if(isAppHidden())stopSentenceAudio()};
+ window.addEventListener('pagehide',stopSentenceAudio);
+ window.addEventListener('continuum-native-visibility',stopWhenHidden);
+ document.addEventListener('visibilitychange',stopWhenHidden);
+}
 const clips=new Map();let cacheBytes=0;
 async function studioClip(part,signal,endpoint=null){
  const key=JSON.stringify([part.lang,part.text.trim()]);if(!endpoint&&clips.has(key))return clips.get(key);
@@ -51,7 +57,7 @@ export default function SentenceAudio({text,lang='auto',compact=false,presentati
  useEffect(()=>{readyClip.current=null;mounted.current=true;setAudible(false);setPlaying(false);setLoading(false);setError('');setSource('');setAttribution(null);setBundled(false);return()=>{mounted.current=false;stop();}},[text,lang,locale,audioEndpoint,playlist]);
  const play=async()=>{
   if(playing||loading){stop();return;}
-  active?.stop();stop();const token=generation.current;active={owner:owner.current,stop};setError('');setSource(defaultSource);setLoading(true);
+  pauseLessonFilm();active?.stop();stop();const token=generation.current;active={owner:owner.current,stop};setError('');setSource(defaultSource);setLoading(true);
   request.current=new AbortController();const signal=request.current.signal;
   const parts=(playlist||speechParts(text,lang,locale)).filter(p=>p.text.trim());let queued=readyClip.current;readyClip.current=null;let index=queued?.index||0,started=queued?.started||false;
   const preparedClip=audioLookahead(parts,(part,signal)=>studioClip(part,signal,part.endpoint||audioEndpoint),signal);
