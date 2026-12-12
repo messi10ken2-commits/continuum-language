@@ -23,3 +23,17 @@
 .conjugation-scroll td,.conjugation-scroll th{vertical-align:top;min-width:100px;white-space:normal;overflow-wrap:anywhere}
 .conjugation-scroll .sentence-audio.compact{max-width:160px}
 .conjugation-scroll .sentence-audio-error{max-width:160px;white-space:normal}
+
+.continuum-ui .sentence-audio:not(.compact) :is(.sentence-play,.sentence-speed) {min-height:44px}
+.continuum-ui .sentence-audio .sentence-speed {font-variant-numeric:tabular-nums;min-width:4.7em}
+.continuum-ui .sentence-audio .sentence-speed[aria-pressed=true] {box-shadow:inset 0 0 0 1px currentColor}
+.continuum-ui .sentence-audio .voice-source {font-size:12px;line-height:1.45}
+.app.app-polished.continuum-ui.ui-photo .sentence-audio:not(.compact) :is(.sentence-play,.sentence-speed) {
+ background:var(--ui-lavender);color:var(--ui-primary-deep);
+}
+.app.app-polished.continuum-ui.ui-photo .sentence-audio .sentence-play[aria-pressed=true] {
+ background:var(--ui-primary);color:white;
+}
+@media (prefers-reduced-motion:reduce) {
+ .sentence-audio .audio-loading-icon {animation:none}
+}

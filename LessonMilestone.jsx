@@ -57,7 +57,7 @@ function PromotionDialog({onFinish}){
  const [seconds,setSeconds]=useState(promotionDurationSeconds);
  useEffect(()=>{
   const element=video.current;
-  let elapsed=0,lastTick=performance.now(),lastPosition=0,stalledFor=0;
+  let elapsed=lastPlayedPosition.current*1000,lastTick=performance.now(),lastPosition=0,stalledFor=0;
   const play=()=>void element.play().catch(error=>{
    if(error.name!=='AbortError')setVideoUnavailable(true);
   });
@@ -134,14 +134,12 @@ function PromotionDialog({onFinish}){
    </div>
   </div>
   <div className="milestone-ad-footer">
-   <div className="milestone-ad-meta">
-    <progress className="milestone-timer" aria-label={label} value={promotionDurationSeconds-seconds} max={promotionDurationSeconds}/>
-    <button className="milestone-report" type="button" onClick={report}><Flag size={15} aria-hidden="true"/>{t('Report advertisement')}</button>
-   </div>
-   {seconds===0&&<>
+   <progress className="milestone-timer" aria-label={label} value={promotionDurationSeconds-seconds} max={promotionDurationSeconds}/>
+   {seconds===0&&<div className="milestone-choices">
     <button className="milestone-primary" onClick={()=>onFinish(true)}>{t('Explore Premium')}<ArrowRight size={18} aria-hidden="true"/></button>
     <button className="milestone-skip" onClick={dismiss}>{t('Continue learning')}</button>
-   </>}
+   </div>}
+   <button className="milestone-report" type="button" onClick={report}><Flag size={15} aria-hidden="true"/>{t('Report advertisement')}</button>
   </div>
  </MilestoneDialog>;
 }

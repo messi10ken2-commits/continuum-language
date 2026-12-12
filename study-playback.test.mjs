@@ -8,3 +8,12 @@ test('detached playback is idempotent, combines owners and clears on pause/unmou
   setStudyPlayback(b,false);assert.equal(studyPlaybackActive(),false);setStudyPlayback(null,true);assert.equal(studyPlaybackActive(),false);
  }finally{setStudyPlayback(a,false);setStudyPlayback(b,false)}
 });
+
+test('a stale pause cannot release the current lesson film',async()=>{
+ const {startLessonFilm,pauseLessonFilm,releaseLessonFilm}=await import('./study-playback.mjs');
+ const paused=[];
+ const a={pause:()=>paused.push('a')},b={pause:()=>paused.push('b')};
+ startLessonFilm(a);startLessonFilm(a);startLessonFilm(b);
+ releaseLessonFilm(a);pauseLessonFilm();pauseLessonFilm();
+ assert.deepEqual(paused,['a','b']);
+});

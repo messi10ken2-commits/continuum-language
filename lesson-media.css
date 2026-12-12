@@ -19,3 +19,22 @@
 .question-card:focus{outline:none}
 .study-lesson .practice-top{position:sticky;top:72px;z-index:1;background:var(--surface,#fff);padding-block:12px}
 @media(prefers-reduced-motion:reduce){.visual-steps{scroll-behavior:auto}}
+
+/* Keep the controls readable when a translated label needs its own line. */
+.continuum-ui .conversation-video {
+ margin:20px 0;padding:clamp(12px,2vw,22px);text-align:start;
+ background:var(--ui-card);border:1px solid var(--ui-border);border-radius:var(--ui-radius);
+}
+.continuum-ui .conversation-video :is(video,.conversation-embed) {border-radius:10px;background:#121a20}
+.continuum-ui .conversation-tools {gap:8px 12px;margin-top:12px}
+.continuum-ui .conversation-tools :is(label,button,select) {min-width:0;max-width:100%;overflow-wrap:anywhere}
+.continuum-ui .conversation-tools label {flex-wrap:wrap}
+.continuum-ui .conversation-tools :is(button,select) {
+ min-height:44px;padding:9px 12px;color:var(--ui-primary-deep);
+ background:var(--ui-lavender);border:0;font-size:14px;font-weight:550;
+}
+.continuum-ui .conversation-video details {padding:0;border-top:1px solid var(--ui-border);border-radius:0}
+.continuum-ui .conversation-video summary {cursor:pointer;padding:12px 0;color:var(--ui-primary);font-weight:600}
+.continuum-ui .conversation-video details p {max-width:66ch}
+.continuum-ui .conversation-video .conversation-guide {background:var(--ui-paper)}
+.continuum-ui .conversation-video .conversation-guide ol {padding-inline:22px 0}

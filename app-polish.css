@@ -17,7 +17,7 @@
 :is(.app.app-polished,.entry-shell,.public-shell).continuum-ui :is(button,a,summary,input,select,textarea):focus-visible{outline:3px solid #7156c6;outline-offset:3px}
 :is(.app.app-polished,.entry-shell).continuum-ui :is(.primary,.town-cta,.hero-card button),.app.app-polished.continuum-ui.ui-illustrated .primary{
  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;max-width:100%;padding:12px 18px;
- background:#7156c6;background-image:none;color:#fff;border:1px solid transparent;border-bottom-width:1px;border-radius:12px;
+ background:var(--ui-primary);background-image:none;color:#fff;border:1px solid transparent;border-bottom-width:1px;border-radius:12px;
  font-size:15px;font-weight:600;line-height:1.4;box-shadow:none;white-space:normal;overflow-wrap:break-word;text-decoration:none;
 }
 :is(.app.app-polished,.entry-shell).continuum-ui :is(.primary,.town-cta):not(:disabled):active{background:#6045b1;transform:none;box-shadow:none}
@@ -40,7 +40,7 @@
 .app.app-polished.continuum-ui .answers>div>button.selected:not(.correct,.wrong){background:#f1edfa;border-color:#8a70cf;color:#40306d}
 .app.app-polished.continuum-ui :is(.question-prompt>h1,.lesson-context>b,.town-prompt h1){font-family:var(--app-font);font-size:clamp(21px,3vw,26px);line-height:1.45;letter-spacing:normal}
 .app.app-polished.continuum-ui .light-next{box-shadow:none}.app.app-polished.continuum-ui .town-cta{border-bottom:1px solid transparent}
-.app.app-polished.continuum-ui .light-town .primary.town-cta,.app.app-polished.continuum-ui .light-game .primary.light-game-button{min-height:48px;padding:12px 18px;border:1px solid transparent;border-radius:12px;background:#7156c6;background-image:none;color:#fff;font-size:15px;font-weight:600;box-shadow:none}
+.app.app-polished.continuum-ui .light-town .primary.town-cta,.app.app-polished.continuum-ui .light-game .primary.light-game-button{min-height:48px;padding:12px 18px;border:1px solid transparent;border-radius:12px;background:var(--ui-primary);background-image:none;color:#fff;font-size:15px;font-weight:600;box-shadow:none}
 .app.app-polished.continuum-ui .light-town .primary.town-cta:active:not(:disabled),.app.app-polished.continuum-ui .light-game .primary.light-game-button:active:not(:disabled){transform:none;box-shadow:none;border-bottom-width:1px;background:#6045b1}
 .app.app-polished.continuum-ui .light-town .light-game-choices>button{min-height:56px;padding:12px;border:1px solid #ded9e9;border-radius:12px;background:#fff;color:#252335;box-shadow:none;font-size:16px;line-height:1.5}
 .app.app-polished.continuum-ui .light-town .light-game-choices>button.selected{background:#f1edfa;border:2px solid #8a70cf;color:#40306d}
@@ -177,7 +177,7 @@
  box-shadow:0 2px 12px #1711220a;backdrop-filter:none;
 }
 .app.app-polished.continuum-ui .photo-overview-landscape .scenic-heading-panel{
- background:#181129c9;border-color:#ffffff38;
+ background:#101d27d9;border-color:transparent;
 }
 .app.app-polished.continuum-ui .photo-overview-landscape :is(h1,p,.eyebrow){
  color:#fff;opacity:1;text-shadow:none;
@@ -234,4 +234,85 @@
  .app.app-polished.continuum-ui .teacher-alert{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:start;gap:16px;padding:20px}
  .app.app-polished.continuum-ui .teacher-alert .ai-icon{width:44px;height:44px}
  .app.app-polished.continuum-ui .teacher-alert>button{grid-column:2;margin:0;justify-self:start;max-width:100%;white-space:normal}
+}
+
+/* Photo uses the deep green of the app icon. Illustration keeps its violet controls. */
+.app.app-polished.continuum-ui.ui-photo {
+ --ui-ink:#18282e;
+ --ui-muted:#56656a;
+ --ui-primary:#06665f;
+ --ui-primary-deep:#074e49;
+ --ui-paper:#f6f8f7;
+ --ui-border:#dce4e2;
+ --ui-lavender:#e6f3f0;
+ --ui-shadow:0 2px 5px #15362c06;
+ background:var(--ui-paper);
+}
+.app.app-polished.continuum-ui.ui-photo :is(.primary,.town-cta):not(:disabled):active {background:var(--ui-primary-deep)}
+.app.app-polished.continuum-ui.ui-photo :is(.continuum-account,.continuum-header .journey-layout-picker select,.continuum-language>svg,.text-button,.back,.outline-button) {color:var(--ui-primary)}
+.app.app-polished.continuum-ui.ui-photo .outline-button {border-color:var(--ui-border)}
+.app.app-polished.continuum-ui.ui-photo .photo-overview-stats>span {background:white;border-color:var(--ui-border)}
+.app.app-polished.continuum-ui.ui-photo :is(.photo-overview-stats,.journey-ribbon,.settings-action) svg {color:var(--ui-primary)}
+.app.app-polished.continuum-ui.ui-photo .journey-ribbon {background:var(--ui-card);border-color:var(--ui-border)}
+.app.app-polished.continuum-ui :is(.photo-overview-landscape,.photo-overview-summary) {border-radius:var(--ui-radius)}
+.app.app-polished.continuum-ui .photo-overview-summary {backdrop-filter:none}
+.app.app-polished.continuum-ui .photo-overview-name {overflow-wrap:anywhere}
+.app.app-polished.continuum-ui .photo-overview-summary>div {font-variant-numeric:tabular-nums;font-size:14px}
+.app.app-polished.continuum-ui .photo-overview-summary>div span {white-space:nowrap}
+.app.app-polished.continuum-ui .continuum-header {gap:8px 12px;padding-block:10px}
+.app.app-polished.continuum-ui .continuum-header :is(.journey-layout-picker select,.continuum-account) {min-height:40px;font-size:13px}
+.app.app-polished.continuum-ui .continuum-account {min-width:40px}
+.app.app-polished.continuum-ui>aside nav button.active {color:var(--ui-primary-deep);background:var(--ui-lavender);font-weight:650}
+.app.app-polished.continuum-ui .mobile-nav>button.active {position:relative;color:var(--ui-primary)}
+.app.app-polished.continuum-ui .mobile-nav>button.active::before {
+ content:"";position:absolute;top:-8px;width:30px;height:3px;
+ inset-inline-start:calc(50% - 15px);border-radius:0 0 4px 4px;background:currentColor;
+}
+.app.app-polished.continuum-ui .mobile-nav>button.active svg {stroke-width:2.3}
+.app.app-polished.continuum-ui .mobile-nav>button:not(.active) {color:var(--ui-muted)}
+.app.app-polished.continuum-ui .lesson-mode-control>div {background:var(--ui-lavender);border:0;padding:4px;border-radius:12px}
+.app.app-polished.continuum-ui .lesson-mode-control button {border-radius:9px;color:var(--ui-muted)}
+.app.app-polished.continuum-ui .lesson-mode-control button[aria-pressed=true] {color:var(--ui-primary-deep);background:white;box-shadow:0 1px 4px #132e2c17}
+.app.app-polished.continuum-ui .lesson-mode-control small {font-size:12px;color:var(--ui-muted)}
+.app.app-polished.continuum-ui .approved-course-levels button {border-radius:10px;background:white;border-color:var(--ui-border);color:var(--ui-muted)}
+.app.app-polished.continuum-ui .approved-course-levels button[aria-pressed=true] {background:var(--ui-primary);color:white;border-color:transparent;box-shadow:none}
+.app.app-polished.continuum-ui.ui-photo .studio-choice-copy {padding-block:10px 4px}
+.app.app-polished.continuum-ui.ui-photo .studio-choice-description {font-size:14px;line-height:1.5}
+.app.app-polished.continuum-ui.ui-photo .studio-choice>.illustrated-card-action {font-size:14px;min-height:44px;color:var(--ui-primary-deep);background:var(--ui-lavender)}
+.app.app-polished.continuum-ui .journey-page-body+.journey-ribbon {margin-block:24px}
+.app.app-polished.continuum-ui.ui-photo :is(.class-tabs,.account-tabs) {background:var(--ui-lavender)}
+.app.app-polished.continuum-ui .class-tabs>button {min-height:44px}
+.app.app-polished.continuum-ui :is(.class-tabs,.account-tabs)>button.selected {color:var(--ui-primary-deep)}
+.app.app-polished.continuum-ui .settings-group {overflow-wrap:anywhere}
+.app.app-polished.continuum-ui .settings-group :is(.settings-action,.settings-link):active {background:var(--ui-lavender)}
+.app.app-polished.continuum-ui input.settings-switch[type=checkbox]:checked {background:var(--ui-primary);border-color:var(--ui-primary)}
+@media (min-width:901px) {
+ .app.app-polished.continuum-ui .continuum-header .continuum-wordmark {display:none}
+ .app.app-polished.continuum-ui .continuum-header .continuum-language {order:-1}
+ .app.app-polished.continuum-ui .photo-overview-summary {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:clamp(24px,4vw,64px);align-items:center;
+ }
+ .app.app-polished.continuum-ui .photo-overview-summary .primary {grid-area:1 / 2 / 4 / 3;margin:0;max-width:260px}
+}
+@media (max-width:700px) {
+ .app.app-polished.continuum-ui .class-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .app.app-polished.continuum-ui .class-tabs>button {
+  white-space:normal;text-align:start;overflow-wrap:anywhere;min-width:0;padding:8px;font-size:13px;
+ }
+ .app.app-polished.continuum-ui .class-tabs>button>svg {flex:none}
+ .app.app-polished.continuum-ui .class-tabs>button:last-child:nth-child(odd) {grid-column:1/-1}
+}
+@media (max-width:900px) {
+ .app.journey-app.app-polished.continuum-ui .continuum-header .continuum-language {max-width:none!important}
+ .app.app-polished.continuum-ui .continuum-header :is(.continuum-account,.journey-layout-picker select) {min-height:44px}
+ .app.app-polished.continuum-ui .continuum-account {min-width:44px}
+}
+@media (prefers-reduced-motion:no-preference) {
+ .app.app-polished.continuum-ui :is(.primary,.outline-button,.mobile-nav button,.settings-action,.class-tabs button,.sentence-play,.studio-choice,.lesson-mode-control button) {
+  transition:background-color 150ms ease,color 150ms ease,border-color 150ms ease,box-shadow 150ms ease;
+ }
+}
+@media (hover:hover) {
+ .app.app-polished.continuum-ui .studio-choice:hover {border-color:var(--ui-primary);box-shadow:0 5px 16px #1522300b}
+ .app.app-polished.continuum-ui :is(.settings-action,.settings-link,.outline-button,aside nav button:not(.active)):hover {background:var(--ui-lavender)}
 }
