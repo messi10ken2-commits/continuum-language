@@ -36,3 +36,47 @@ export function finishRoom(root,meshes,{height,trim,accent,compact=false,open=fa
     shade.userData.worldBatch=true;
   }
 }
+
+// A single view spans neighbouring panes. The glazing and mullions in front
+// still move relative to it as the learner walks through the room.
+export function streetView(meshes,city='tokyo'){
+  const material=meshes.canvasMaterial('street-view-'+city,(ctx,n)=>{
+    const brick=['london','new-york'].includes(city);
+    const plaster=['madrid','barcelona','lisboa'].includes(city);
+    const walls=brick?['#965f4a','#845d52','#ad8266']:plaster?['#dcbf89','#d4a078','#e8d7bc']:['#98a5a8','#bfbdb5','#bbc6c4'];
+    const rect=(color,x,y,w,h)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
+    const sky=ctx.createLinearGradient(0,0,0,n);
+    sky.addColorStop(0,'#90afc2');sky.addColorStop(.54,'#ebe6d7');sky.addColorStop(1,'#c0bbaa');
+    rect(sky,0,0,n,n);
+    for(let i=0;i<6;i++){
+      const x=i*180-20,y=[78,145,18,90,125,52][i];
+      rect(walls[i%3],x,y,178,810-y);
+      rect('#504f4f70',x,y,12,810-y);
+      rect('#595954',x,y-8,178,12);
+      for(let row=0;row<3;row++)for(let j=0;j<3;j++){
+        const u=x+21+j*51,v=460-row*139;
+        rect('#e4ddc7',u-3,v-4,40,99);
+        rect('#40535d',u,v,34,90);
+        rect('#8299a0',u+2,v+3,30,39);
+        rect('#d5cbba',u+16,v,2,90);
+        rect('#373c4140',u-4,v+96,42,10);
+      }
+      rect('#2b3e45',x+9,626,160,175);
+      rect(['#774638','#386160','#a88452'][i%3],x+4,600,170,55);
+      for(let j=0;j<5;j++)rect('#e4cca3',x+14+j*31,677,24,84);
+    }
+    rect('#aba9a0',0,808,n,46);rect('#ece1c7',0,850,n,8);
+    rect('#515a61',0,858,n,114);rect('#bbb7a7',0,972,n,52);
+    for(let i=0;i<9;i++)rect('#d5d5bb',i*132,916,74,6);
+    for(const x of [95,430,875]){
+      rect('#574c3f',x,440,11,396);
+      for(let i=0;i<90;i++){
+        ctx.fillStyle=['#344f40','#516945','#687f54','#8c9d64'][i%4];
+        ctx.beginPath();ctx.ellipse(x+Math.sin(i*3.9)*68,425+Math.cos(i*5.8)*119,18+i%17,35+i%23,0,0,Math.PI*2);ctx.fill();
+      }
+    }
+  },{color:0x737c82,roughness:1,emissive:0xffffff});
+  material.emissiveMap=material.map;
+  material.userData.tokyoNight={day:.76,night:.09};
+  return material;
+}

@@ -1,4 +1,4 @@
-import {finishRoom} from './continuum-world-room-finish.mjs';
+import {finishRoom,streetView} from './continuum-world-room-finish.mjs';
 import {dressShopStock} from './continuum-world-shop-products.mjs';
 import * as THREE from 'three';
 import {hoshiProductFactory,hoshiPackage} from './continuum-world-konbini-products.mjs';
@@ -39,7 +39,7 @@ function shell(meshes,root) {
   shape(root,'box',metal,[0,2.87,5.96],[2.55,.1,.14]);
   shape(root,'box',0x35434a,[0,.012,4.95],[2.2,.02,1.15]);
   shape(root,'box',surface('paving',[7,3]),[0,-.06,8],[16,.08,4]);
-  shape(root,'box',0x657e88,[0,2.6,12],[18,5.2,1]);
+  shape(root,'box',streetView(meshes),[0,2.6,12],[18,5.2,1]);
   const exit=sign(root,'出口 EXIT',[0,3.25,5.84],1.1,'#27604f');exit.rotation.y=Math.PI;
   const led=special('Hoshi cool LED',{color:0xffffff,emissive:0xf4fcff,emissiveIntensity:2.2,toneMapped:false});
   for(const x of [-4.7,0,4.7])for(const z of [-4,0,4]) {

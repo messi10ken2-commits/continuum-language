@@ -1,4 +1,4 @@
-import {finishRoom} from './continuum-world-room-finish.mjs';
+import {finishRoom,streetView} from './continuum-world-room-finish.mjs';
 import {shopProductFactory,dressShopStock} from './continuum-world-shop-products.mjs';
 import * as THREE from 'three';
 
@@ -12,7 +12,14 @@ export function makeCafeInterior(meshes) {
   shape(root,'box',surface('tile',8,0xb4ab98),[0,-.1,0],[14,.2,12]);
   shape(root,'box',cream,[0,1.9,-6],[14,3.8,.18]);
   shape(root,'box',0xe4dacc,[0,3.78,0],[14,.15,12]);
+  const view=streetView(meshes);
+  const frontage=shape(root,'plane',view,[0,3,12],[21,6,1]);
+  frontage.rotation.y=Math.PI;
+  frontage.castShadow=false;
   for(const side of [-1,1]) {
+    const viewPanel=shape(root,'plane',view,[side*9,2.6,0],[18,5.2,1]);
+    viewPanel.rotation.y=-side*Math.PI/2;
+    viewPanel.castShadow=false;
     shape(root,'box',cream,[side*7,.49,0],[.18,.98,12]);
     shape(root,'box',cream,[side*7,3.48,0],[.18,.64,12]);
     shape(root,'box',walnut,[side*6.88,.55,0],[.06,1.1,11.8]);
@@ -21,7 +28,7 @@ export function makeCafeInterior(meshes) {
       for(const dz of [-1.32,1.32])shape(root,'box',black,[side*6.75,2,z+dz],[.12,2.2,.055]);
       for(const y of [.91,3.09])shape(root,'box',black,[side*6.75,y,z],[.12,.055,2.65]);
       shape(root,'box',glass,[side*6.65,2,z],[.03,2.05,2.48]);
-      shape(root,'box',0x8b9c9e,[side*8,1.9,z],[.3,3.2,2.4]);
+
       shape(root,'box',oak,[side*6.56,.96,z],[.45,.08,2.85]);
     }
     shape(root,'box',cream,[side*4,.23,6],[6,.46,.15]);
