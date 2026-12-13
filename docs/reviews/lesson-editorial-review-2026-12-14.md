@@ -23,6 +23,6 @@ A zero-issue sweep records those specific checks. It does not certify that every
 
 ## Verification
 
-Regression coverage checks task-body preservation, unchanged grading data, gap response hints, intact paragraph text, registered focused feedback, and readable wrong-answer components. Existing lesson-clarity and focused-level tests verify compatibility with saved lessons and level variants. Full release checks and iOS bundle verification are performed before publication.
+Regression coverage checks task-body preservation, unchanged grading data, gap response hints, intact paragraph text, registered focused feedback, and readable wrong-answer components. Existing lesson-clarity and focused-level tests verify compatibility with saved lessons and level variants. The revised display copy also passes the additional four-language offline catalog checks. Seventy-two matching synthesized recordings were rebuilt for the changed prompts and models, checked by hash and complete MP3 decoding, and verified through the provider-independent audio endpoints. These recordings are bundled on the server and retain private access controls; the phone still needs a connection to fetch them. Full release checks and iOS bundle verification are performed before publication.
 
 The accompanying coverage JSON contains counts and issue locations only. It contains no learner information, paid transcripts, models, or answer keys.
