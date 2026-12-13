@@ -233,7 +233,7 @@ function TownLessonStage({activity,lesson,language,kind,speaking,celebrate,onPla
   <img src="/light-town/cafe.webp" alt="" width="1000" height="562"/>
   <TownCompanion kind={kind} speaking={speaking} celebrate={celebrate}/>
   {recording&&<div className="town-listen-control">
-   <SentenceAudio text={recording} lang={activity.audioLocale||activity.locale||languageInfo(language).locale} onPlaybackChange={onPlaybackChange} presentation="town"/>
+   <SentenceAudio text={recording} lang={activity.audioLocale||activity.locale||languageInfo(language).locale} onPlaybackChange={onPlaybackChange}/>
   </div>}
  </div>;
 }

@@ -93,6 +93,35 @@ try{
   assert.equal(await page.locator('#lesson .town-listen-stage').count(),1,'one scene at question '+(step+1));
   assert.equal(await page.locator('#lesson .town-companion').count(),1,'one companion at question '+(step+1));
   assert.equal(await page.locator('#lesson .town-question-card').count(),1,'one question at question '+(step+1));
+  if(step===1){
+   // Reproduce the shared Photo styles that used to clip the play icon and
+   // leave a pale waveform on a mint background. Restore the motion fixture after.
+   const styles=[];
+   for(const name of ['native-ios','continuum-ui','app-polish','sentence-audio']){
+    styles.push(await page.addStyleTag({path:name+'.css'}));
+   }
+   const listen=page.locator('#lesson .town-listen-control .sentence-play').first();
+   await listen.waitFor({timeout:10000});
+   for(const layout of ['photo','illustrated']){
+    await page.evaluate(layout=>{
+     document.documentElement.classList.add('continuum-native');
+     document.querySelector('.app').className='app continuum-ui app-polished ui-'+layout;
+    },layout);
+    const state=await listen.evaluate(button=>{
+     const icon=button.querySelector('svg'),r=button.getBoundingClientRect(),v=icon.getBoundingClientRect();
+     return {size:Math.min(r.width,r.height),offset:Math.abs(v.x+v.width/2-r.x-r.width/2),
+      icon:getComputedStyle(icon).color,surface:getComputedStyle(button).backgroundColor};
+    });
+    assert.ok(state.size>=44&&state.offset<1,JSON.stringify(state));
+    assert.equal(state.icon,'rgb(255, 255, 255)');
+    assert.equal(state.surface,layout==='photo'?'rgb(6, 102, 95)':'rgb(114, 49, 101)');
+   }
+   await page.evaluate(()=>{
+    document.documentElement.classList.remove('continuum-native');
+    document.querySelector('.app').className='app continuum-ui';
+   });
+   for(const style of styles)await style.evaluate(el=>el.remove());
+  }
   if(activity.type==='build'){
    const used=new Set();
    for(const token of activity.model.split(activity.joiner)){

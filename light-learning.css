@@ -257,13 +257,16 @@
 .town-listen-stage>.town-companion {position:absolute;left:25%;bottom:12%;width:clamp(92px,31vw,173px)}
 .town-listen-control {position:absolute;z-index:4;bottom:-8px;left:50%;transform:translateX(-50%);width:min(87%,430px);color:var(--town-ink)}
 .app.continuum-ui .light-town .town-listen-control .sentence-audio {display:flex;align-items:center;justify-content:center;gap:3px 6px}
-.app.continuum-ui .light-town .town-listen-control .sentence-play {
- display:flex;justify-content:center;align-items:center;gap:9px;flex:1 1 70%;min-width:0;height:43px;padding:0 9px;
- border:1px solid #d081bb;border-radius:999px;background:linear-gradient(#a25895,#6b2c66);color:white;box-shadow:inset 0 1px #efb7dd,0 3px 7px #42203458;font-size:12px;font-weight:800;
+/* Keep a single, centered transport icon on the illustration at phone sizes. */
+.app.continuum-ui .light-town .town-listen-control .sentence-audio .sentence-play {
+ display:inline-flex;align-items:center;justify-content:center;
+ border:2px solid white;border-radius:50%;box-shadow:0 2px 6px #24182755;
+ background:#723165;color:white;
 }
-.town-waveform {display:flex;align-items:center;gap:2px;direction:ltr}
-.town-waveform i {width:2px;background:#fae2f5;border-radius:4px}
-.town-listen-stage[data-speaking="true"] .town-waveform i {animation:town-wave .4s alternate infinite}
+.app.app-polished.continuum-ui.ui-photo .light-town .town-listen-control .sentence-audio .sentence-play {background:#06665f;color:white}
+.app.continuum-ui:is(.ui-photo,.ui-illustrated) .light-town .town-listen-control .sentence-audio .sentence-play[aria-pressed=true] {background:#20343a;color:white}
+.app.continuum-ui .light-town .town-listen-control .sentence-play>svg {width:20px;height:20px}
+.app.continuum-ui .light-town .town-listen-control .sentence-play>.lucide-square {fill:currentColor;width:16px;height:16px}
 .town-listen-control .voice-source {font-size:10px;background:#fff4e9e8;padding:1px 4px;border-radius:5px}
 .app.continuum-ui .light-town .town-question-card {margin-top:4px}
 .app.continuum-ui .light-town .town-prompt {display:block;position:static;order:0;color:var(--town-ink);margin:0 0 10px}
@@ -287,7 +290,7 @@
 .town-save-stamp {display:flex;align-items:center;justify-content:center;gap:7px;margin:12px 0 6px;padding:7px;color:#754267;border:2px dashed #c78dac;border-radius:14px;font-weight:850}
 .town-result-links {display:flex;justify-content:center;flex-wrap:wrap}
 @media(prefers-reduced-motion:reduce) {
- .light-town .town-companion *, .light-town .town-waveform i {animation:none!important;transition:none!important}
+ .light-town .town-companion * {animation:none!important;transition:none!important}
 }
 .town-companion-sprite {display:block;width:100%;height:100%;object-fit:contain;transform-origin:50% 90%}
 .town-companion[data-speaking="true"] .town-companion-sprite {animation:town-sprite-talk .42s ease-in-out infinite alternate}
