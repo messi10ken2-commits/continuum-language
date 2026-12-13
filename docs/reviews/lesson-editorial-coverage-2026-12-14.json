@@ -1,0 +1,26 @@
+{
+  "counts": {
+    "regularAndHistoricalLessons": 1834,
+    "exclusiveCourses": 100,
+    "practiceTasks": 855,
+    "assessmentForms": 40,
+    "questions": 42743,
+    "lightActivities": 20301,
+    "shortenedInstructions": 15331,
+    "explicitGapResponseHints": 4789,
+    "uniqueExplanatoryStrings": 52248
+  },
+  "questionCoverageByLanguage": {
+    "es": 3798,
+    "en": 4256,
+    "pt": 4305,
+    "ja": 5002,
+    "fr": 4186,
+    "de": 4196,
+    "it": 4145,
+    "zh": 4298,
+    "ko": 4273,
+    "ar": 4284
+  },
+  "issues": []
+}

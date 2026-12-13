@@ -1,12 +1,13 @@
 // SERVER ONLY: gated transcripts and audio never enter the browser bundle.
 import fs from 'node:fs';
 import manifest from './bundled-audio-manifest.json' with {type:'json'};
+import editorial from './bundled-audio-editorial-manifest.json' with {type:'json'};
 import clockCorrections from './speech-corrections/manifest.json' with {type:'json'};
 import {recordingIdentity} from './bundled-human-public.mjs';
-const byText=new Map([...manifest,...clockCorrections].map(r=>[recordingIdentity(r.text,r.locale),r]));
+const byText=new Map([...manifest,...editorial,...clockCorrections].map(r=>[recordingIdentity(r.text,r.locale),r]));
 const packs=new Map(),MAX_PACK_BYTES=64*1024*1024;let packBytes=0;
 function audioPack(name){
- if(!/^(?:(?:en|es|pt|ja|zh|ko|fr|de|ar|it)|complete-(?:en|es|pt|ja|zh|ko|fr|de|ar|it)-[0-7])$/.test(name))throw Error('Invalid bundled audio pack');
+ if(!/^(?:(?:en|es|pt|ja|zh|ko|fr|de|ar|it)|complete-(?:en|es|pt|ja|zh|ko|fr|de|ar|it)-[0-7]|editorial-(?:en|es|pt|ja|zh|ko|fr|de|ar|it)(?:-[0-9]+)?)$/.test(name))throw Error('Invalid bundled audio pack');
  if(packs.has(name)){const e=packs.get(name);packs.delete(name);packs.set(name,e);return e.data;}
  const raw=fs.readFileSync(new URL('./bundled-audio-data-'+name+'.json',import.meta.url),'utf8'),bytes=Buffer.byteLength(raw);
  while(packBytes+bytes>MAX_PACK_BYTES&&packs.size){const oldest=packs.keys().next().value;packBytes-=packs.get(oldest).bytes;packs.delete(oldest);}

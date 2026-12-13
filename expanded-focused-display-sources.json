@@ -30,7 +30,7 @@
     "protectedValues": []
   },
   {
-    "text": "Check the conditions and the limits stated in the recording.",
+    "text": "The interview is on Tuesday at two in the afternoon. Tuesday at ten and Thursday at two are different times.",
     "language": "fr",
     "protectedValues": []
   },
@@ -55,6 +55,11 @@
     "protectedValues": []
   },
   {
+    "text": "The applicant should prepare one example of teamwork, not a contract or a presentation.",
+    "language": "fr",
+    "protectedValues": []
+  },
+  {
     "text": "A signed contract.",
     "language": "",
     "protectedValues": []
@@ -71,6 +76,11 @@
   },
   {
     "text": "What follows the introduction?",
+    "language": "fr",
+    "protectedValues": []
+  },
+  {
+    "text": "After the introduction, they will discuss a practical situation. No job offer is made yet.",
     "language": "fr",
     "protectedValues": []
   },
@@ -110,6 +120,11 @@
     "protectedValues": []
   },
   {
+    "text": "Written confirmation helps everyone understand the arrangement in the same way.",
+    "language": "fr",
+    "protectedValues": []
+  },
+  {
     "text": "To avoid different interpretations of the arrangement.",
     "language": "",
     "protectedValues": []
@@ -125,17 +140,22 @@
     "protectedValues": []
   },
   {
-    "text": "Respond in French. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain a reason and confirm the arrangement.",
+    "text": "Respond in French. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain how your experience fits the role and ask about the next step.",
     "language": "fr",
     "protectedValues": []
   },
   {
-    "text": "Respond in French. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain a reason and confirm the arrangement.",
+    "text": "Respond in French. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain how your experience fits the role and ask about the next step.",
     "language": "fr",
     "protectedValues": []
   },
   {
     "text": "What does the arrangement depend on?",
+    "language": "fr",
+    "protectedValues": []
+  },
+  {
+    "text": "The arrangement depends on staff and room availability. It is not guaranteed just because a payment was made.",
     "language": "fr",
     "protectedValues": []
   },
@@ -160,6 +180,11 @@
     "protectedValues": []
   },
   {
+    "text": "If staff or a room are unavailable, the arrangement must wait until the following week.",
+    "language": "fr",
+    "protectedValues": []
+  },
+  {
     "text": "The same arrangement is guaranteed immediately.",
     "language": "",
     "protectedValues": []
@@ -175,17 +200,22 @@
     "protectedValues": []
   },
   {
-    "text": "Respond in French. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Compare an alternative, state a condition and address an objection.",
+    "text": "Respond in French. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain how your experience fits the role, address one likely concern and ask a specific follow-up question.",
     "language": "fr",
     "protectedValues": []
   },
   {
-    "text": "Respond in French. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Compare an alternative, state a condition and address an objection.",
+    "text": "Respond in French. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain how your experience fits the role, address one likely concern and ask a specific follow-up question.",
     "language": "fr",
     "protectedValues": []
   },
   {
     "text": "What does the limited feedback establish?",
+    "language": "fr",
+    "protectedValues": []
+  },
+  {
+    "text": "Only a few people have replied. Their views do not establish what the majority wants or what caused the outcome.",
     "language": "fr",
     "protectedValues": []
   },
@@ -210,6 +240,11 @@
     "protectedValues": []
   },
   {
+    "text": "The speaker recommends keeping the arrangement for now and reviewing it after collecting more feedback.",
+    "language": "fr",
+    "protectedValues": []
+  },
+  {
     "text": "Keep the arrangement provisionally and gather broader feedback before reviewing it.",
     "language": "",
     "protectedValues": []
@@ -230,6 +265,11 @@
     "protectedValues": []
   },
   {
+    "text": "Saying the arrangement works equally well for everyone goes beyond the limited feedback.",
+    "language": "fr",
+    "protectedValues": []
+  },
+  {
     "text": "Only a few responses have arrived.",
     "language": "",
     "protectedValues": []
@@ -245,12 +285,12 @@
     "protectedValues": []
   },
   {
-    "text": "Respond in French. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "text": "Respond in French. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Support your claims with a specific work example. Distinguish your own contribution from the team’s result and acknowledge a limit of what the example shows.",
     "language": "fr",
     "protectedValues": []
   },
   {
-    "text": "Respond in French. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "text": "Respond in French. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Support your claims with a specific work example. Distinguish your own contribution from the team’s result and acknowledge a limit of what the example shows.",
     "language": "fr",
     "protectedValues": []
   },
@@ -261,6 +301,11 @@
   },
   {
     "text": "Until what time is reception open?",
+    "language": "fr",
+    "protectedValues": []
+  },
+  {
+    "text": "Reception closes at ten at night. Guests arriving later need the key-box instructions.",
     "language": "fr",
     "protectedValues": []
   },
@@ -285,6 +330,11 @@
     "protectedValues": []
   },
   {
+    "text": "Late guests collect their key from a key box using a code.",
+    "language": "fr",
+    "protectedValues": []
+  },
+  {
     "text": "From a restaurant.",
     "language": "",
     "protectedValues": []
@@ -301,6 +351,11 @@
   },
   {
     "text": "What must the guest send?",
+    "language": "fr",
+    "protectedValues": []
+  },
+  {
+    "text": "The guest must send the booking number to receive the late-arrival instructions. No new payment is required.",
     "language": "fr",
     "protectedValues": []
   },
@@ -375,6 +430,11 @@
     "protectedValues": []
   },
   {
+    "text": "The figures arrive on Thursday morning, so the report cannot be finished on Wednesday.",
+    "language": "fr",
+    "protectedValues": []
+  },
+  {
     "text": "Thursday morning.",
     "language": "",
     "protectedValues": []
@@ -395,6 +455,11 @@
     "protectedValues": []
   },
   {
+    "text": "The revised deadline is Friday afternoon. Thursday morning is when the figures arrive.",
+    "language": "fr",
+    "protectedValues": []
+  },
+  {
     "text": "Thursday afternoon.",
     "language": "",
     "protectedValues": []
@@ -411,6 +476,11 @@
   },
   {
     "text": "Who will contact the client?",
+    "language": "fr",
+    "protectedValues": []
+  },
+  {
+    "text": "Maya will contact the client today to explain the change.",
     "language": "fr",
     "protectedValues": []
   },
@@ -485,6 +555,11 @@
     "protectedValues": []
   },
   {
+    "text": "A kitchen pipe is leaking. The heating and front door are not the reported problem.",
+    "language": "fr",
+    "protectedValues": []
+  },
+  {
     "text": "A leaking kitchen pipe.",
     "language": "",
     "protectedValues": []
@@ -505,6 +580,11 @@
     "protectedValues": []
   },
   {
+    "text": "The technician can visit on Tuesday between two and four.",
+    "language": "fr",
+    "protectedValues": []
+  },
+  {
     "text": "Tuesday between two and four.",
     "language": "",
     "protectedValues": []
@@ -516,6 +596,11 @@
   },
   {
     "text": "What should be done before the visit?",
+    "language": "fr",
+    "protectedValues": []
+  },
+  {
+    "text": "The tenant should clear the cupboard under the sink. The tenant does not need to buy parts.",
     "language": "fr",
     "protectedValues": []
   },
@@ -610,7 +695,7 @@
     "protectedValues": []
   },
   {
-    "text": "Check the conditions and the limits stated in the recording.",
+    "text": "The interview is on Tuesday at two in the afternoon. Tuesday at ten and Thursday at two are different times.",
     "language": "de",
     "protectedValues": []
   },
@@ -620,7 +705,17 @@
     "protectedValues": []
   },
   {
+    "text": "The applicant should prepare one example of teamwork, not a contract or a presentation.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
     "text": "What follows the introduction?",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "After the introduction, they will discuss a practical situation. No job offer is made yet.",
     "language": "de",
     "protectedValues": []
   },
@@ -645,12 +740,17 @@
     "protectedValues": []
   },
   {
-    "text": "Respond in German. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain a reason and confirm the arrangement.",
+    "text": "Written confirmation helps everyone understand the arrangement in the same way.",
     "language": "de",
     "protectedValues": []
   },
   {
-    "text": "Respond in German. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain a reason and confirm the arrangement.",
+    "text": "Respond in German. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain how your experience fits the role and ask about the next step.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in German. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain how your experience fits the role and ask about the next step.",
     "language": "de",
     "protectedValues": []
   },
@@ -660,17 +760,27 @@
     "protectedValues": []
   },
   {
+    "text": "The arrangement depends on staff and room availability. It is not guaranteed just because a payment was made.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
     "text": "What happens if that condition is not met?",
     "language": "de",
     "protectedValues": []
   },
   {
-    "text": "Respond in German. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Compare an alternative, state a condition and address an objection.",
+    "text": "If staff or a room are unavailable, the arrangement must wait until the following week.",
     "language": "de",
     "protectedValues": []
   },
   {
-    "text": "Respond in German. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Compare an alternative, state a condition and address an objection.",
+    "text": "Respond in German. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain how your experience fits the role, address one likely concern and ask a specific follow-up question.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in German. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain how your experience fits the role, address one likely concern and ask a specific follow-up question.",
     "language": "de",
     "protectedValues": []
   },
@@ -680,7 +790,17 @@
     "protectedValues": []
   },
   {
+    "text": "Only a few people have replied. Their views do not establish what the majority wants or what caused the outcome.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
     "text": "What next step is recommended?",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "The speaker recommends keeping the arrangement for now and reviewing it after collecting more feedback.",
     "language": "de",
     "protectedValues": []
   },
@@ -690,12 +810,17 @@
     "protectedValues": []
   },
   {
-    "text": "Respond in German. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "text": "Saying the arrangement works equally well for everyone goes beyond the limited feedback.",
     "language": "de",
     "protectedValues": []
   },
   {
-    "text": "Respond in German. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "text": "Respond in German. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Support your claims with a specific work example. Distinguish your own contribution from the team’s result and acknowledge a limit of what the example shows.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in German. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Support your claims with a specific work example. Distinguish your own contribution from the team’s result and acknowledge a limit of what the example shows.",
     "language": "de",
     "protectedValues": []
   },
@@ -710,12 +835,27 @@
     "protectedValues": []
   },
   {
+    "text": "Reception closes at ten at night. Guests arriving later need the key-box instructions.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
     "text": "How can a late guest get the key?",
     "language": "de",
     "protectedValues": []
   },
   {
+    "text": "Late guests collect their key from a key box using a code.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
     "text": "What must the guest send?",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "The guest must send the booking number to receive the late-arrival instructions. No new payment is required.",
     "language": "de",
     "protectedValues": []
   },
@@ -775,12 +915,27 @@
     "protectedValues": []
   },
   {
+    "text": "The figures arrive on Thursday morning, so the report cannot be finished on Wednesday.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
     "text": "What is the revised deadline?",
     "language": "de",
     "protectedValues": []
   },
   {
+    "text": "The revised deadline is Friday afternoon. Thursday morning is when the figures arrive.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
     "text": "Who will contact the client?",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "Maya will contact the client today to explain the change.",
     "language": "de",
     "protectedValues": []
   },
@@ -840,12 +995,27 @@
     "protectedValues": []
   },
   {
+    "text": "A kitchen pipe is leaking. The heating and front door are not the reported problem.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
     "text": "When can the technician visit?",
     "language": "de",
     "protectedValues": []
   },
   {
+    "text": "The technician can visit on Tuesday between two and four.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
     "text": "What should be done before the visit?",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "The tenant should clear the cupboard under the sink. The tenant does not need to buy parts.",
     "language": "de",
     "protectedValues": []
   },
@@ -925,7 +1095,7 @@
     "protectedValues": []
   },
   {
-    "text": "Check the conditions and the limits stated in the recording.",
+    "text": "The interview is on Tuesday at two in the afternoon. Tuesday at ten and Thursday at two are different times.",
     "language": "it",
     "protectedValues": []
   },
@@ -935,7 +1105,17 @@
     "protectedValues": []
   },
   {
+    "text": "The applicant should prepare one example of teamwork, not a contract or a presentation.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
     "text": "What follows the introduction?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "After the introduction, they will discuss a practical situation. No job offer is made yet.",
     "language": "it",
     "protectedValues": []
   },
@@ -960,12 +1140,17 @@
     "protectedValues": []
   },
   {
-    "text": "Respond in Italian. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain a reason and confirm the arrangement.",
+    "text": "Written confirmation helps everyone understand the arrangement in the same way.",
     "language": "it",
     "protectedValues": []
   },
   {
-    "text": "Respond in Italian. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain a reason and confirm the arrangement.",
+    "text": "Respond in Italian. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain how your experience fits the role and ask about the next step.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain how your experience fits the role and ask about the next step.",
     "language": "it",
     "protectedValues": []
   },
@@ -975,17 +1160,27 @@
     "protectedValues": []
   },
   {
+    "text": "The arrangement depends on staff and room availability. It is not guaranteed just because a payment was made.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
     "text": "What happens if that condition is not met?",
     "language": "it",
     "protectedValues": []
   },
   {
-    "text": "Respond in Italian. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Compare an alternative, state a condition and address an objection.",
+    "text": "If staff or a room are unavailable, the arrangement must wait until the following week.",
     "language": "it",
     "protectedValues": []
   },
   {
-    "text": "Respond in Italian. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Compare an alternative, state a condition and address an objection.",
+    "text": "Respond in Italian. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain how your experience fits the role, address one likely concern and ask a specific follow-up question.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain how your experience fits the role, address one likely concern and ask a specific follow-up question.",
     "language": "it",
     "protectedValues": []
   },
@@ -995,7 +1190,17 @@
     "protectedValues": []
   },
   {
+    "text": "Only a few people have replied. Their views do not establish what the majority wants or what caused the outcome.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
     "text": "What next step is recommended?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "The speaker recommends keeping the arrangement for now and reviewing it after collecting more feedback.",
     "language": "it",
     "protectedValues": []
   },
@@ -1005,12 +1210,17 @@
     "protectedValues": []
   },
   {
-    "text": "Respond in Italian. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "text": "Saying the arrangement works equally well for everyone goes beyond the limited feedback.",
     "language": "it",
     "protectedValues": []
   },
   {
-    "text": "Respond in Italian. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "text": "Respond in Italian. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Support your claims with a specific work example. Distinguish your own contribution from the team’s result and acknowledge a limit of what the example shows.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Support your claims with a specific work example. Distinguish your own contribution from the team’s result and acknowledge a limit of what the example shows.",
     "language": "it",
     "protectedValues": []
   },
@@ -1025,12 +1235,27 @@
     "protectedValues": []
   },
   {
+    "text": "Reception closes at ten at night. Guests arriving later need the key-box instructions.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
     "text": "How can a late guest get the key?",
     "language": "it",
     "protectedValues": []
   },
   {
+    "text": "Late guests collect their key from a key box using a code.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
     "text": "What must the guest send?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "The guest must send the booking number to receive the late-arrival instructions. No new payment is required.",
     "language": "it",
     "protectedValues": []
   },
@@ -1090,12 +1315,27 @@
     "protectedValues": []
   },
   {
+    "text": "The figures arrive on Thursday morning, so the report cannot be finished on Wednesday.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
     "text": "What is the revised deadline?",
     "language": "it",
     "protectedValues": []
   },
   {
+    "text": "The revised deadline is Friday afternoon. Thursday morning is when the figures arrive.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
     "text": "Who will contact the client?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Maya will contact the client today to explain the change.",
     "language": "it",
     "protectedValues": []
   },
@@ -1155,12 +1395,27 @@
     "protectedValues": []
   },
   {
+    "text": "A kitchen pipe is leaking. The heating and front door are not the reported problem.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
     "text": "When can the technician visit?",
     "language": "it",
     "protectedValues": []
   },
   {
+    "text": "The technician can visit on Tuesday between two and four.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
     "text": "What should be done before the visit?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "The tenant should clear the cupboard under the sink. The tenant does not need to buy parts.",
     "language": "it",
     "protectedValues": []
   },
@@ -1240,7 +1495,7 @@
     "protectedValues": []
   },
   {
-    "text": "Check the conditions and the limits stated in the recording.",
+    "text": "The interview is on Tuesday at two in the afternoon. Tuesday at ten and Thursday at two are different times.",
     "language": "zh",
     "protectedValues": []
   },
@@ -1250,7 +1505,17 @@
     "protectedValues": []
   },
   {
+    "text": "The applicant should prepare one example of teamwork, not a contract or a presentation.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
     "text": "What follows the introduction?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "After the introduction, they will discuss a practical situation. No job offer is made yet.",
     "language": "zh",
     "protectedValues": []
   },
@@ -1275,12 +1540,17 @@
     "protectedValues": []
   },
   {
-    "text": "Respond in Chinese (Mandarin). Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain a reason and confirm the arrangement.",
+    "text": "Written confirmation helps everyone understand the arrangement in the same way.",
     "language": "zh",
     "protectedValues": []
   },
   {
-    "text": "Respond in Chinese (Mandarin). In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain a reason and confirm the arrangement.",
+    "text": "Respond in Chinese (Mandarin). Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain how your experience fits the role and ask about the next step.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain how your experience fits the role and ask about the next step.",
     "language": "zh",
     "protectedValues": []
   },
@@ -1290,17 +1560,27 @@
     "protectedValues": []
   },
   {
+    "text": "The arrangement depends on staff and room availability. It is not guaranteed just because a payment was made.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
     "text": "What happens if that condition is not met?",
     "language": "zh",
     "protectedValues": []
   },
   {
-    "text": "Respond in Chinese (Mandarin). Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Compare an alternative, state a condition and address an objection.",
+    "text": "If staff or a room are unavailable, the arrangement must wait until the following week.",
     "language": "zh",
     "protectedValues": []
   },
   {
-    "text": "Respond in Chinese (Mandarin). In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Compare an alternative, state a condition and address an objection.",
+    "text": "Respond in Chinese (Mandarin). Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain how your experience fits the role, address one likely concern and ask a specific follow-up question.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain how your experience fits the role, address one likely concern and ask a specific follow-up question.",
     "language": "zh",
     "protectedValues": []
   },
@@ -1310,7 +1590,17 @@
     "protectedValues": []
   },
   {
+    "text": "Only a few people have replied. Their views do not establish what the majority wants or what caused the outcome.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
     "text": "What next step is recommended?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "The speaker recommends keeping the arrangement for now and reviewing it after collecting more feedback.",
     "language": "zh",
     "protectedValues": []
   },
@@ -1320,12 +1610,17 @@
     "protectedValues": []
   },
   {
-    "text": "Respond in Chinese (Mandarin). Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "text": "Saying the arrangement works equally well for everyone goes beyond the limited feedback.",
     "language": "zh",
     "protectedValues": []
   },
   {
-    "text": "Respond in Chinese (Mandarin). In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "text": "Respond in Chinese (Mandarin). Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Support your claims with a specific work example. Distinguish your own contribution from the team’s result and acknowledge a limit of what the example shows.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Support your claims with a specific work example. Distinguish your own contribution from the team’s result and acknowledge a limit of what the example shows.",
     "language": "zh",
     "protectedValues": []
   },
@@ -1340,12 +1635,27 @@
     "protectedValues": []
   },
   {
+    "text": "Reception closes at ten at night. Guests arriving later need the key-box instructions.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
     "text": "How can a late guest get the key?",
     "language": "zh",
     "protectedValues": []
   },
   {
+    "text": "Late guests collect their key from a key box using a code.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
     "text": "What must the guest send?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "The guest must send the booking number to receive the late-arrival instructions. No new payment is required.",
     "language": "zh",
     "protectedValues": []
   },
@@ -1405,12 +1715,27 @@
     "protectedValues": []
   },
   {
+    "text": "The figures arrive on Thursday morning, so the report cannot be finished on Wednesday.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
     "text": "What is the revised deadline?",
     "language": "zh",
     "protectedValues": []
   },
   {
+    "text": "The revised deadline is Friday afternoon. Thursday morning is when the figures arrive.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
     "text": "Who will contact the client?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Maya will contact the client today to explain the change.",
     "language": "zh",
     "protectedValues": []
   },
@@ -1470,12 +1795,27 @@
     "protectedValues": []
   },
   {
+    "text": "A kitchen pipe is leaking. The heating and front door are not the reported problem.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
     "text": "When can the technician visit?",
     "language": "zh",
     "protectedValues": []
   },
   {
+    "text": "The technician can visit on Tuesday between two and four.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
     "text": "What should be done before the visit?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "The tenant should clear the cupboard under the sink. The tenant does not need to buy parts.",
     "language": "zh",
     "protectedValues": []
   },
@@ -1555,7 +1895,7 @@
     "protectedValues": []
   },
   {
-    "text": "Check the conditions and the limits stated in the recording.",
+    "text": "The interview is on Tuesday at two in the afternoon. Tuesday at ten and Thursday at two are different times.",
     "language": "ko",
     "protectedValues": []
   },
@@ -1565,7 +1905,17 @@
     "protectedValues": []
   },
   {
+    "text": "The applicant should prepare one example of teamwork, not a contract or a presentation.",
+    "language": "ko",
+    "protectedValues": []
+  },
+  {
     "text": "What follows the introduction?",
+    "language": "ko",
+    "protectedValues": []
+  },
+  {
+    "text": "After the introduction, they will discuss a practical situation. No job offer is made yet.",
     "language": "ko",
     "protectedValues": []
   },
@@ -1590,12 +1940,17 @@
     "protectedValues": []
   },
   {
-    "text": "Respond in Korean. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain a reason and confirm the arrangement.",
+    "text": "Written confirmation helps everyone understand the arrangement in the same way.",
     "language": "ko",
     "protectedValues": []
   },
   {
-    "text": "Respond in Korean. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain a reason and confirm the arrangement.",
+    "text": "Respond in Korean. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain how your experience fits the role and ask about the next step.",
+    "language": "ko",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Korean. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain how your experience fits the role and ask about the next step.",
     "language": "ko",
     "protectedValues": []
   },
@@ -1605,17 +1960,27 @@
     "protectedValues": []
   },
   {
+    "text": "The arrangement depends on staff and room availability. It is not guaranteed just because a payment was made.",
+    "language": "ko",
+    "protectedValues": []
+  },
+  {
     "text": "What happens if that condition is not met?",
     "language": "ko",
     "protectedValues": []
   },
   {
-    "text": "Respond in Korean. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Compare an alternative, state a condition and address an objection.",
+    "text": "If staff or a room are unavailable, the arrangement must wait until the following week.",
     "language": "ko",
     "protectedValues": []
   },
   {
-    "text": "Respond in Korean. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Compare an alternative, state a condition and address an objection.",
+    "text": "Respond in Korean. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain how your experience fits the role, address one likely concern and ask a specific follow-up question.",
+    "language": "ko",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Korean. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain how your experience fits the role, address one likely concern and ask a specific follow-up question.",
     "language": "ko",
     "protectedValues": []
   },
@@ -1625,7 +1990,17 @@
     "protectedValues": []
   },
   {
+    "text": "Only a few people have replied. Their views do not establish what the majority wants or what caused the outcome.",
+    "language": "ko",
+    "protectedValues": []
+  },
+  {
     "text": "What next step is recommended?",
+    "language": "ko",
+    "protectedValues": []
+  },
+  {
+    "text": "The speaker recommends keeping the arrangement for now and reviewing it after collecting more feedback.",
     "language": "ko",
     "protectedValues": []
   },
@@ -1635,12 +2010,17 @@
     "protectedValues": []
   },
   {
-    "text": "Respond in Korean. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "text": "Saying the arrangement works equally well for everyone goes beyond the limited feedback.",
     "language": "ko",
     "protectedValues": []
   },
   {
-    "text": "Respond in Korean. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "text": "Respond in Korean. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Support your claims with a specific work example. Distinguish your own contribution from the team’s result and acknowledge a limit of what the example shows.",
+    "language": "ko",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Korean. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Support your claims with a specific work example. Distinguish your own contribution from the team’s result and acknowledge a limit of what the example shows.",
     "language": "ko",
     "protectedValues": []
   },
@@ -1655,12 +2035,27 @@
     "protectedValues": []
   },
   {
+    "text": "Reception closes at ten at night. Guests arriving later need the key-box instructions.",
+    "language": "ko",
+    "protectedValues": []
+  },
+  {
     "text": "How can a late guest get the key?",
     "language": "ko",
     "protectedValues": []
   },
   {
+    "text": "Late guests collect their key from a key box using a code.",
+    "language": "ko",
+    "protectedValues": []
+  },
+  {
     "text": "What must the guest send?",
+    "language": "ko",
+    "protectedValues": []
+  },
+  {
+    "text": "The guest must send the booking number to receive the late-arrival instructions. No new payment is required.",
     "language": "ko",
     "protectedValues": []
   },
@@ -1720,12 +2115,27 @@
     "protectedValues": []
   },
   {
+    "text": "The figures arrive on Thursday morning, so the report cannot be finished on Wednesday.",
+    "language": "ko",
+    "protectedValues": []
+  },
+  {
     "text": "What is the revised deadline?",
     "language": "ko",
     "protectedValues": []
   },
   {
+    "text": "The revised deadline is Friday afternoon. Thursday morning is when the figures arrive.",
+    "language": "ko",
+    "protectedValues": []
+  },
+  {
     "text": "Who will contact the client?",
+    "language": "ko",
+    "protectedValues": []
+  },
+  {
+    "text": "Maya will contact the client today to explain the change.",
     "language": "ko",
     "protectedValues": []
   },
@@ -1785,12 +2195,27 @@
     "protectedValues": []
   },
   {
+    "text": "A kitchen pipe is leaking. The heating and front door are not the reported problem.",
+    "language": "ko",
+    "protectedValues": []
+  },
+  {
     "text": "When can the technician visit?",
     "language": "ko",
     "protectedValues": []
   },
   {
+    "text": "The technician can visit on Tuesday between two and four.",
+    "language": "ko",
+    "protectedValues": []
+  },
+  {
     "text": "What should be done before the visit?",
+    "language": "ko",
+    "protectedValues": []
+  },
+  {
+    "text": "The tenant should clear the cupboard under the sink. The tenant does not need to buy parts.",
     "language": "ko",
     "protectedValues": []
   },
@@ -1870,7 +2295,7 @@
     "protectedValues": []
   },
   {
-    "text": "Check the conditions and the limits stated in the recording.",
+    "text": "The interview is on Tuesday at two in the afternoon. Tuesday at ten and Thursday at two are different times.",
     "language": "ar",
     "protectedValues": []
   },
@@ -1880,7 +2305,17 @@
     "protectedValues": []
   },
   {
+    "text": "The applicant should prepare one example of teamwork, not a contract or a presentation.",
+    "language": "ar",
+    "protectedValues": []
+  },
+  {
     "text": "What follows the introduction?",
+    "language": "ar",
+    "protectedValues": []
+  },
+  {
+    "text": "After the introduction, they will discuss a practical situation. No job offer is made yet.",
     "language": "ar",
     "protectedValues": []
   },
@@ -1905,12 +2340,17 @@
     "protectedValues": []
   },
   {
-    "text": "Respond in Arabic (Modern Standard). Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain a reason and confirm the arrangement.",
+    "text": "Written confirmation helps everyone understand the arrangement in the same way.",
     "language": "ar",
     "protectedValues": []
   },
   {
-    "text": "Respond in Arabic (Modern Standard). In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain a reason and confirm the arrangement.",
+    "text": "Respond in Arabic (Modern Standard). Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain how your experience fits the role and ask about the next step.",
+    "language": "ar",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Arabic (Modern Standard). In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain how your experience fits the role and ask about the next step.",
     "language": "ar",
     "protectedValues": []
   },
@@ -1920,17 +2360,27 @@
     "protectedValues": []
   },
   {
+    "text": "The arrangement depends on staff and room availability. It is not guaranteed just because a payment was made.",
+    "language": "ar",
+    "protectedValues": []
+  },
+  {
     "text": "What happens if that condition is not met?",
     "language": "ar",
     "protectedValues": []
   },
   {
-    "text": "Respond in Arabic (Modern Standard). Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Compare an alternative, state a condition and address an objection.",
+    "text": "If staff or a room are unavailable, the arrangement must wait until the following week.",
     "language": "ar",
     "protectedValues": []
   },
   {
-    "text": "Respond in Arabic (Modern Standard). In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Compare an alternative, state a condition and address an objection.",
+    "text": "Respond in Arabic (Modern Standard). Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain how your experience fits the role, address one likely concern and ask a specific follow-up question.",
+    "language": "ar",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Arabic (Modern Standard). In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain how your experience fits the role, address one likely concern and ask a specific follow-up question.",
     "language": "ar",
     "protectedValues": []
   },
@@ -1940,7 +2390,17 @@
     "protectedValues": []
   },
   {
+    "text": "Only a few people have replied. Their views do not establish what the majority wants or what caused the outcome.",
+    "language": "ar",
+    "protectedValues": []
+  },
+  {
     "text": "What next step is recommended?",
+    "language": "ar",
+    "protectedValues": []
+  },
+  {
+    "text": "The speaker recommends keeping the arrangement for now and reviewing it after collecting more feedback.",
     "language": "ar",
     "protectedValues": []
   },
@@ -1950,12 +2410,17 @@
     "protectedValues": []
   },
   {
-    "text": "Respond in Arabic (Modern Standard). Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "text": "Saying the arrangement works equally well for everyone goes beyond the limited feedback.",
     "language": "ar",
     "protectedValues": []
   },
   {
-    "text": "Respond in Arabic (Modern Standard). In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "text": "Respond in Arabic (Modern Standard). Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Support your claims with a specific work example. Distinguish your own contribution from the team’s result and acknowledge a limit of what the example shows.",
+    "language": "ar",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Arabic (Modern Standard). In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Support your claims with a specific work example. Distinguish your own contribution from the team’s result and acknowledge a limit of what the example shows.",
     "language": "ar",
     "protectedValues": []
   },
@@ -1970,12 +2435,27 @@
     "protectedValues": []
   },
   {
+    "text": "Reception closes at ten at night. Guests arriving later need the key-box instructions.",
+    "language": "ar",
+    "protectedValues": []
+  },
+  {
     "text": "How can a late guest get the key?",
     "language": "ar",
     "protectedValues": []
   },
   {
+    "text": "Late guests collect their key from a key box using a code.",
+    "language": "ar",
+    "protectedValues": []
+  },
+  {
     "text": "What must the guest send?",
+    "language": "ar",
+    "protectedValues": []
+  },
+  {
+    "text": "The guest must send the booking number to receive the late-arrival instructions. No new payment is required.",
     "language": "ar",
     "protectedValues": []
   },
@@ -2035,12 +2515,27 @@
     "protectedValues": []
   },
   {
+    "text": "The figures arrive on Thursday morning, so the report cannot be finished on Wednesday.",
+    "language": "ar",
+    "protectedValues": []
+  },
+  {
     "text": "What is the revised deadline?",
     "language": "ar",
     "protectedValues": []
   },
   {
+    "text": "The revised deadline is Friday afternoon. Thursday morning is when the figures arrive.",
+    "language": "ar",
+    "protectedValues": []
+  },
+  {
     "text": "Who will contact the client?",
+    "language": "ar",
+    "protectedValues": []
+  },
+  {
+    "text": "Maya will contact the client today to explain the change.",
     "language": "ar",
     "protectedValues": []
   },
@@ -2100,12 +2595,27 @@
     "protectedValues": []
   },
   {
+    "text": "A kitchen pipe is leaking. The heating and front door are not the reported problem.",
+    "language": "ar",
+    "protectedValues": []
+  },
+  {
     "text": "When can the technician visit?",
     "language": "ar",
     "protectedValues": []
   },
   {
+    "text": "The technician can visit on Tuesday between two and four.",
+    "language": "ar",
+    "protectedValues": []
+  },
+  {
     "text": "What should be done before the visit?",
+    "language": "ar",
+    "protectedValues": []
+  },
+  {
+    "text": "The tenant should clear the cupboard under the sink. The tenant does not need to buy parts.",
     "language": "ar",
     "protectedValues": []
   },

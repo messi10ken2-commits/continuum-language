@@ -1,3 +1,4 @@
+import {focusedListeningFeedback,focusedReasonFeedback} from './focused-listening-feedback.mjs';
 import {everydayPastLesson} from './plain-past-aspect.mjs';
 import {plainLightActivities} from './plain-light-activities.mjs';
 import {plainLesson,plainLessonSeed,plainGapMeaning} from './plain-lesson-questions.mjs';
@@ -11,7 +12,7 @@ import {exerciseContextSources,contextProtectedValues} from './exercise-context.
 import expandedExclusiveSources from './expanded-exclusive-display-sources.json' with {type:'json'};
 import expandedAssessmentSources from './expanded-assessment-display-sources.json' with {type:'json'};
 import expandedFocusedSources from './expanded-focused-display-sources.json' with {type:'json'};
-import {questionPromptSource} from './question-presentation.mjs';
+import {questionPromptSource,questionResponseFormat} from './question-presentation.mjs';
 import {journeyInterfaceSources} from './journey-copy.mjs';
 import {growthInterfaceSources} from './growth-copy.mjs';
 import {privacyInterfaceSources} from './privacy-copy.mjs';
@@ -88,7 +89,7 @@ for(const l of localizationLessons){
   const meaningOptions=displayLanguageOptions(q,l);
   const targetOptions=!meaningOptions&&(!q.optionsLang||q.optionsLang.split('-')[0]===language)?q.options||[]:[];
   const protectedQ=[...preserve,...questionLearningText(q,language),...targetOptions];
-  const parts=questionPromptSource(q);if(parts){add(parts.instruction);add(parts.hint);add(parts.context,language,protectedQ);if(!parts.learningText){add(parts.body,language,protectedQ);for(const line of parts.body.split('\n').filter(Boolean))add(line,language,protectedQ);}}
+  const parts=questionPromptSource(q);if(parts){add(parts.instruction);add(parts.hint);add(questionResponseFormat(q));add(parts.context,language,protectedQ);if(!parts.learningText){add(parts.body,language,protectedQ);for(const line of parts.body.split('\n').filter(Boolean))add(line,language,protectedQ);}}
   add(q.meaningCue);add(q.cue,language);add(q.prompt,language,q.instructionOnly?[]:protectedQ);add(q.note,language,protectedQ);
   for(const value of Object.values(q.mistakeFeedback||{}))add(value,language,protectedQ);
   if(q.prompt?.includes('Complete with tocar:'))for(const answer of ['ligou','tocava','tocar','toquei','tocaram'])add(mistakeFeedback(q,answer),language,protectedQ);
@@ -97,6 +98,7 @@ for(const l of localizationLessons){
 }
 
 lessonContext='Placement and focused practice';
+for(const text of [...Object.values(focusedListeningFeedback).flat(),...Object.values(focusedReasonFeedback)])add(text);
 for(const source of [...expandedAssessmentSources,...expandedFocusedSources,...expandedExclusiveSources])add(source.text,source.language,source.protectedValues);
 lessonContext='Course roadmap';
 for(const c of chapters)for(const k of ['title','mapTitle','goal']){add(c[k],c.language||languageOf(c.id));add(c[k]);}
