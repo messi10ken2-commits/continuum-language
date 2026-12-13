@@ -1,3 +1,4 @@
+import {finishRoom} from './continuum-world-room-finish.mjs';
 import {shopProductFactory,dressShopStock} from './continuum-world-shop-products.mjs';
 import {makeAirportBoarding} from './continuum-world-airport.mjs';
 import * as THREE from 'three';
@@ -160,5 +161,6 @@ export function makeExpansionInterior(id,meshes,override=null){
   }
  }
  dressShopStock(root,meshes,'ja',id);
- return meshes.batch(root);
+ finishRoom(root,meshes,{height:5.2,trim:wood,accent:steel});
+  return meshes.batch(root);
 }

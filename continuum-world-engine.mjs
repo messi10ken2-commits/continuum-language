@@ -178,7 +178,7 @@ export async function createWorldEngine(
   renderer.shadowMap.type = THREE.PCFShadowMap;
   scene.add(hemisphere, sun);
   const fill = new THREE.PointLight(0xffe7cb, indoor ? 18 : 0, 22, 1.5);
-  fill.position.set(0, 4, 0);
+  fill.position.set(0, indoor && language==="ja" && (convenienceStore || initial.scene==="tokyo_cafe") ? 3.48 : 4, .45);
   fill.visible = indoor;
   if (convenienceStore) { fill.color.set(0xf3f8ff); fill.intensity=22; }
   if(indoor&&environment.userData.cityLight){fill.color.set(environment.userData.cityLight.color);fill.intensity=environment.userData.cityLight.power;}
@@ -238,6 +238,8 @@ export async function createWorldEngine(
   let velocity = {x:0,z:0};
   const keys = new Set(),
     cameraTarget = new THREE.Vector3(),
+    easedAim = new THREE.Vector3(),
+    cameraCandidate = new THREE.Vector3(),
     desiredCamera = new THREE.Vector3();
   const publish = () => {
     host.dataset.worldFrames = String(draws);
@@ -375,6 +377,8 @@ export async function createWorldEngine(
   };
   canvas.addEventListener("webglcontextlost", lost);
   canvas.addEventListener("webglcontextrestored", restored);
+  let lampX=Infinity,lampZ=Infinity,lampsActive=false;
+  const rankedLamps=lamps.slice();
   const update = (dt, now, paint = true) => {
     const settings = options(),
       reduced =
@@ -482,13 +486,14 @@ export async function createWorldEngine(
         position.z - companionPosition.z,
       ) - companion.rotation.y,
     );
-    const hourForCrowd=settings.time==='night'?22:settings.time==='day'?15:worldHour(language,initial.scene);
+    const localHour=worldHour(language,initial.scene);
+    const hourForCrowd=settings.time==='night'?22:settings.time==='day'?15:localHour;
     const quietHours=hourForCrowd<6||hourForCrowd>=19;
     pedestrians.forEach((pedestrian,i)=>{pedestrian.actor.root.visible=!quietHours||i<Math.max(1,Math.ceil(pedestrians.length/2));if(pedestrian.actor.root.visible)pedestrian.update(dt,walkTime,reduced,[position,companionPosition]);});
     environment.userData.updateWorldCity?.(dt,walkTime,reduced);
     environment.userData.updateWorldDistrict?.(dt,walkTime,reduced);
     customers.forEach(c=>c.update(dt,walkTime,reduced,[position,companionPosition]));
-    life.update(dt,walkTime,{...settings,localHour:worldHour(language,initial.scene),reduced,fps,position,companion:companionPosition});
+    life.update(dt,walkTime,{...settings,localHour,reduced,fps,position,companion:companionPosition});
     host.dataset.weather=life.root.userData.weather;host.dataset.customers=String(customers.length);host.dataset.traffic=String(life.root.userData.traffic);
     for (const [npcIndex,npc] of npcs.entries()) {
       if(settings.talking&&Math.hypot(npc.root.position.x-settings.talking.x,npc.root.position.z-settings.talking.z)<.1){
@@ -502,13 +507,7 @@ export async function createWorldEngine(
     const turn=Math.atan2(Math.sin(yaw-cameraYaw),Math.cos(yaw-cameraYaw));
     cameraYaw+=turn*(reduced?1:1-Math.exp(-dt/.07));
     cameraPitch+=(pitch-cameraPitch)*(reduced?1:1-Math.exp(-dt/.07));
-    const hour =
-        settings.time === "night"
-          ? 22
-          : settings.time === "day"
-            ? 15
-            : worldHour(language,initial.scene),
-      night = hour < 6 || hour >= 19;
+    const night=quietHours;
     const sky = indoor ? 0xb4b4ab : night ? 0x172638 : 0xc6d7e0;
     if (backdrops) scene.background = night ? backdrops.night : backdrops.day;
     else scene.background.set(sky);
@@ -530,16 +529,25 @@ export async function createWorldEngine(
       dayShadows.forEach((shadow) => (shadow.visible = !night));
     }
     updateTokyoNeon(nightMaterials,walkTime,night,reduced);
-    const nearestLamps = night
-      ? [...lamps]
-          .sort(
-            (a, b) =>
-              Math.hypot(a.userData.worldLampPosition.x - position.x, a.userData.worldLampPosition.z - position.z) -
-              Math.hypot(b.userData.worldLampPosition.x - position.x, b.userData.worldLampPosition.z - position.z),
-          )
-          .slice(0, 3)
-      : [];
-    lamps.forEach((lamp) => (lamp.visible = nearestLamps.includes(lamp)));
+    // Re-rank only after movement. Fade the outermost lamps near the
+    // selection boundary so a change of neighbours doesn't flash the road.
+    if(lamps.length && (night!==lampsActive || (night &&
+        (position.x-lampX)**2+(position.z-lampZ)**2>.0625) || lampX===Infinity)){
+      lampX=position.x;lampZ=position.z;lampsActive=night;
+      for(const lamp of lamps){
+        const point=lamp.userData.worldLampPosition;
+        lamp.userData.distanceSquared=(point.x-lampX)**2+(point.z-lampZ)**2;
+      }
+      rankedLamps.sort((a,b)=>a.userData.distanceSquared-b.userData.distanceSquared);
+      const cutoff=Math.sqrt(rankedLamps[3]?.userData.distanceSquared??Infinity);
+      for(const [i,lamp] of rankedLamps.entries()){
+        lamp.visible=night&&i<3;
+        if(lamp.visible){
+          const weight=THREE.MathUtils.smoothstep(cutoff-Math.sqrt(lamp.userData.distanceSquared),0,2);
+          lamp.intensity=(lamp.userData.worldLampIntensity??65)*weight;
+        }
+      }
+    }
     const destination = worldDestinationPoint(settings.destination);
     marker.visible = beacon.visible = !indoor && !!destination;
     if (destination) {
@@ -577,12 +585,14 @@ export async function createWorldEngine(
     }else player.root.visible=true;
     host.dataset.conversationCamera=String(!!talking);
     if(!reduced&&draws>0){
-      const candidate=camera.position.clone().lerp(desiredCamera,1-Math.exp(-dt/(talking ? .1 : .055)));
+      const candidate=cameraCandidate.copy(camera.position).lerp(desiredCamera,1-Math.exp(-dt/(talking ? .1 : .055)));
       // Damping must never drag the boom through a wall after a sharp turn.
       if(clearWorldCameraSegment(initial.scene,position,candidate,.18))camera.position.copy(candidate);
       else camera.position.copy(desiredCamera);
     }else camera.position.copy(desiredCamera);
-    camera.lookAt(cameraTarget);
+    if(reduced||!draws)easedAim.copy(cameraTarget);
+    else easedAim.lerp(cameraTarget,1-Math.exp(-dt/(talking ? .095:.045)));
+    camera.lookAt(easedAim);
     if(!paint)return;
     const started = performance.now();
     renderer.render(scene, camera);

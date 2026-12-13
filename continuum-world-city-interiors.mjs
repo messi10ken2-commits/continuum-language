@@ -1,3 +1,4 @@
+import {finishRoom,streetView} from './continuum-world-room-finish.mjs';
 import {marketInterior} from './continuum-world-market-interiors.mjs';
 import {worldStockFor} from './continuum-world-experience.mjs';
 import {shopProductFactory,dressShopStock} from './continuum-world-shop-products.mjs';
@@ -137,6 +138,10 @@ export function makeCityInterior(meshes,language,scene){
   if(scene==='tokyo_cafe'||scene==='tokyo_konbini'){
    const clear=meshes.special('city-entry-glass-'+city.id,{color:0xc7dddb,transparent:true,opacity:.09,roughness:.15,depthWrite:false});b(clear,[side*4.1,2.65,6.1],[6,4.7,.04]);b(d.trim,[side*4.1,.18,6.1],[6,.36,.15]);b(d.trim,[side*6.9,2.65,6.1],[.15,5.3,.18]);b(d.trim,[side*4.1,5.1,6.1],[6,.2,.18]);
   }else b(wall,[side*4.1,h/2,6.15],[6,h,.3]);b(d.accent,[side*7.0,.65,0],[.06,1.3,11.95]);}
+ if(scene==='tokyo_cafe'||scene==='tokyo_konbini'){
+  const backdrop=meshes.shape(root,'plane',streetView(meshes,city.id),[0,4,13],[26,8,1]);
+  backdrop.rotation.y=Math.PI;backdrop.castShadow=false;
+ }
  // A broad open entry always matches the shared accessible exit.
  for(const x of[-1.05,1.05])b(d.trim,[x,1.7,6.05],[.15,3.4,.15]);b(d.trim,[0,3.45,6.05],[2.25,.15,.15]);
  const roofless=courtyard||market;
@@ -159,5 +164,6 @@ export function makeCityInterior(meshes,language,scene){
  else cultureRoom(c,city,place,labels);
  meshes.sign(root,labels.exit,[0,3.72,6],1.8,city.accent).rotation.y=Math.PI;
  dressShopStock(root,meshes,language,scene,{counterY:1.17});
- return meshes.batch(root);
+ finishRoom(root,meshes,{height:h,trim:d.trim,accent:d.accent,open:roofless});
+  return meshes.batch(root);
 }
