@@ -1,6 +1,6 @@
 # Continuum city promotion media credits
 
-Edited and color-graded footage and original teaching dialogue. The featured cities are real locations and do not imply that a scene is available as a playable in-app World. See each section for footage and audio credits.
+Edited real-world footage and original teaching dialogue. These videos do not imply that the exact scenes shown are part of playable Continuum World.
 
 ---
 
@@ -28,12 +28,13 @@ Edited real Barcelona footage; not app gameplay.
 
 # São Paulo / Brazilian Portuguese — Continuum Premium
 
-30-second portrait editorial promotion. Real footage and photographic inserts are of São Paulo. It is a fictional, synthesized learning exchange, not speech recorded from people in the footage or an advertisement by any location or creator shown.
+30-second portrait editorial promotion. São Paulo location footage and photographs with a separate illustrative espresso close-up. It is a fictional, synthesized learning exchange, not speech recorded from people in the footage or an advertisement by any location or creator shown.
 
 ## Footage and photographs
 
 All the following are edited excerpts from material published under the [Pexels License](https://www.pexels.com/license/) (commercial advertising use allowed; no endorsement implied).
 
+- Richard L — [Espresso machine brewing coffee with crema](https://www.pexels.com/video/espresso-machine-brewing-coffee-with-crema-32871080/), tightly cropped illustration; not represented as filmed in São Paulo.
 - João Pavese — [Drone footage of São Paulo city landscape](https://www.pexels.com/video/brasil-big-city-sao-paulo-4051820/).
 - Mawilson Acoroni — [Edifício Matarazzo e Viaduto do Chá](https://www.pexels.com/pt-br/video/edificio-matarazzo-e-viaduto-do-cha-12-30342861/).
 - Amanda Soucha — [Coffee machine at a café in São Paulo](https://www.pexels.com/photo/coffee-machine-at-cafe-22703410/).
@@ -70,7 +71,7 @@ Actual Seoul footage, edited, portrait-reframed and graded. No stock audio is us
 All of these source pages display **Free** under the [Pexels License](https://www.pexels.com/license/). Author links are on the corresponding pages.
 
 - Timo Volz — [A city street at night with cars and lights](https://www.pexels.com/video/a-city-street-at-night-with-cars-and-lights-26690701/).
-- 정규송 Nui MALAMA — [Vibrant Seoul Night Market Street Scene](https://www.pexels.com/video/vibrant-seoul-night-market-street-scene-40806775/) and [Vibrant Nightlife Street Scene in Seoul](https://www.pexels.com/video/vibrant-nightlife-street-scene-in-seoul-40806778/).
+- 정규송 Nui MALAMA — [Vibrant Nightlife Street Scene in Seoul](https://www.pexels.com/video/vibrant-nightlife-street-scene-in-seoul-40806778/).
 - FREE VIDEO HAPPY — [Cheonggyecheon stream](https://www.pexels.com/video/cheonggyecheon-stream-19847005/) and [trains crossing the Han River](https://www.pexels.com/ko-kr/video/12079562/).
 - Paul Bill — [Vibrant Nightlife in Bustling Seoul Street](https://www.pexels.com/video/vibrant-nightlife-in-bustling-seoul-street-31801696/).
 
@@ -126,6 +127,7 @@ English narration and the two dialogue voices were generated locally with [Kokor
 
 # Continuum Premium: Rome / Italian (30 seconds)
 
+- [Espresso machine pouring coffee into a cup](https://www.pexels.com/video/a-machine-pouring-coffee-in-a-cup-9399042/), Nathan Baldwin, and [espresso pouring into a ceramic cup](https://www.pexels.com/video/close-up-of-an-espresso-machine-pouring-coffee-into-a-ceramic-cup-14916793/), thiago japyassu. Illustrative macro inserts, not represented as recorded in Rome.
 - [Historic Rome cityscape](https://www.pexels.com/video/breathtaking-aerial-view-of-historic-rome-cityscape-35853127/), Valentina Bešker.
 - [Aerial view of a bustling Roman street](https://www.pexels.com/video/aerial-view-of-bustling-roman-street-40886984/), Paul Bredt.
 - [Scenic Rome street with Italian architecture](https://www.pexels.com/video/scenic-rome-street-view-with-italian-architecture-33164290/), Ariadne Barroso.

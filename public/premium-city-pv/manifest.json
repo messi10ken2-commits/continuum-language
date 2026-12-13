@@ -14,8 +14,8 @@
   "pt": {
     "city": "São Paulo",
     "seconds": 30,
-    "bytes": 3604658,
-    "sha256": "77b3e4f880ad35f693f148fc361a035e84929bf7681b5ed94f537f9a45ff008e"
+    "bytes": 3455432,
+    "sha256": "cf197c8f17754b3491808723a42d2a96ac825ad228a711554fb1d544846bf431"
   },
   "fr": {
     "city": "Paris",
@@ -26,26 +26,26 @@
   "ko": {
     "city": "Seoul",
     "seconds": 30,
-    "bytes": 3774890,
-    "sha256": "ecf3c1c2151706a702b7d7cdda4ce21431009eb721bde7d25c8b787e48258229"
+    "bytes": 3812810,
+    "sha256": "0a86f8bd998cabf349f2d151e54abfc312daac1b25d495792c773c8ac937a964"
   },
   "zh": {
     "city": "Shanghai",
     "seconds": 30,
-    "bytes": 3615026,
-    "sha256": "db8870e56e0048320fd9e83d5bb160596f9a0c5614aa5954e2edc66bcd276e79"
+    "bytes": 3758094,
+    "sha256": "95eb944fcb218efb5e265c8d92413b374be3269d85133c51bba11a78c42f7065"
   },
   "en": {
     "city": "New York",
     "seconds": 30,
-    "bytes": 3570228,
-    "sha256": "8bf7c56a6431668a1cb96c8d6ffebd60c7dca817e0294ebcb555f78ac49905e4"
+    "bytes": 3472835,
+    "sha256": "29c151e5688aff4352cc8838c8524a87cb4c8e947b7bee8195e19159c0092916"
   },
   "it": {
     "city": "Rome",
     "seconds": 30,
-    "bytes": 3214959,
-    "sha256": "c15c07864c8c0269ccfaf8bcaa6582a42024c3f01125f8a33d6657e3de0666dc"
+    "bytes": 3214458,
+    "sha256": "e79632fbd18aa3df371456f1f6aa2713c671366877d420e3183453fdf8b69185"
   },
   "de": {
     "city": "Berlin",

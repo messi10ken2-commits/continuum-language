@@ -2,7 +2,7 @@
 import {createServer} from 'vite';import {webkit,chromium} from 'playwright';import assert from 'node:assert/strict';import {mkdir} from 'node:fs/promises';
 const entry="import '/native-ios.css';import React from 'react';import{createRoot}from'react-dom/client';import{LessonPromotion}from'/LessonMilestone.jsx';import PremiumCityPreview from'/PremiumCityPreview.jsx';window.Capacitor.isNativePlatform=()=>true;window.Capacitor.getPlatform=()=>new URLSearchParams(location.search).get('platform')||'android';function Fixture(){React.useEffect(()=>{window.adFixtureReady=true},[]);let [city,setCity]=React.useState(new URLSearchParams(location.search).get('preview'));window.adPreviewLanguage=setCity;return React.createElement(React.Fragment,null,city&&React.createElement(PremiumCityPreview,{language:city}),React.createElement(LessonPromotion,{user:{id:'ad-qa',role:'learner'}}))}createRoot(document.getElementById('root')).render(React.createElement(Fixture));";
 const server=await createServer({configFile:false,plugins:[{name:'forced-ad-fixture',resolveId(id){if(id==='virtual:forced-ad')return '\0forced-ad';},load(id){if(id==='\0forced-ad')return entry;}}],optimizeDeps:{noDiscovery:true,include:['react','react/jsx-dev-runtime','react/jsx-runtime','react-dom','react-dom/client','lucide-react']},server:{host:'127.0.0.1',port:0,hmr:false},appType:'custom'});
-server.middlewares.use('/__forced-ad',(_req,res)=>{res.setHeader('Content-Type','text/html');res.end(`<!doctype html><html class="continuum-native"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script>const query=new URLSearchParams(location.search);window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>query.get('platform')||'android'};localStorage.setItem('continuumInterfaceLanguage',query.get('locale')||'en');if(!query.has('reuse'))localStorage.setItem('continuum-lesson-promotion:ad-qa',JSON.stringify({recent:[],count:0,pending:query.has('preview')?0:1}));window.addEventListener('continuum-native-navigation',e=>window.adReportDestination=e.detail);</script><script type="module" src="/@id/virtual:forced-ad"></script></body></html>`)});
+server.middlewares.use('/__forced-ad',(_req,res)=>{res.setHeader('Content-Type','text/html');res.end(`<!doctype html><html class="continuum-native"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script>const query=new URLSearchParams(location.search);window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>query.get('platform')||'android'};localStorage.setItem('continuumInterfaceLanguage',query.get('locale')||'en');document.documentElement.dir=query.get('locale')==='ar'?'rtl':'ltr';if(!query.has('reuse'))localStorage.setItem('continuum-lesson-promotion:ad-qa',JSON.stringify({recent:[],count:0,pending:query.has('preview')?0:1}));window.addEventListener('continuum-native-navigation',e=>window.adReportDestination=e.detail);</script><script type="module" src="/@id/virtual:forced-ad"></script></body></html>`)});
 let browser;try{
  await server.listen();browser=process.env.AD_QA_BROWSER==='chromium'?await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}):await webkit.launch({headless:true});const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/api/billing',r=>r.fulfill({json:{membership:{adFree:false}}}));const base='http://127.0.0.1:'+server.httpServer.address().port+'/__forced-ad';const dialog=page.locator('dialog.lesson-milestone-premium');await mkdir('.media-build/native-fixes',{recursive:true});
  for(const locale of ['en','ja','ar'])for(const [width,height] of [[320,568],[390,844],[844,390]]){
@@ -47,7 +47,7 @@ let browser;try{
  await page.route('**/api/billing',r=>r.fulfill({json:{membership:{adFree:true}}}));
  await page.evaluate(()=>window.dispatchEvent(new Event('continuum-membership-changed')));
  await dialog.waitFor({state:'detached'});
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('continuum-lesson-promotion:ad-qa')).pending),0);
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('continuum-lesson-promotion:ad-qa')).pending===0);
  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('continuum-lesson-completed',{detail:{userId:'ad-qa',id:'ios-premium-lesson'}})));
  assert.equal(await dialog.count(),0);
 
@@ -123,6 +123,7 @@ let browser;try{
     assert.ok(w>=44&&h>=44&&x>=0&&y>=0&&x+w<=width+1&&y+h<=height+1,selector+' must be visibly reachable');
    }
   }
+  await page.screenshot({path:'.media-build/native-fixes/ad-live-tokyo.png'});
   await dialog.locator('.milestone-report').click();await dialog.waitFor({state:'detached'});
   assert.deepEqual(await page.evaluate(()=>window.adReportDestination),{type:'report-ad',creativeId:'ja'});
  }
