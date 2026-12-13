@@ -2,6 +2,7 @@ import BrandIcon,{BrandLoader} from './BrandIcon.jsx';
 import WorldLearningEvidence from './WorldLearningEvidence.jsx';
 import {destinationFromURL,queueAppDestination,consumeAppDestination,clearAppDestination} from './app-destinations.mjs';
 import {LessonPromotion} from './LessonMilestone.jsx';
+import {lessonPromotionCreative} from './lesson-promotion.mjs';
 import {CompanionAvatar} from './CompanionAvatar.jsx';
 import {IllustratedHeader,IllustratedOverview} from './IllustratedDesign.jsx';
 import {savedTimelineEvents} from './saved-timeline.mjs';
@@ -345,11 +346,23 @@ function App(){
  const mobileNav=teacher?nav:profileRecord?.owner?[...learnerNavigation,'Admin']:learnerNavigation;
  const activePrimary=tab==='Admin'&&profileRecord?.owner?'Admin':tab==='Support'?'Account':teacher?tab:learnerPrimaryTab(tab);
  const icons={'Support':MessageCircle,'Admin':CheckCircle2,'Review teachers':CheckCircle2,'Overview':LayoutDashboard,'Learn':BookOpen,'Practice Studio':Sparkles,'Level test':Award,'My classes':CalendarDays,'Learning memory':NotebookPen,'Class notes':NotebookPen,'Assignments':Target,'Account':Users};
- const navigate=n=>{setTab(n);setActiveLesson(null);window.scrollTo({top:0,behavior:'smooth'})};
+ const [adReport,setAdReport]=useState(null);
+ const navigate=n=>{if(n!=='Support')setAdReport(null);setTab(n);setActiveLesson(null);window.scrollTo({top:0,behavior:'smooth'})};
+ useEffect(()=>{if(tab!=='Support')setAdReport(null)},[tab]);
  useEffect(()=>{
   const expired=()=>{setClassDestination(null);accountRevision.current++;setAuthReady(true);setUser(null);setPracticeHistory([]);setNotes([]);setAssessment(null);setRole('learner');setWelcome(false);setActiveLesson(null);setTab('Account');};
   const reconnect=()=>{const revision=++accountRevision.current;void api('/auth/me').then(async data=>{if(revision!==accountRevision.current)return;if(data.user){setUser(data.user);setRole(data.user.role);if(data.user.role==='learner'){const history=await api('/practice');if(revision===accountRevision.current)setPracticeHistory(history.attempts);}}else expired();setAuthError('');}).catch(()=>{}).finally(()=>{if(revision===accountRevision.current)setAuthReady(true)});};
-  const nativeNavigation=event=>{const destination={account:'Account',support:'Support','report-ad':'Support',classes:'My classes',learn:'Learn'}[event.detail];if(destination&&(!activeLesson||event.detail==='report-ad'))navigate(destination);};
+  const nativeNavigation=event=>{
+   const detail=event.detail,type=typeof detail==='string'?detail:detail?.type;
+   const destination={account:'Account',support:'Support','report-ad':'Support',classes:'My classes',learn:'Learn'}[type];
+   if(destination&&(!activeLesson||type==='report-ad')){
+    if(type==='report-ad'){
+     const creative=lessonPromotionCreative(detail?.creativeId);
+     setAdReport(creative?{id:creative.id,subject:t('Advertisement')+' · '+creative.city}:null);
+    }
+    navigate(destination);
+   }
+  };
   window.addEventListener('continuum-session-expired',expired);window.addEventListener('continuum-native-navigation',nativeNavigation);
   window.addEventListener('continuum-native-resume',reconnect);window.addEventListener('online',reconnect);
   return()=>{window.removeEventListener('continuum-session-expired',expired);window.removeEventListener('continuum-native-navigation',nativeNavigation);window.removeEventListener('continuum-native-resume',reconnect);window.removeEventListener('online',reconnect);};
@@ -368,7 +381,7 @@ function App(){
  // A remembered welcome visit never grants guest access.
  if(!authReady||!user)return <div className={'entry-shell continuum-ui ui-'+layout}><header><div className="brand"><div className="logo"><BrandIcon/></div><span>{uiText("Continuum")}<small>{uiText("Learn with Flow")}</small></span></div><div className="entry-controls"><InterfaceLanguagePicker compact/><JourneyLayoutPicker compact/></div></header><main className="entry-content">{authError&&<p className="auth-error" role="alert">{uiText(authError)}</p>}{!authReady?<section className="panel account-loading"><BrandLoader/>{uiText("Connecting to your account…")}</section>:welcome?<Welcome onChoose={r=>chooseWelcome(r)} onSignIn={()=>chooseWelcome('learner','login')}/>:<><button className="text-button" onClick={()=>setWelcome(true)}>{uiText("← Back to welcome")}</button>{authChoice.mode==='register'&&authChoice.role==='learner'?<JourneyOnboarding renderAccount={draft=><Account initialMode="register" initialRole="learner" user={null} onLogin={(person,meta)=>finishJourney(person,meta,draft)} deviceHistory={[]}/>}/>:<Account key={authChoice.mode+authChoice.role} initialMode={authChoice.mode} initialRole={authChoice.role} user={null} onLogin={signedIn} deviceHistory={[]}/>}</>}<PolicyLinks/></main></div>;
  let page;
- if(tab==='Support')page=<SupportInbox key={user.id} user={user} owner={!!profileRecord?.owner}/>;
+ if(tab==='Support')page=<SupportInbox key={user.id+':'+(adReport?.id||'general')} user={user} owner={!!profileRecord?.owner} adReportSubject={adReport?.subject}/>;
  else if(!profileReady)page=<section className="panel"><h2>{uiText(profileError?'Profile unavailable':'Loading your profile…')}</h2>{profileError&&<><p role="alert">{uiText(profileError)}</p><button onClick={()=>setProfileRetry(x=>x+1)}>{uiText("Try again")}</button><button className="text-button" onClick={signedOut}>{uiText("Sign out")}</button></>}</section>;
  else if(user&&(needsProfile||tab==='Profile'))page=<><div className="onboarding-exit"><button className="text-button" onClick={()=>navigate('Support')}>{uiText("Contact support")}</button><button className="text-button" onClick={signedOut}>{uiText("Sign out")}</button></div>{user.role==='learner'&&!profileRecord?.profile?<JourneyOnboarding user={user} onSave={profile=>profileRequest('/profile','PUT',{profile})} onSaved={saveProfile}/>:<ProfileEditor key={user.id} user={user} record={profileRecord} onSaved={saveProfile} onCancel={needsProfile?undefined:()=>navigate('Account')}/>}</>;
  else if(['Admin','Review teachers'].includes(tab)&&profileRecord?.reviewer)page=profileRecord.owner?<OwnerDashboard key={user.id} user={user}/>:<ReviewDashboard owner={false}/>;

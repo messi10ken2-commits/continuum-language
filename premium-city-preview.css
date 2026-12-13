@@ -1,0 +1,36 @@
+.premium-city-preview {
+ display: grid;
+ gap: .85rem;
+ min-width: 0;
+ padding: clamp(.8rem, 3vw, 1.25rem);
+ border: 1px solid currentColor;
+ border-color: color-mix(in srgb, currentColor 15%, transparent);
+ border-radius: 1rem;
+}
+.premium-city-preview-heading {
+ display: flex;
+ flex-wrap: wrap;
+ align-items: center;
+ justify-content: space-between;
+ gap: .75rem;
+}
+.premium-city-preview h3 {margin: .15rem 0 0;}
+.premium-city-preview button {
+ display: inline-flex;
+ align-items: center;
+ gap: .45rem;
+ min-height: 44px;
+ text-align: start;
+}
+.premium-city-preview button svg {flex: none;}
+.premium-city-preview video {
+ display: block;
+ margin-inline: auto;
+ width: min(100%, 420px);
+ max-height: min(64dvh, 640px);
+ aspect-ratio: 9 / 16;
+ object-fit: contain;
+ border-radius: .8rem;
+ background: #120d20;
+}
+.store-plan.premium-offer .premium-city-preview {margin-block: .95rem;}

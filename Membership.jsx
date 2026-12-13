@@ -2,6 +2,7 @@ import {SettingsAction} from './SettingsControls.jsx';
 import {RotateCcw,FileText,Shield} from 'lucide-react';
 import {Check, MessageCircle, ChartNoAxesColumnIncreasing, ClipboardCheck, Video, MapPin} from 'lucide-react';
 import PremiumGuide from './PremiumGuide.jsx';
+import PremiumCityPreview from './PremiumCityPreview.jsx';
 import PremiumHero from './PremiumHero.jsx';
 import AppleSubscriptionPurchase from './AppleSubscriptionPurchase.jsx';
 import {InvitationAdmin,InvitationRedeem} from './PremiumAccess.jsx';
@@ -53,6 +54,7 @@ export default function Membership({user,initialData=null,onLearn,focusOffer=fal
      <p className="premium-offer-pace">{t('At your pace, a little further.')}</p>
      <details className="premium-offer-details"><summary>{t('Premium benefits')}</summary><PlanFeatures premium/>
      {!isNativeIOS()&&<div className="store-plan-purchase"><strong>{t('Monthly')} · {t('Yearly')}</strong><p>{t('Store purchases are in preparation. The app will show local prices, eligible trials and renewal terms before purchase.')}</p><span>{t('App Store')}</span><span>{t('Google Play')}</span></div>}</details>
+     <PremiumCityPreview language={language}/>
      {isNativeIOS()&&<AppleSubscriptionPurchase user={user}/>}
     </div>
    </article>

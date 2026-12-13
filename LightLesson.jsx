@@ -10,7 +10,7 @@ import React,{forwardRef,useEffect,useImperativeHandle,useLayoutEffect,useMemo,u
 import {ArrowRight,CheckCircle2,Lightbulb,Flame,Star,BookOpenCheck,Headphones,X} from 'lucide-react';
 import {t,tf,interfaceLanguage} from './interface-runtime.mjs';
 import LessonText,{AnswerMeaning} from './LessonText.jsx';
-import {primeLessonQuestion} from './interface-runtime.mjs';
+import {primeLessonQuestion,primeExplanation} from './interface-runtime.mjs';
 import {lightActivities,lightAnswer,lightCorrect,lightLessonVersion,lightLessonPassed,validLightState} from './light-learning-model.mjs';
 import {nextLightLesson,lightRoute} from './light-route.mjs';
 import {getLesson} from './course.mjs';
@@ -140,7 +140,15 @@ export default forwardRef(function LightLesson({lesson,user,suspended,onExit,onS
  const exit=async()=>{if(await persist()){stopSentenceAudio();onExit()}};
  const next=async()=>{const a=activities[state.steps.length],answer=a.type==='observe'?true:lightAnswer(a,state.choice);if(!lightCorrect(a,answer))return;prepareFeedbackSound({retry:true});const value={...blank(state.version),steps:[...state.steps,{answer,hint:state.hint,missed:!!state.missed}]};if(await persist(value)){stopSentenceAudio();if(value.steps.length===activities.length){setFinishedHere(true);setPhase('result')}}};
  const restart=()=>{setRecord({id:crypto.randomUUID(),revision:0});setState(blank());setFinishedHere(false);setPhase('intro');setError('')};
- useEffect(()=>{for(const activity of activities.slice(state.steps.length,state.steps.length+2))primeLessonQuestion(activity.question,language);},[activities,state.steps.length,language]);
+ const displayLocale=interfaceLanguage();
+ useEffect(()=>{
+  for(const activity of activities.slice(state.steps.length,state.steps.length+2)){
+   const details=lightDisplayDetails(activity,language);
+   const meaning=lightAnswerMeaning(activity,language,details);
+   primeExplanation(meaning,details.note,language);
+   primeLessonQuestion(activity.question,language,{includeExplanation:false});
+  }
+ },[activities,state.steps.length,language,displayLocale]);
  const a=activities[state.steps.length],good=a&&lightCorrect(a,lightAnswer(a,state.choice)),nextLesson=passed?nextLightLesson(lesson):null;
  const choose=value=>{if(state.checked&&!good)setState(s=>({...s,choice:value,checked:false}));else setState(s=>({...s,choice:value}))};
  const combo=state.missed?0:evidence.combo+(state.checked&&good?1:0);

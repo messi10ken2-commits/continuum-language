@@ -27,7 +27,20 @@ export function lightAnswerMeaning(activity,sourceLanguage,{nativeAnswer,spoken,
  return {text:target.trim(),scope:answerMeaningScope(activity.question?.answerLocale||activity.locale||activity.audioLocale||sourceLanguage)};
 }
 const reviewed={
- 'feedback:es':{'El camino es más largo; sin embargo, es más seguro.':{
+ 'feedback:es':{
+ 'Estudio para viajar. Gracias por tu ayuda.':{
+  ja:'旅行するために勉強しています。手伝ってくれてありがとう。',en:'I study so I can travel. Thanks for your help.',
+  pt:'Estudo para viajar. Agradeço pela sua ajuda.',zh:'我为了旅行而学习。谢谢你的帮助。',fr:'J’étudie pour pouvoir voyager. Merci pour ton aide.',
+  ko:'여행하려고 공부해요. 도와줘서 고마워요.',id:'Saya belajar agar bisa bepergian. Terima kasih atas bantuanmu.',
+  ru:'Я учусь, чтобы путешествовать. Спасибо за помощь.',ar:'أدرس لكي أسافر. شكرًا لمساعدتك.'
+ },
+ 'Voy a la biblioteca para estudiar.':{
+  ja:'勉強するために図書館へ行きます。',en:'I’m going to the library to study.',
+  pt:'Vou à biblioteca para estudar.',zh:'我去图书馆学习。',fr:'Je vais à la bibliothèque pour étudier.',
+  ko:'공부하러 도서관에 가요.',id:'Saya pergi ke perpustakaan untuk belajar.',
+  ru:'Я иду в библиотеку, чтобы позаниматься.',ar:'أذهب إلى المكتبة لأدرس.'
+ },
+ 'El camino es más largo; sin embargo, es más seguro.':{
   en:'The route is longer, but it is safer.',ja:'その道は遠回りですが、より安全です。',
   pt:'O caminho é mais longo, mas é mais seguro.',zh:'这条路更远，但更安全。',
   fr:'Le trajet est plus long, mais il est plus sûr.',ko:'그 길은 더 멀지만 더 안전해요.',
