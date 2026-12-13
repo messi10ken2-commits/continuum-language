@@ -12,7 +12,7 @@ const text={
  london:{coffee:'TEA · COFFEE',market:'PRODUCE · LOCAL MAKERS',books:'FICTION · READING ROOM',music:'LISTENING ROOM',community:'COMMUNITY ASSEMBLY',exit:'EXIT',cash:'PLEASE ORDER AT THE BAR',shelves:['PROVISIONS','LOCAL GIFTS','BAKERY'],food:'FISH & CHIPS · VEGETABLE PIE'},
  madrid:{coffee:'CAFÉ CON LECHE · TOSTADAS',market:'BOCADILLOS · FRUTA · CONSERVAS',books:'RELATOS · TERTULIA',music:'GUITARRA · RITMO · TALLER',community:'LECTURA · ENCUENTRO VECINAL',exit:'SALIDA',cash:'PEDIDOS · CAJA',shelves:['LITERATURA','VIAJES','POESÍA'],food:'TORTILLA · QUESO · PAN'},
  barcelona:{coffee:'CAFÈ · PA AMB TOMÀQUET',market:'FRUITA · CERÀMICA · PRODUCTES LOCALS',books:'LLIBRES · ART',music:'MÚSICA · TALLER',community:'CENTRE CÍVIC',exit:'SORTIDA',cash:'COMANDES · CAIXA',shelves:['FRUITA','CONSERVES','CERÀMICA'],food:'TAPES · VERDURES · PEIX'},
- 'sao-paulo':{coffee:'CAFÉ COADO · PÃO DE QUEIJO',market:'FRUTA · CAFÉ · SANDUÍCHES',books:'LITERATURA · ARQUITETURA',music:'VIOLÃO · PERCUSSÃO',community:'LEITURA · MÚSICA · COMUNIDADE',exit:'SAÍDA',cash:'PEDIDOS · RETIRADA',shelves:['LITERATURA','CULTURA','ARQUITETURA'],food:'PADARIA · FORNO DO DIA'},
+ 'sao-paulo':{coffee:'CAFÉ COADO · PÃO DE QUEIJO',market:'FRUTA · CAFÉ · SANDUÍCHES',books:'LITERATURA · ARQUITETURA',music:'VIOLÃO · PERCUSSÃO',community:'LEITURA · MÚSICA · COMUNIDADE',exit:'SAÍDA',cash:'PEDIDOS · RETIRADA',shelves:['FRUTAS','CAFÉ','PADARIA'],food:'PADARIA · FORNO DO DIA'},
  lisboa:{coffee:'CAFÉ · CHÁ · PASTÉIS DE NATA',market:'FRUTA · CONSERVAS · CERÂMICA',books:'ALFARRABISTA',music:'MÚSICA DO BAIRRO',community:'ASSOCIAÇÃO DO BAIRRO',exit:'SAÍDA',cash:'PEDIDOS AO BALCÃO',shelves:['FRUTA','CONSERVAS','CERÂMICA'],food:'PASTÉIS DE NATA · CANELA'}
 };
 function frameWindow(c,x,y,z,w=2.3,h=2.8){const {b,d,glass}=c;b(d.trim,[x,y,z],[w+.2,h+.2,.15]);b(glass,[x,y,z+.1],[w,h,.05]);for(const dx of[-w/2,0,w/2])b(d.trim,[x+dx,y,z+.17],[.055,h,.06]);b(d.trim,[x,y,z+.17],[w,.055,.06]);}
@@ -86,7 +86,11 @@ function shopRoom(c,city,place,labels){
  for(const side of[-1,1])display(c,side*4.4,-.2,city.id==='new-york'?'bread':city.id==='madrid'?'pantry':side>0?'coffee':'fruit',3);
  c.meshes.sign(c.root,labels.market,[0,3.85,-5.92],8,city.accent);
  for(const side of(city.id==='madrid'?[]:[-1])){b(d.metal,[side*6.7,1.2,-.2],[.3,2.4,5]);b(c.glass,[side*6.5,1.4,-.2],[.04,1.7,4.7]);}
- for(const side of[-1,1])c.meshes.sign(c.root,labels.shelves[side<0?0:2],[side*4.8,3.3,-5.92],2.6,city.accent);
+ // Place category signs on the side walls, clear of the rear menu board.
+ for(const side of[-1,1]){
+  const category=c.meshes.sign(c.root,labels.shelves[side<0?0:2],[side*6.88,3.3,-2.8],2.6,city.accent);
+  category.rotation.y=-side*Math.PI/2;
+ }
 }
 function cultureRoom(c,city,place,labels){
  const {d,b,bar}=c,books=place.style==='books',music=place.style==='music';
