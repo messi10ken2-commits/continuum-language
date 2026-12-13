@@ -48,3 +48,15 @@ test('each language renders its own town, reward art, and the selected companion
   assert.equal(scenes.size,learningLanguageIds.length);
  }finally{await vite.close()}
 });
+
+test('Light feedback renders a Spanish model as learning material even when confirmation choices use the display language',async()=>{
+ const vite=await createServer({configFile:false,server:{middlewareMode:true,watch:null,hmr:false},appType:'custom'});
+ try{
+  const {LightAnswerDetails}=await vite.ssrLoadModule('/LightLesson.jsx');
+  const runtime=await vite.ssrLoadModule('/interface-runtime.mjs');runtime.setInterfaceLanguage('ja',{persist:false});
+  const activity={type:'confirm',model:'Por eso',meaning:'Por eso',optionsNative:false,locale:'es-ES',question:{options:['Por eso','Aunque','Mientras'],answer:0,optionsLang:'es-ES',note:''}};
+  const html=renderToStaticMarkup(React.createElement(LightAnswerDetails,{activity,language:'es'}));
+  assert.match(html,/lang="es-ES"[^>]*>Por eso/);
+  assert.ok(!html.includes('data-translation-state'));
+ }finally{await vite.close()}
+});

@@ -95,8 +95,8 @@ test('malformed translation groups retry individually, preserve source order and
  }finally{if(oldOpen===undefined)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=oldOpen;if(oldGemini===undefined)delete process.env.GEMINI_API_KEY;else process.env.GEMINI_API_KEY=oldGemini;}
 });
 
-test('Gemini translation shares the configured working text model and normalizes its resource name',async()=>{
+test('Gemini translation uses a supported default independently of assessment configuration',async()=>{
  const original=Object.fromEntries(['OPENAI_API_KEY','GEMINI_API_KEY','GEMINI_TRANSLATION_MODEL','GEMINI_ASSESSMENT_MODEL'].map(k=>[k,process.env[k]]));
  delete process.env.OPENAI_API_KEY;delete process.env.GEMINI_TRANSLATION_MODEL;process.env.GEMINI_API_KEY='synthetic';process.env.GEMINI_ASSESSMENT_MODEL='models/configured-text-model';
- try{const result=await translateBatch([{text:'Choose a reply.',protectedValues:[]}],'ja',{fetchImpl:async(url)=>{assert.ok(String(url).includes('/models/configured-text-model:generateContent'));return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({translations:['返事を選ぼう。']})}]}}]});}});assert.deepEqual(result,['返事を選ぼう。']);}finally{for(const [key,value] of Object.entries(original))if(value===undefined)delete process.env[key];else process.env[key]=value;}
+ try{const result=await translateBatch([{text:'Choose a reply.',protectedValues:[]}],'ja',{fetchImpl:async(url)=>{assert.ok(String(url).includes('/models/gemini-3.8-flash:generateContent'));return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({translations:['返事を選ぼう。']})}]}}]});}});assert.deepEqual(result,['返事を選ぼう。']);}finally{for(const [key,value] of Object.entries(original))if(value===undefined)delete process.env[key];else process.env[key]=value;}
 });

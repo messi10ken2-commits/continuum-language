@@ -40,3 +40,12 @@ test('small translation requests share the former six-provider-worker budget wit
  try{for(let i=0;i<100&&calls<6;i++)await new Promise(r=>setTimeout(r,3));assert.equal(calls,6);await assert.rejects(call(locales[6]),{status:429});assert.equal(calls,6);}
  finally{release();await Promise.all(work);}
 });
+
+test('provider failure retains reviewed translations from the same response',async()=>{
+ const missing=uiSources.find(text=>{const s=translationSource(text);return s&&!protectSource(s).values.length&&!reviewedTranslation(text,'ja')&&!interfaceCopy[text]?.ja;});
+ const ready=uiSources.find(text=>translationSource(text)&&(reviewedTranslation(text,'ja')||interfaceCopy[text]?.ja));assert.ok(missing&&ready);
+ let result;
+ await handleLocalization({route:'/api/localization',req:{method:'POST'},res:{},pool:{query:async()=>({rows:[]})},required:async()=>({id:'test'}),json:async()=>({locale:'ja',items:[{text:ready},{text:missing}]}),send:(res,status,data)=>{assert.equal(status,200);result=data;},fail:(status,message)=>{throw Error(status+': '+message)},limited(){},translate:async()=>{throw Error('temporary provider failure')}});
+ assert.equal(result.translations.length,1);
+ assert.equal(result.translations[0].id,translationKey(ready));
+});

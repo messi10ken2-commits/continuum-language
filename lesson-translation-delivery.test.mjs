@@ -7,3 +7,23 @@ test('a failed phrase is isolated to one request while other lesson translations
  try{const r=await import('./interface-runtime.mjs?lesson-delivery-isolation');await r.bindInterfaceAccount({id:'local-test'});for(const text of candidates)r.t(text,'es');for(let i=0;i<100&&r.interfaceStatus().running;i++)await new Promise(done=>setTimeout(done,3));assert.equal(r.lessonTranslationState(candidates[0],'es').status,'unavailable');for(const text of candidates.slice(1))assert.equal(r.lessonTranslationState(text,'es').status,'ready');assert.ok(requests.some(items=>items.length===1));assert.ok(requests.every(items=>items.length<=4));assert.ok(requests.length<=8,'retries must remain bounded');}
  finally{globalThis.fetch=oldFetch;if(oldStorage===undefined)delete globalThis.localStorage;else globalThis.localStorage=oldStorage;}
 });
+
+test('a warning describes only visible untranslated copy and transient network errors retry once',async()=>{
+ const oldFetch=globalThis.fetch,oldStorage=globalThis.localStorage;let attempts=0;
+ globalThis.localStorage={getItem:()=>null,setItem(){}};
+ globalThis.fetch=async(url,init)=>{
+  if(url==='/api/interface-language')return {ok:true,json:async()=>({language:'ja'})};
+  attempts++;if(attempts===1)throw new TypeError('Network interrupted');
+  return {ok:false,status:503};
+ };
+ try{
+  const r=await import('./interface-runtime.mjs?visible-translation-failure');await r.bindInterfaceAccount({id:'test'});
+  r.t(candidates[0],'es');
+  for(let i=0;i<100&&r.interfaceStatus().running;i++)await new Promise(done=>setTimeout(done,3));
+  assert.equal(attempts,2);
+  assert.equal(r.interfaceStatus({visibleTexts:['翻訳済みの画面です。']}).failed,false);
+  assert.equal(r.interfaceStatus({visibleTexts:[candidates[0]]}).failed,true);
+  r.setInterfaceLanguage('fr',{persist:false});
+  assert.equal(r.interfaceStatus().failed,false);
+ }finally{globalThis.fetch=oldFetch;if(oldStorage===undefined)delete globalThis.localStorage;else globalThis.localStorage=oldStorage;}
+});

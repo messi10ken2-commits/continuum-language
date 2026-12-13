@@ -36,7 +36,7 @@ async function translateChunk(sources,locale,{fetchImpl,deadline}){
   if(!r.ok)await providerFailure(r,'OpenAI');const d=await r.json();return finish(d.choices?.[0]?.message?.content);
  }catch(e){console.warn('Interface translation attempt failed',JSON.stringify({provider:'OpenAI',kind:e.name,status:e.providerStatus||null,code:e.providerCode||(e.translationFormat?'invalid_translation':null)}));formatFailure||=!!e.translationFormat;last=e;}}
  if(process.env.GEMINI_API_KEY&&Date.now()<deadline){try{
-  const model=(process.env.GEMINI_TRANSLATION_MODEL||process.env.GEMINI_ASSESSMENT_MODEL||'gemini-2.5-flash').replace(/^models\//,'');
+  const model=(process.env.GEMINI_TRANSLATION_MODEL||'gemini-3.8-flash').replace(/^models\//,'');
   const r=await meteredFetch(fetchImpl, `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'x-goog-api-key':process.env.GEMINI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:editorialInstruction}]},contents:[{role:'user',parts:[{text:input}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}}),signal:timeout()});
   if(!r.ok)await providerFailure(r,'Gemini');const d=await r.json();return finish(d.candidates?.[0]?.content?.parts?.map(x=>x.text||'').join(''));
  }catch(e){console.warn('Interface translation attempt failed',JSON.stringify({provider:'Gemini',kind:e.name,status:e.providerStatus||null,code:e.providerCode||(e.translationFormat?'invalid_translation':null)}));formatFailure||=!!e.translationFormat;last=e;}}
@@ -103,7 +103,11 @@ export async function handleLocalization({route,req,res,pool,required,json,send,
    fresh.forEach((item,index)=>{const entry=work.then(translated=>translated[index]);pending.set(item.cacheKey,entry);entry.finally(()=>{if(pending.get(item.cacheKey)===entry)pending.delete(item.cacheKey);}).catch(()=>{});});
    work.finally(()=>{active-=weight;}).catch(()=>{});
   }
-  try{const translated=await Promise.all(missing.map(item=>pending.get(item.cacheKey)));missing.forEach((item,index)=>{remember(memory,item.cacheKey,translated[index]);output.push({id:item.id,text:translated[index]});});}catch{fail(503,'Translation is temporarily unavailable. Original text is still available.');}
+  try{const translated=await Promise.all(missing.map(item=>pending.get(item.cacheKey)));missing.forEach((item,index)=>{remember(memory,item.cacheKey,translated[index]);output.push({id:item.id,text:translated[index]});});}catch{
+   // Cached/reviewed translations still belong to this response even if an
+   // unrelated provider request fails. Clients retry only the missing entries.
+   if(!output.length)fail(503,'Translation is temporarily unavailable. Original text is still available.');
+  }
  }
  send(res,200,{translations:output});return true;
 }

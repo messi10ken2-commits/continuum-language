@@ -1,3 +1,4 @@
+import {displayLanguageOptions} from './answer-language.mjs';
 import {uniqueAnswerDetail,explanationAfterModel} from './lesson-answer-details.mjs';
 import ImmersiveMaterial from './ImmersiveMaterial.jsx';
 import {useLightMotion} from './light-motion.mjs';
@@ -218,9 +219,10 @@ function spokenText(a){
 export function LightAnswerDetails({activity:a,language}){
  const spoken=spokenText(a),answer=uniqueAnswerDetail(a.type==='build'?a.model:a.meaning,spoken);
  const note=uniqueAnswerDetail(a.question?.note||a.guidance,spoken,answer,a.model);
+ const nativeAnswer=a.optionsNative||a.meaningNative||a.type==='build'||answer===a.model&&a.question&&!displayLanguageOptions(a.question,{language});
  return <div className="town-answer-detail">
   {spoken&&<p lang={a.audioLocale||a.locale} dir="auto">{spoken}</p>}
-  {answer&&answer!==spoken&&<p>{a.optionsNative||a.meaningNative||a.type==='build'?<span lang={a.locale} dir="auto">{answer}</span>:<LessonText text={answer} language={language}/>}</p>}
+  {answer&&answer!==spoken&&<p>{nativeAnswer?<span lang={a.locale} dir="auto">{answer}</span>:<LessonText text={answer} language={language}/>}</p>}
   {note&&<p><LessonText text={note} language={language}>{value=>explanationAfterModel(value,spoken,answer,a.model)}</LessonText></p>}
  </div>;
 }
