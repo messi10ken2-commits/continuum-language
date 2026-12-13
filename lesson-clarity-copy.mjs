@@ -1,4 +1,4 @@
-import {focusedListeningFeedback,focusedReasonFeedback} from './focused-listening-feedback.mjs';
+import {focusedListeningFeedback,focusedReasonFeedback,expandedListeningFeedback,expandedReasonFeedback} from './focused-listening-feedback.mjs';
 const rows=[
  ['Write only the missing word or phrase.','空欄に入る語句だけを入力してください。','Escribe solo la palabra o expresión que falta.','Digite apenas a palavra ou expressão que falta.','只填写空缺的单词或短语。','Écrivez uniquement le mot ou le groupe de mots manquant.'],
  ['Choose the matching word or phrase.','意味に合う語句を選んでください。','Elige la palabra o expresión que corresponde.','Escolha a palavra ou expressão correspondente.','选择对应的单词或短语。','Choisissez le mot ou le groupe de mots qui correspond.'],
@@ -64,3 +64,11 @@ const listeningJapanese=[
 const listeningSources=[...Object.values(focusedListeningFeedback).flat(),...Object.values(focusedReasonFeedback)];
 if(listeningSources.length!==listeningJapanese.length)throw Error('Missing listening feedback translation');
 for(let i=0;i<listeningSources.length;i++)lessonClarityCopy.ja[listeningSources[i]]=listeningJapanese[i];
+
+Object.assign(lessonClarityCopy.ja,{
+ [expandedListeningFeedback.interview[0]]:'面接は火曜日の午後2時です。火曜日の10時や木曜日の2時ではありません。',
+ [expandedListeningFeedback.travel[2]]:'遅い到着時刻の案内を受け取るため、予約番号を送ります。新たな支払いは不要です。',
+ [expandedReasonFeedback.confirmation]:'取り決めの受け取り方に違いが出ないよう、書面での確認を求めています。',
+ [expandedReasonFeedback.availability]:'スタッフと部屋の空き状況が条件です。支払いだけで実施が保証されるわけではありません。',
+ [expandedReasonFeedback.delay]:'スタッフや部屋に空きがなければ、翌週まで待つ必要があります。'
+});

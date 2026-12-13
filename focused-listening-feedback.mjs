@@ -34,3 +34,20 @@ export const focusedReasonFeedback={
  review:'The speaker recommends keeping the arrangement for now and reviewing it after collecting more feedback.',
  overclaim:'Saying the arrangement works equally well for everyone goes beyond the limited feedback.'
 };
+export const expandedListeningFeedback={
+ ...focusedListeningFeedback,
+ interview:[
+  'The interview is on Tuesday at two in the afternoon. Tuesday at ten and Thursday at two are different times.',
+  focusedListeningFeedback.interview[1],focusedListeningFeedback.interview[2]
+ ],
+ travel:[focusedListeningFeedback.travel[0],focusedListeningFeedback.travel[1],
+  'The guest must send the booking number to receive the late-arrival instructions. No new payment is required.']
+};
+export const expandedReasonFeedback={
+ confirmation:'Written confirmation helps everyone understand the arrangement in the same way.',
+ availability:'The arrangement depends on staff and room availability. It is not guaranteed just because a payment was made.',
+ delay:'If staff or a room are unavailable, the arrangement must wait until the following week.',
+ sample:focusedReasonFeedback.sample,
+ review:focusedReasonFeedback.review,
+ overclaim:focusedReasonFeedback.overclaim
+};

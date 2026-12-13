@@ -25,10 +25,10 @@ test('long explanations preserve every character across paragraph boundaries',()
  }
 });
 test('all focused listening levels use specific registered feedback instead of a generic replay instruction',()=>{
- for(const task of premiumSkillTasks.filter(t=>t.skill==='Listening'&&['en','es','pt','ja'].includes(t.language))){
+ for(const task of premiumSkillTasks.filter(t=>t.skill==='Listening')){
   for(const q of task.questions){
    assert.ok(q.note?.trim(),task.id);
-   assert.doesNotMatch(q.note,/^(Compare the detail you chose|Check the recording for the stated condition)/);
+   assert.doesNotMatch(q.note,/^(Compare the detail you chose|Check the recording for the stated condition|Check the conditions and the limits)/);
    assert.ok(translationSource(q.note,task.language),task.id+': '+q.note);
   }
  }
@@ -44,4 +44,12 @@ test('wrong translated Practice answers remain readable React content',async()=>
   const html=renderToStaticMarkup(React.createElement(ListeningAnswerFeedback,{question,task:{premium:true,language:'en',locale:'en-US'},answer:1}));
   assert.ok(html.includes('Tuesday at ten'));assert.ok(html.includes('Correct answer:'));assert.ok(!html.includes('[object Object]'));
  }finally{await vite.close()}
+});
+
+test('interview production requirements remain relevant to an interview at every level',()=>{
+ for(const task of premiumSkillTasks.filter(t=>t.scene==='interview'&&t.skill!=='Listening')){
+  if(!/-b[12]$|-c1$/.test(task.id))continue;
+  assert.doesNotMatch(task.prompt,/agree on a fallback|reason for your preference/);
+  assert.match(task.prompt,task.level==='C1'?/own contribution/:/experience fits the role/);
+ }
 });

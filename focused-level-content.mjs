@@ -31,5 +31,5 @@ export function focusedVariants(legacy){return legacy.filter(t=>t.scene!=='shopp
  const audio=level==='A1'?low[0]:base.audio+(extensions[base.language][level]?' '+extensions[base.language][level]:'');
  const model=level==='A1'?low[1]:base.model+(modelExtensions[base.language][level]?' '+modelExtensions[base.language][level]:'');
  const questions=(level==='B1'?[...base.questions.slice(0,2),why]:level==='B2'?[base.questions[0],...conditional]:level==='C1'?critical:base.questions).map(q=>({...q,options:[...q.options]}));
- return {...base,id:base.id+'-'+level.toLowerCase(),level,words:lengths[level],seconds:seconds[level],audio,model,questions,prompt:base.skill==='Listening'?listeningPrompts[level]:levelTaskPrompt(level==='A1'?simpleFocusPrompts[base.scene][base.skill]:base.prompt,level)};
+ return {...base,id:base.id+'-'+level.toLowerCase(),level,words:lengths[level],seconds:seconds[level],audio,model,questions,prompt:base.skill==='Listening'?listeningPrompts[level]:levelTaskPrompt(level==='A1'?simpleFocusPrompts[base.scene][base.skill]:base.prompt,level,base.scene)};
 }));}

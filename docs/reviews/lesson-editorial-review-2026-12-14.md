@@ -4,14 +4,15 @@ Reviewed on 14 December 2026.
 
 ## Coverage
 
-The published catalog sweep covers 1,834 regular and historical lessons, 100 exclusive courses, 855 Practice tasks, and 40 current assessment forms across ten learning languages. It traverses 42,743 distinct questions within their course or task and 20,301 Light activities. Repeated seeded instances are counted once within their parent. The explanation and localization inventory contains 51,307 distinct strings after the instruction changes.
+The published catalog sweep covers 1,834 regular and historical lessons, 100 exclusive courses, 855 Practice tasks, and 40 current assessment forms across ten learning languages. It traverses 42,743 distinct questions within their course or task and 20,301 Light activities. Repeated seeded instances are counted once within their parent. The explanation and localization inventory contains 52,248 distinct strings after the instruction changes.
 
 ## Findings and changes
 
 - Wrong-answer feedback in Practice concatenated a React answer component into a string. This could display [object Object] instead of the answer. The answer now remains a rendered component, with its explanation beside it.
 - Six repeated instruction families carried unnecessary wording such as “Complete this part of the lesson's comparison” and “Recall the expression taught in this lesson.” The shared presenter now separates a concise direction from the complete original task body. Constraints such as the starting word remain visible.
 - Gap-fill tasks lacked a consistent explicit response format. The presenter now says to enter only the missing word or phrase. It adds no such instruction to tasks asking for a whole sentence or word ordering.
-- Core focused-listening scenarios used the same replay instruction for unrelated questions. Twenty-one explanations now identify the relevant appointment, condition, detail, or limit of the evidence. The explanations are shared by the corresponding level variants and have reviewed Japanese copy.
+- Core focused-listening scenarios used the same replay instruction for unrelated questions. Twenty-six explanations now identify the relevant appointment, condition, detail, or limit of the evidence. The explanations are shared by the corresponding level variants and have reviewed Japanese copy.
+- Interview production tasks at B1–C1 inherited generic preference, alternatives and fallback requirements. Their requirements now address the role, a likely concern, and evidence for the applicant’s contribution. Existing travel and repair tasks retain the relevant arrangement requirements.
 - Some review explanations combined several grammar topics into one long paragraph. Long explanations now break at sentence boundaries after translation, retaining every character, including examples and diacritics.
 
 ## Review method and limits

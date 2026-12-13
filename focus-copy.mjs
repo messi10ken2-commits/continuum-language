@@ -1,4 +1,4 @@
-import {focusedLevelCopy,levelRequirements,levelTaskPrompt} from './focused-level-copy.mjs';
+import {focusedLevelCopy,levelRequirements,levelTaskPrompt,taskRequirement} from './focused-level-copy.mjs';
 const rows=`
 Focused practice|技能別の集中レッスン|Práctica enfocada|Prática focada|专项练习|Entraînement ciblé
 Build a specific skill, then put it to work in AI conversation.|苦手な技能を集中的に練習し、AI会話で使ってみましょう。|Entrena una habilidad y aplícala en conversaciones con la IA.|Treine uma habilidade e coloque-a em prática nas conversas com a IA.|集中训练一项技能，再到 AI 对话中实际运用。|Travaillez une compétence, puis utilisez-la en conversation avec l’IA.
@@ -128,4 +128,4 @@ Call your landlord about a leaking kitchen pipe. Explain the problem, arrange ac
 export const focusCopy=Object.fromEntries(rows.trim().split('\n').filter(Boolean).map(line=>{const [k,...v]=line.split('|');if(v.length!==5)throw Error('Focused practice translation missing: '+k);return [k,Object.fromEntries(['ja','es','pt','zh','fr'].map((l,i)=>[l,v[i]]))]}));
 
 Object.assign(focusCopy,focusedLevelCopy);
-for(const [base,translations] of Object.entries({...focusCopy}).filter(([key])=>/^(Write |Introduce |Leave |Explain |Call |Tell )/.test(key)))for(const level of Object.keys(levelRequirements)){const instruction=focusCopy[levelRequirements[level]];focusCopy[levelTaskPrompt(base,level)]=Object.fromEntries(Object.keys(translations).map(lang=>[lang,translations[lang]+' '+instruction[lang]]));}
+for(const [base,translations] of Object.entries({...focusCopy}).filter(([key])=>/^(Write |Introduce |Leave |Explain |Call |Tell )/.test(key)))for(const level of Object.keys(levelRequirements))for(const scene of ['', 'interview']){const instruction=focusCopy[taskRequirement(level,scene)];focusCopy[levelTaskPrompt(base,level,scene)]=Object.fromEntries(Object.keys(translations).map(lang=>[lang,translations[lang]+' '+instruction[lang]]));}

@@ -38,7 +38,13 @@ Check the recording for the stated condition or the limits of the evidence.|録�
 `;
 export const focusedLevelCopy=Object.fromEntries(rows.trim().split('\n').map(line=>{const [key,...v]=line.split('|');if(v.length!==5)throw Error('Missing focused-level translation: '+key);return [key,Object.fromEntries(['ja','es','pt','zh','fr'].map((l,i)=>[l,v[i]]))]}));
 export const levelRequirements={A1:'Use short sentences to give the essential details and ask one simple question.',A2:'Connect the details clearly and make a polite, practical request.',B1:'Explain the reason for your preference and check the next step with the other person.',B2:'Compare two workable alternatives, address a likely objection and agree on a fallback if the preferred option is unavailable.',C1:'Distinguish confirmed facts from assumptions, balance competing priorities and justify a conditional recommendation without overstating the evidence.'};
-export function levelTaskPrompt(base,level){return base+' '+levelRequirements[level]}
+export const interviewRequirements={
+ B1:'Explain how your experience fits the role and ask about the next step.',
+ B2:'Explain how your experience fits the role, address one likely concern and ask a specific follow-up question.',
+ C1:'Support your claims with a specific work example. Distinguish your own contribution from the team’s result and acknowledge a limit of what the example shows.'
+};
+export const taskRequirement=(level,scene='')=>scene==='interview'&&interviewRequirements[level]||levelRequirements[level];
+export function levelTaskPrompt(base,level,scene=''){return base+' '+taskRequirement(level,scene)}
 export const simpleFocusPrompts={
  interview:{Writing:'Write a short message to an interviewer. Say which job interests you, give one detail about yourself and ask when the interview is.',Speaking:'Introduce yourself to an interviewer. Say which job interests you and ask one simple question.'},
  travel:{Writing:'Write a short message to your hotel. Give your arrival time and booking number, and ask how to get your key.',Speaking:'Tell the hotel your arrival time and booking number. Ask how to get your key.'},
@@ -56,3 +62,10 @@ Write a short message to your landlord. Say there is water under the kitchen sin
 Tell your landlord there is water under the kitchen sink. Ask for a repair on Tuesday afternoon.|大家さんに流しの下に水があると伝えてください。火曜日の午後に修理をお願いしてください。|Di al propietario que hay agua debajo del fregadero. Pide una reparación para el martes por la tarde.|Diga ao proprietário que há água embaixo da pia da cozinha. Peça um conserto na terça-feira à tarde.|告诉房东厨房水槽下面有水，请求周二下午来维修。|Dites à votre propriétaire qu'il y a de l'eau sous l'évier. Demandez une réparation mardi après-midi.
 `;
 for(const line of simpleRows.trim().split('\n')){const [key,...v]=line.split('|');if(v.length!==5)throw Error(key);focusedLevelCopy[key]=Object.fromEntries(['ja','es','pt','zh','fr'].map((l,i)=>[l,v[i]]));}
+
+const interviewRows=[
+ [interviewRequirements.B1,'自分の経験が応募先の仕事にどう役立つかを説明し、次の選考について質問してください。','Explica cómo tu experiencia encaja con el puesto y pregunta por el siguiente paso.','Explique como sua experiência se encaixa na vaga e pergunte sobre a próxima etapa.','说明你的经验如何适合该岗位，并询问下一步安排。','Expliquez en quoi votre expérience correspond au poste et demandez quelle sera la prochaine étape.'],
+ [interviewRequirements.B2,'自分の経験が仕事にどう役立つかを説明し、相手が懸念しそうな点を一つ取り上げ、具体的な質問をしてください。','Explica cómo tu experiencia encaja con el puesto, responde a una posible preocupación y haz una pregunta concreta de seguimiento.','Explique como sua experiência se encaixa na vaga, responda a uma possível preocupação e faça uma pergunta específica.','说明你的经验如何适合岗位，回应一个可能的顾虑，并提出具体的后续问题。','Expliquez en quoi votre expérience correspond au poste, répondez à une préoccupation possible et posez une question précise.'],
+ [interviewRequirements.C1,'仕事の具体例を根拠に説明してください。自分の貢献とチーム全体の成果を区別し、その例だけでは判断できない点にも触れてください。','Apoya tus afirmaciones con un ejemplo laboral concreto. Distingue tu contribución del resultado del equipo y reconoce un límite de lo que demuestra el ejemplo.','Apoie suas afirmações com um exemplo profissional específico. Diferencie sua contribuição do resultado da equipe e reconheça um limite do que o exemplo demonstra.','用具体的工作实例支持你的说法。区分个人贡献与团队成果，并说明该实例能证明什么、不能证明什么。','Appuyez vos propos sur un exemple professionnel précis. Distinguez votre contribution du résultat de l’équipe et reconnaissez une limite de ce que l’exemple démontre.']
+];
+for(const [source,...values] of interviewRows)focusedLevelCopy[source]=Object.fromEntries(['ja','es','pt','zh','fr'].map((locale,i)=>[locale,values[i]]));
