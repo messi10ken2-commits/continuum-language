@@ -1,3 +1,4 @@
+import {interviewModelExtensions} from './focused-interview-models.mjs';
 import {focusedReasonFeedback as feedback} from './focused-listening-feedback.mjs';
 // Original multilingual extensions. Shared constraints are deliberately stated
 // in the recording so inference questions never require outside knowledge.
@@ -29,7 +30,8 @@ const lengths={A1:[30,60],A2:[60,100],B1:[100,150],B2:[150,220],C1:[220,300]},se
 export function focusedVariants(legacy){return legacy.filter(t=>t.scene!=='shopping').flatMap(base=>Object.keys(lengths).map(level=>{
  const low=simple[base.language][base.scene];
  const audio=level==='A1'?low[0]:base.audio+(extensions[base.language][level]?' '+extensions[base.language][level]:'');
- const model=level==='A1'?low[1]:base.model+(modelExtensions[base.language][level]?' '+modelExtensions[base.language][level]:'');
+ const modelExtension=base.scene==='interview'?interviewModelExtensions[base.language][level]:modelExtensions[base.language][level];
+ const model=level==='A1'?low[1]:base.model+(modelExtension?' '+modelExtension:'');
  const questions=(level==='B1'?[...base.questions.slice(0,2),why]:level==='B2'?[base.questions[0],...conditional]:level==='C1'?critical:base.questions).map(q=>({...q,options:[...q.options]}));
  return {...base,id:base.id+'-'+level.toLowerCase(),level,words:lengths[level],seconds:seconds[level],audio,model,questions,prompt:base.skill==='Listening'?listeningPrompts[level]:levelTaskPrompt(level==='A1'?simpleFocusPrompts[base.scene][base.skill]:base.prompt,level,base.scene)};
 }));}

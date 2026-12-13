@@ -51,5 +51,6 @@ test('interview production requirements remain relevant to an interview at every
   if(!/-b[12]$|-c1$/.test(task.id))continue;
   assert.doesNotMatch(task.prompt,/agree on a fallback|reason for your preference/);
   assert.match(task.prompt,task.level==='C1'?/own contribution/:/experience fits the role/);
+  assert.doesNotMatch(task.model,/I prefer this arrangement|confirmed before travelling|my preference applies to everyone/);
  }
 });
