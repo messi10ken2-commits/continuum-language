@@ -1,3 +1,4 @@
+import {fitClothing,dressMaterial} from './continuum-world-tailoring.mjs';
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
@@ -27,7 +28,7 @@ export function createWorldPeoplePool({fetchAsset=fetch,parseAsset=(bytes)=>new 
     if(disposed)throw Error('World people pool is closed');
     const gltf=await parseAsset(bytes);decodes++;
     if(disposed){release(gltf.scene);throw Error('World people pool is closed');}
-    gltf.scene.traverse(o=>{if(o.isMesh&&(/shirt|trousers|shoes/.test(o.material?.name)||!o.geometry.attributes.normal))o.geometry.computeVertexNormals();});
+    gltf.scene.traverse(o=>{if(o.isMesh)fitClothing(o,variant);if(o.isMesh&&(/shirt|trousers|shoes|backpack/.test(o.material?.name)||!o.geometry.attributes.normal))o.geometry.computeVertexNormals();});
     loaded.add(variant);return gltf;
    })();cache.set(variant,pending);pending.catch(()=>{if(cache.get(variant)===pending)cache.delete(variant);});
   }
@@ -116,10 +117,11 @@ export function upgradeWorldPeople(
           return;
         }
         // Cloth normals are identical for every clone: calculate once per decode.
-        if(!pool)gltf.scene.traverse(o=>{if(o.isMesh && (/shirt|trousers|shoes/.test(o.material?.name)||!o.geometry.attributes.normal))o.geometry.computeVertexNormals();});
+        if(!pool)gltf.scene.traverse(o=>{if(o.isMesh)fitClothing(o,variant);if(o.isMesh && (/shirt|trousers|shoes|backpack/.test(o.material?.name)||!o.geometry.attributes.normal))o.geometry.computeVertexNormals();});
         if(!pool)track(gltf.scene);
         for (const actor of selected) {
           const body = clone(gltf.scene);
+          const wardrobe=actors.indexOf(actor);
           body.name = "Tokyo clothed skinned " + variant;
           originals.push(body);
           body.traverse((o) => {
@@ -135,7 +137,7 @@ export function upgradeWorldPeople(
             const material = new Material({
               color:
                 old.name === "World shirt"
-                  ? actor.color || 0xdedbd2
+                  ? actor.color || 0x638d89
                   : old.color,
               map: old.map || null,
               side: THREE.FrontSide,
@@ -145,6 +147,11 @@ export function upgradeWorldPeople(
                 : {}),
             });
             material.name = old.name;
+            if(wardrobe>0){
+              if(old.name==='World hair')material.color.set([0x32241c,0x231e1e,0x543d30,0x352b27][wardrobe%4]);
+              if(old.name==='World trousers')material.color.set([0x37404a,0x484339,0x33445a,0x3a3636][wardrobe%4]);
+            }
+            dressMaterial(material,variant);
             o.material = material;
             resources.add(material);
 

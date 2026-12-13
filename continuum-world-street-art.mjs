@@ -27,6 +27,8 @@ export function makeStreetTree(meshes, parent, x, z, seed = 0) {
   tree.name = "Branched street tree";
   tree.position.set(x, 0, z);
   parent.add(tree);
+  const crownWidth=.84+random()*.31;
+  const crownHeight=.88+random()*.27;
   const lean = (random() - 0.5) * 0.23;
   const trunk = [
     [0, 0.08, 0],
@@ -38,7 +40,7 @@ export function makeStreetTree(meshes, parent, x, z, seed = 0) {
     limb(meshes, tree, trunk[i - 1], trunk[i], 0.21 - i * 0.035, bark);
   for (let i = 0; i < 5; i++) {
     const angle = i * 2.4 + random() * 0.4,
-      reach = 1.15 + random() * 0.7,
+      reach = (1.15 + random() * 0.7)*crownWidth,
       start = [lean, 3.2 + i * 0.14, 0.02],
       fork = [
         Math.sin(angle) * reach * 0.65,
@@ -47,7 +49,7 @@ export function makeStreetTree(meshes, parent, x, z, seed = 0) {
       ],
       end = [
         Math.sin(angle) * reach,
-        4.9 + random() * 1.1,
+        4.7 + random() * 1.32*crownHeight,
         Math.cos(angle) * reach,
       ];
     limb(meshes, tree, start, fork, 0.07, bark);
@@ -78,7 +80,7 @@ export function makeStreetTree(meshes, parent, x, z, seed = 0) {
             end[1] + (random() - 0.5) * 1.3,
             end[2] + Math.cos(a) * r,
           ],
-          [0.95 + random() * 0.45, 0.85 + random() * 0.4, 1],
+          [1.12 + random() * 0.46, 1.05 + random() * 0.42, 1],
         );
       leaf.rotation.set((random() - 0.5) * 2.4, a, (random() - 0.5) * 0.8);
       leaf.castShadow = true;

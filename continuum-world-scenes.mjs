@@ -1,3 +1,4 @@
+import {weatherSurfaces} from './continuum-world-weather-surfaces.mjs';
 import {readableSignInk,signLettering,signContrast} from './continuum-world-signs.mjs';
 import {makeBackgroundBuilding} from './continuum-world-background-buildings.mjs';
 import {makeTokyoTower} from './continuum-world-tokyo-tower.mjs';
@@ -25,6 +26,7 @@ export {
 } from "./continuum-world-actors.mjs";
 
 export function worldMeshes({ quality = "auto" } = {}) {
+  const weather=weatherSurfaces();
   const geometries = new Map(),
     materials = new Map(),
     textures = new Set(),
@@ -109,6 +111,7 @@ export function worldMeshes({ quality = "auto" } = {}) {
       if (mat.bumpMap) mat.bumpMap = map;
       detailMaps(mat, name, repeat);
       mat.color.set(tint);
+      if(name==='asphalt'||name==='paving')weather.apply(mat,'road');
       materials.set(key, mat);
     }
     return materials.get(key);
@@ -124,6 +127,7 @@ export function worldMeshes({ quality = "auto" } = {}) {
       }
     }
     const result=materials.get(name);
+    if(/^(osaka-(distant-)?water|identity-river-)/.test(name))weather.apply(result,'water');
     if(physical && parameters.transparent && /glass|glazing/i.test(name) && !result.userData.edgeReflection){
       // Glazing reflects more light at grazing angles. Keep the central view clear.
       result.userData.edgeReflection=true;
@@ -384,7 +388,7 @@ export function worldMeshes({ quality = "auto" } = {}) {
           side: THREE.DoubleSide,
         }),
       );
-    return materials.get("foliage");
+    return weather.apply(materials.get("foliage"),'leaves');
   };
   const buildingShade = (parent, x, z, width, depth, height) => {
     if (physical) return;
@@ -434,6 +438,7 @@ export function worldMeshes({ quality = "auto" } = {}) {
     parent.add(shadow);
   };
   return {
+    updateWeather:weather.update,
     get pendingTextures() {
       return surfaces.pending;
     },

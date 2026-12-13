@@ -494,6 +494,7 @@ export async function createWorldEngine(
     environment.userData.updateWorldDistrict?.(dt,walkTime,reduced);
     customers.forEach(c=>c.update(dt,walkTime,reduced,[position,companionPosition]));
     life.update(dt,walkTime,{...settings,localHour,reduced,fps,position,companion:companionPosition});
+    meshes.updateWeather(dt,reduced,life.root.userData.weather==='rain');
     host.dataset.weather=life.root.userData.weather;host.dataset.customers=String(customers.length);host.dataset.traffic=String(life.root.userData.traffic);
     for (const [npcIndex,npc] of npcs.entries()) {
       if(settings.talking&&Math.hypot(npc.root.position.x-settings.talking.x,npc.root.position.z-settings.talking.z)<.1){
