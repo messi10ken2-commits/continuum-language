@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 24994)
-Total output lines: 2667
-
 [
   {
     "text": "Interview preparation",
@@ -968,7 +965,902 @@ Total output lines: 2667
     "protectedValues": []
   },
   {
-    "text": "Respond in German. Write to a colleague about a delayed report. Explain t…8994 tokens truncated…nguish evidence from assumptions and propose a proportionate next step.",
+    "text": "Respond in German. Write to a colleague about a delayed report. Explain the missing dependency, propose a feasible deadline and agree who will update the client. Compare an alternative, state a condition and address an objection.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in German. Discuss a project delay. Explain the missing information, offer a realistic deadline and agree who will contact the client. Compare an alternative, state a condition and address an objection.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in German. Write to a colleague about a delayed report. Explain the missing dependency, propose a feasible deadline and agree who will update the client. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in German. Discuss a project delay. Explain the missing information, offer a realistic deadline and agree who will contact the client. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "Handle problems living abroad",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "What needs repair?",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "A kitchen pipe is leaking. The heating and front door are not the reported problem.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "When can the technician visit?",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "The technician can visit on Tuesday between two and four.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "What should be done before the visit?",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "The tenant should clear the cupboard under the sink. The tenant does not need to buy parts.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in German. Name a problem in your home. Say when you are at home and ask for help.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in German. Write to your landlord about a leaking kitchen pipe. Say when it started and how it affects you, give availability for repairs and request confirmation.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in German. Call your landlord about a kitchen leak. Describe its impact, arrange repair access and confirm the next step.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in German. Write to your landlord about a leaking kitchen pipe. Say when it started and how it affects you, give availability for repairs and request confirmation. Explain a reason and confirm the arrangement.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in German. Call your landlord about a kitchen leak. Describe its impact, arrange repair access and confirm the next step. Explain a reason and confirm the arrangement.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in German. Write to your landlord about a leaking kitchen pipe. Say when it started and how it affects you, give availability for repairs and request confirmation. Compare an alternative, state a condition and address an objection.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in German. Call your landlord about a kitchen leak. Describe its impact, arrange repair access and confirm the next step. Compare an alternative, state a condition and address an objection.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in German. Write to your landlord about a leaking kitchen pipe. Say when it started and how it affects you, give availability for repairs and request confirmation. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in German. Call your landlord about a kitchen leak. Describe its impact, arrange repair access and confirm the next step. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "language": "de",
+    "protectedValues": []
+  },
+  {
+    "text": "Interview preparation",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Listen for practical details, conditions and the strength of the evidence.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Identify the audience and the outcome you need.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Use concrete details, appropriate register and a realistic next step.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Distinguish a condition or possibility from an established fact.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "When is the interview?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "The interview is on Tuesday at two in the afternoon. Tuesday at ten and Thursday at two are different times.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "What example should the candidate prepare?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "The applicant should prepare one example of teamwork, not a contract or a presentation.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "What follows the introduction?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "After the introduction, they will discuss a practical situation. No job offer is made yet.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Introduce yourself to an interviewer. Give your name and one skill, then ask the time of the next meeting.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Why does the speaker request written confirmation?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Written confirmation helps everyone understand the arrangement in the same way.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain how your experience fits the role and ask about the next step.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain how your experience fits the role and ask about the next step.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "What does the arrangement depend on?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "The arrangement depends on staff and room availability. It is not guaranteed just because a payment was made.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "What happens if that condition is not met?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "If staff or a room are unavailable, the arrangement must wait until the following week.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain how your experience fits the role, address one likely concern and ask a specific follow-up question.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain how your experience fits the role, address one likely concern and ask a specific follow-up question.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "What does the limited feedback establish?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Only a few people have replied. Their views do not establish what the majority wants or what caused the outcome.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "What next step is recommended?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "The speaker recommends keeping the arrangement for now and reviewing it after collecting more feedback.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Which claim goes beyond the recording?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Saying the arrangement works equally well for everyone goes beyond the limited feedback.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Support your claims with a specific work example. Distinguish your own contribution from the team’s result and acknowledge a limit of what the example shows.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Support your claims with a specific work example. Distinguish your own contribution from the team’s result and acknowledge a limit of what the example shows.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Travel problem-solving",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Until what time is reception open?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Reception closes at ten at night. Guests arriving later need the key-box instructions.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "How can a late guest get the key?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Late guests collect their key from a key box using a code.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "What must the guest send?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "The guest must send the booking number to receive the late-arrival instructions. No new payment is required.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Tell a hotel your name and arrival time. Ask for the key and thank the receptionist.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Write to your hotel. Explain your delayed arrival, ask how to get your key after reception closes and request confirmation of any additional fee.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Leave a message for your hotel. Give your new arrival time, ask how to collect your key and confirm whether extra charges apply.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Write to your hotel. Explain your delayed arrival, ask how to get your key after reception closes and request confirmation of any additional fee. Explain a reason and confirm the arrangement.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Leave a message for your hotel. Give your new arrival time, ask how to collect your key and confirm whether extra charges apply. Explain a reason and confirm the arrangement.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Write to your hotel. Explain your delayed arrival, ask how to get your key after reception closes and request confirmation of any additional fee. Compare an alternative, state a condition and address an objection.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Leave a message for your hotel. Give your new arrival time, ask how to collect your key and confirm whether extra charges apply. Compare an alternative, state a condition and address an objection.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Write to your hotel. Explain your delayed arrival, ask how to get your key after reception closes and request confirmation of any additional fee. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Leave a message for your hotel. Give your new arrival time, ask how to collect your key and confirm whether extra charges apply. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Workplace communication",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "When will the figures arrive?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "The figures arrive on Thursday morning, so the report cannot be finished on Wednesday.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "What is the revised deadline?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "The revised deadline is Friday afternoon. Thursday morning is when the figures arrive.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Who will contact the client?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Maya will contact the client today to explain the change.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Tell a colleague when a meeting is. Name one task and ask for help.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Write to a colleague about a delayed report. Explain the missing dependency, propose a feasible deadline and agree who will update the client.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Discuss a project delay. Explain the missing information, offer a realistic deadline and agree who will contact the client.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Write to a colleague about a delayed report. Explain the missing dependency, propose a feasible deadline and agree who will update the client. Explain a reason and confirm the arrangement.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Discuss a project delay. Explain the missing information, offer a realistic deadline and agree who will contact the client. Explain a reason and confirm the arrangement.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Write to a colleague about a delayed report. Explain the missing dependency, propose a feasible deadline and agree who will update the client. Compare an alternative, state a condition and address an objection.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Discuss a project delay. Explain the missing information, offer a realistic deadline and agree who will contact the client. Compare an alternative, state a condition and address an objection.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Write to a colleague about a delayed report. Explain the missing dependency, propose a feasible deadline and agree who will update the client. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Discuss a project delay. Explain the missing information, offer a realistic deadline and agree who will contact the client. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Handle problems living abroad",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "What needs repair?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "A kitchen pipe is leaking. The heating and front door are not the reported problem.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "When can the technician visit?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "The technician can visit on Tuesday between two and four.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "What should be done before the visit?",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "The tenant should clear the cupboard under the sink. The tenant does not need to buy parts.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Name a problem in your home. Say when you are at home and ask for help.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Write to your landlord about a leaking kitchen pipe. Say when it started and how it affects you, give availability for repairs and request confirmation.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Call your landlord about a kitchen leak. Describe its impact, arrange repair access and confirm the next step.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Write to your landlord about a leaking kitchen pipe. Say when it started and how it affects you, give availability for repairs and request confirmation. Explain a reason and confirm the arrangement.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Call your landlord about a kitchen leak. Describe its impact, arrange repair access and confirm the next step. Explain a reason and confirm the arrangement.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Write to your landlord about a leaking kitchen pipe. Say when it started and how it affects you, give availability for repairs and request confirmation. Compare an alternative, state a condition and address an objection.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Call your landlord about a kitchen leak. Describe its impact, arrange repair access and confirm the next step. Compare an alternative, state a condition and address an objection.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Write to your landlord about a leaking kitchen pipe. Say when it started and how it affects you, give availability for repairs and request confirmation. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Italian. Call your landlord about a kitchen leak. Describe its impact, arrange repair access and confirm the next step. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "language": "it",
+    "protectedValues": []
+  },
+  {
+    "text": "Interview preparation",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Listen for practical details, conditions and the strength of the evidence.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Identify the audience and the outcome you need.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Use concrete details, appropriate register and a realistic next step.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Distinguish a condition or possibility from an established fact.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "When is the interview?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "The interview is on Tuesday at two in the afternoon. Tuesday at ten and Thursday at two are different times.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "What example should the candidate prepare?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "The applicant should prepare one example of teamwork, not a contract or a presentation.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "What follows the introduction?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "After the introduction, they will discuss a practical situation. No job offer is made yet.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Introduce yourself to an interviewer. Give your name and one skill, then ask the time of the next meeting.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Why does the speaker request written confirmation?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Written confirmation helps everyone understand the arrangement in the same way.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain how your experience fits the role and ask about the next step.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain how your experience fits the role and ask about the next step.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "What does the arrangement depend on?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "The arrangement depends on staff and room availability. It is not guaranteed just because a payment was made.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "What happens if that condition is not met?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "If staff or a room are unavailable, the arrangement must wait until the following week.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Explain how your experience fits the role, address one likely concern and ask a specific follow-up question.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Explain how your experience fits the role, address one likely concern and ask a specific follow-up question.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "What does the limited feedback establish?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Only a few people have replied. Their views do not establish what the majority wants or what caused the outcome.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "What next step is recommended?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "The speaker recommends keeping the arrangement for now and reviewing it after collecting more feedback.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Which claim goes beyond the recording?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Saying the arrangement works equally well for everyone goes beyond the limited feedback.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Write to a recruiter. Describe a relevant teamwork experience, explain your contribution and ask how success in the role will be assessed. Support your claims with a specific work example. Distinguish your own contribution from the team’s result and acknowledge a limit of what the example shows.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). In an interview, describe a teamwork problem, explain your own actions and outcome, and ask a question about the role. Support your claims with a specific work example. Distinguish your own contribution from the team’s result and acknowledge a limit of what the example shows.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Travel problem-solving",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Until what time is reception open?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Reception closes at ten at night. Guests arriving later need the key-box instructions.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "How can a late guest get the key?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Late guests collect their key from a key box using a code.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "What must the guest send?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "The guest must send the booking number to receive the late-arrival instructions. No new payment is required.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Tell a hotel your name and arrival time. Ask for the key and thank the receptionist.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Write to your hotel. Explain your delayed arrival, ask how to get your key after reception closes and request confirmation of any additional fee.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Leave a message for your hotel. Give your new arrival time, ask how to collect your key and confirm whether extra charges apply.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Write to your hotel. Explain your delayed arrival, ask how to get your key after reception closes and request confirmation of any additional fee. Explain a reason and confirm the arrangement.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Leave a message for your hotel. Give your new arrival time, ask how to collect your key and confirm whether extra charges apply. Explain a reason and confirm the arrangement.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Write to your hotel. Explain your delayed arrival, ask how to get your key after reception closes and request confirmation of any additional fee. Compare an alternative, state a condition and address an objection.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Leave a message for your hotel. Give your new arrival time, ask how to collect your key and confirm whether extra charges apply. Compare an alternative, state a condition and address an objection.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Write to your hotel. Explain your delayed arrival, ask how to get your key after reception closes and request confirmation of any additional fee. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Leave a message for your hotel. Give your new arrival time, ask how to collect your key and confirm whether extra charges apply. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Workplace communication",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "When will the figures arrive?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "The figures arrive on Thursday morning, so the report cannot be finished on Wednesday.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "What is the revised deadline?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "The revised deadline is Friday afternoon. Thursday morning is when the figures arrive.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Who will contact the client?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Maya will contact the client today to explain the change.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Tell a colleague when a meeting is. Name one task and ask for help.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Write to a colleague about a delayed report. Explain the missing dependency, propose a feasible deadline and agree who will update the client.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Discuss a project delay. Explain the missing information, offer a realistic deadline and agree who will contact the client.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Write to a colleague about a delayed report. Explain the missing dependency, propose a feasible deadline and agree who will update the client. Explain a reason and confirm the arrangement.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Discuss a project delay. Explain the missing information, offer a realistic deadline and agree who will contact the client. Explain a reason and confirm the arrangement.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Write to a colleague about a delayed report. Explain the missing dependency, propose a feasible deadline and agree who will update the client. Compare an alternative, state a condition and address an objection.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Discuss a project delay. Explain the missing information, offer a realistic deadline and agree who will contact the client. Compare an alternative, state a condition and address an objection.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Write to a colleague about a delayed report. Explain the missing dependency, propose a feasible deadline and agree who will update the client. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Discuss a project delay. Explain the missing information, offer a realistic deadline and agree who will contact the client. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Handle problems living abroad",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "What needs repair?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "A kitchen pipe is leaking. The heating and front door are not the reported problem.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "When can the technician visit?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "The technician can visit on Tuesday between two and four.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "What should be done before the visit?",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "The tenant should clear the cupboard under the sink. The tenant does not need to buy parts.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Name a problem in your home. Say when you are at home and ask for help.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Write to your landlord about a leaking kitchen pipe. Say when it started and how it affects you, give availability for repairs and request confirmation.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Call your landlord about a kitchen leak. Describe its impact, arrange repair access and confirm the next step.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Write to your landlord about a leaking kitchen pipe. Say when it started and how it affects you, give availability for repairs and request confirmation. Explain a reason and confirm the arrangement.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Call your landlord about a kitchen leak. Describe its impact, arrange repair access and confirm the next step. Explain a reason and confirm the arrangement.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Write to your landlord about a leaking kitchen pipe. Say when it started and how it affects you, give availability for repairs and request confirmation. Compare an alternative, state a condition and address an objection.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Call your landlord about a kitchen leak. Describe its impact, arrange repair access and confirm the next step. Compare an alternative, state a condition and address an objection.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Write to your landlord about a leaking kitchen pipe. Say when it started and how it affects you, give availability for repairs and request confirmation. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
+    "language": "zh",
+    "protectedValues": []
+  },
+  {
+    "text": "Respond in Chinese (Mandarin). Call your landlord about a kitchen leak. Describe its impact, arrange repair access and confirm the next step. Weigh competing considerations, distinguish evidence from assumptions and propose a proportionate next step.",
     "language": "zh",
     "protectedValues": []
   },
