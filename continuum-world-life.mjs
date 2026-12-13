@@ -25,7 +25,7 @@ export function animateWorldStaff(actor,time,preparing,reduced){
  actor.serviceRotation??=new THREE.Quaternion();actor.serviceAxis??=new THREE.Vector3(1,0,0);
  actor.serviceBones.forEach((bone,i)=>{if(bone)bone.quaternion.multiply(actor.serviceRotation.setFromAxisAngle(actor.serviceAxis,-weight*(i%2?.45:.24)*(i<2?1:.7)));});
 }
-export function makeWorldLife(sceneId,meshes,{quality='auto',city=null}={}){
+export function makeWorldLife(sceneId,meshes,{quality='auto',city=null,localTraffic=true}={}){
  const root=new THREE.Group();root.name='World weather and street life';const outdoor=isOutdoorScene(sceneId),low=quality==='low';
  let disposed=false,rain=null,rainGeometry=null,rainMaterial=null;const puddles=[],vehicles=[];
  if(outdoor){
@@ -35,7 +35,7 @@ export function makeWorldLife(sceneId,meshes,{quality='auto',city=null}={}){
   const wet=meshes.special('world-puddle',{color:0x6d8a94,metalness:.65,roughness:.14,transparent:true,opacity:.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
   const spots=sceneId==='osaka'?[[-7,4],[-8,15],[7,5],[9,21]]:[[-1,15],[2,27],[-2,-8],[1,-18],[-1,1],[2,6]];
   for(const [x,z]of spots){const mesh=meshes.custom(root,new THREE.CircleGeometry(1,24),wet);mesh.position.set(x,worldFloorHeight(sceneId,{x,z})+.014,z);mesh.rotation.x=-Math.PI/2;mesh.scale.set(1.1,.45,1);mesh.castShadow=false;puddles.push(mesh);}
-  if(sceneId==='outdoors'&&city!=='madrid')for(const side of [-1,1]){
+  if(localTraffic&&sceneId==='outdoors'&&city!=='madrid')for(const side of [-1,1]){
    const car=new THREE.Group();root.add(car);car.position.set(side*1.9,.03,side<0?30:7);car.rotation.y=side<0?Math.PI:0;
    meshes.shape(car,'box',city==='new-york'?0xd8b13c:side<0?0xa89e87:0x537078,[0,.43,0],[1.4,.6,2.6]);meshes.shape(car,'box',0x2d4953,[0,.92,-.1],[1.2,.55,1.4]);
    for(const x of [-.68,.68])for(const z of [-.82,.82])meshes.shape(car,'sphere',0x263236,[x,.24,z],[.16,.24,.24]);
@@ -45,7 +45,7 @@ export function makeWorldLife(sceneId,meshes,{quality='auto',city=null}={}){
  }
  return {root,update(dt,time,{weather='auto',time:clock='auto',reduced=false,fps=30,position={x:0,z:0},companion=position,events=[],localHour=null}={}){
   if(disposed)return;const wet=worldWeather(weather,clock,new Date(),localHour)==='rain';
-  if(rain){rain.visible=wet&&!reduced;rainGeometry.setDrawRange(0,low||fps>0&&fps<20?80:240);if(rain.visible){const p=rainGeometry.attributes.position;for(let i=0;i<p.count;i++){let y=p.getY(i)-dt*8;if(y<.3)y=18;p.setY(i,y);}p.needsUpdate=true;}puddles.forEach(p=>p.visible=wet);}
+  if(rain){if(!localTraffic)rain.position.set(position.x,0,position.z);rain.visible=wet&&!reduced;rainGeometry.setDrawRange(0,low||fps>0&&fps<20?80:240);if(rain.visible){const p=rainGeometry.attributes.position;for(let i=0;i<p.count;i++){let y=p.getY(i)-dt*8;if(y<.3)y=18;p.setY(i,y);}p.needsUpdate=true;}puddles.forEach(p=>p.visible=wet);}
   for(const car of vehicles){
    let gap=100;for(const p of [position,companion]){const ahead=(p.z-car.root.position.z)*car.side;if(Math.abs(p.x-car.root.position.x)<2.5&&ahead> -1)gap=Math.min(gap,Math.max(0,ahead));}
    const desired=reduced?0:Math.min(4.2,Math.max(0,(gap-3)*1.6));car.speed+=(desired-car.speed)*(1-Math.exp(-dt*3));if(!reduced)car.root.position.z+=Math.min(car.speed*dt,Math.max(0,gap-2.8))*car.side;

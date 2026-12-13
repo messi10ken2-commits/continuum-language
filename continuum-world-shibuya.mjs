@@ -1,0 +1,252 @@
+// A fictional Tokyo neighbourhood, not a map or a recreation of a game.
+import * as T from 'three';
+import {createTokyoHatch,createTokyoTower} from './tokyo-blender-assets.mjs';
+import {tokyoLots,streets,avenues,roads,containsCar} from './continuum-world-drive.mjs';
+
+function makeTenantAtlas(m){
+ const mat=m.canvasMaterial('shibuya-tenant-atlas',(ctx,size)=>{
+   const names=['みらい書房','渋谷通り','星空レコード','映画館','花の市場','珈琲店','青空カメラ','ラーメン',
+     '旅行案内所','たこ焼き','夜の喫茶室','いろは薬局','東口 →','← 西口','↑ あさひ駅','渋谷中央通り'];
+   names.forEach((name,i)=>{
+     const x=i%2*512,y=Math.floor(i/2)*128;
+     ctx.fillStyle=['#132839','#902435','#25534e','#222238','#443125','#1f3739'][i%6];
+     if(i>=12)ctx.fillStyle='#ffcf3c';
+     ctx.fillRect(x,y,512,128);
+     ctx.fillStyle=i>=12?'#142130':i%2?'#ffe6bd':'#eefbf8';
+     ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 65px "Noto Sans CJK JP",sans-serif';
+     ctx.fillText(name,x+256,y+64,486);
+   });
+ },{color:0xffffff,emissive:0xffffff,roughness:.62});
+ mat.emissiveMap=mat.map;mat.userData.tokyoNight={day:.19,night:1.22};
+ return (root,index,x,y,z,w,h,yaw=0)=>{
+   const g=new T.PlaneGeometry(w,h),uv=g.attributes.uv;
+   for(let i=0;i<4;i++)uv.setXY(i,(index%2+.01+uv.getX(i)*.98)/2,(7-Math.floor(index/2)+.02+uv.getY(i)*.96)/8);
+   const face=m.custom(root,g,mat);face.userData.worldBatch=true;
+   face.position.set(x,y,z);face.rotation.y=yaw;face.castShadow=false;
+ };
+}
+export function makeShibuya(m,makePerson){
+ const root=new T.Group(),staticArt=new T.Group(),rainGlints=new T.Group(),resources=new Set();
+ root.name='Shibuya · South Loop';root.add(staticArt,rainGlints);
+ const box=(color,x,y,z,w,h,d,group=staticArt)=>{
+   const obj=m.shape(group,'box',color,[x,y,z],[w,h,d]);obj.castShadow=false;return obj;
+ };
+ const batches=[];let lodCell=null;
+ const dark=0x26333c,white=0xe4e3d2,yellow=0xe0b54c,steel=0x58656a;
+ const pavement=m.surface('paving',[88,90],0xbabbbc);
+ box(pavement,0,-.089,122,188,.2,176);
+ const asphalt=m.surface('asphalt',[4,40],0xc2c9d0);
+ for(const [i,r] of roads.entries()){
+   if(!i)continue;
+   const horizontal=r.width>r.depth;
+   box(horizontal?m.surface('asphalt',[36,4],0xc2c9d0):asphalt,r.x,horizontal?.017:.014,r.z,r.width,.014,r.depth);
+ }
+ // Zebra crossings and twin diagonal paths through the principal intersection.
+ for(const x of avenues)for(const z of streets){
+   const major=x===0&&z===120;
+   for(const turn of [0,Math.PI/2,Math.PI,Math.PI*1.5]){
+     const arm=new T.Group();arm.position.set(x,0,z);arm.rotation.y=turn;staticArt.add(arm);
+     for(let i=-5;i<=5;i++)box(white,i*.82,.031,major?7.9:5.5,.43,.012,major?3.1:1.65,arm);
+   }
+   if(major)for(const angle of [Math.PI/4,-Math.PI/4]){
+     const arm=new T.Group();arm.position.set(x,0,z);arm.rotation.y=angle;staticArt.add(arm);
+     for(let i=-10;i<=10;i++)if(Math.abs(i)>1)box(white,0,.034,i*.81,2.45,.012,.4,arm);
+   }
+ }
+ for(const x of avenues){
+   for(let z=39;z<180;z+=5){
+     if((x&&z<58)||streets.some(c=>Math.abs(z-c)<11))continue;
+     box(white,x,.033,z,.105,.01,2.6);
+     for(const side of [-1,1]){
+       box(white,x+side*(x?4.7:6.1),.032,z,.08,.008,4.98);
+       box(yellow,x+side*(x?6.3:8.3),.028,z,.31,.016,4.98);
+     }
+   }
+ }
+ for(const z of streets)for(let x=-63;x<64;x+=5){
+   if(avenues.some(c=>Math.abs(x-c)<11))continue;
+   box(white,x,.033,z,2.6,.01,.105);
+   for(const s of [-1,1])box(yellow,x,.028,z+s*(z===120?8.3:6.3),4.98,.014,.31);
+ }
+ const sign=makeTenantAtlas(m);
+ const register=group=>group.traverse(obj=>{if(obj.userData.tokyoAsset){resources.add(obj.geometry);resources.add(obj.material);}});
+ // One batch per mesh per design, reusing Blender geometry. Background towers
+ // have no independent materials/shadows or per-frame matrix updates.
+ for(let variant=0;variant<3;variant++){
+   const tower=createTokyoTower(T,variant),lots=tokyoLots.filter(l=>l.variant===variant);
+   register(tower);
+   const matrices=lots.map(({x,z,turn},i)=>{
+     const pivot=new T.Group();pivot.position.set(x,.015,z);pivot.rotation.y=turn;
+     const sy=.76+((i*5+variant)%7)*.08;pivot.scale.y=sy;
+     staticArt.add(pivot);
+     sign(pivot,(i*5+variant*4)%12,0,3.45,5.025,7.65,.8);
+     // Small shops on the lane: layered eaves, frosted edge, split entrance,
+     // spotlit display, bicycle racks, rainwater pipe and recessed doorway.
+     if(variant===1||i%4===0){
+       box(dark,0,2.97,5.31,8.3,.12,.81,pivot);
+       box(0xe0b178,0,2.88,5.61,8,.07,.07,pivot);
+       for(const s of [-1,1]){
+         box(steel,s*4.45,1.65,5.01,.08,3.3,.12,pivot);
+         box(0x574538,s*4.3,.24,5.27,.72,.45,.48,pivot);
+         m.shape(pivot,'sphere',0x476d51,[s*4.3,.59,5.28],[.45,.31,.32]).castShadow=false;
+       }
+     }
+     pivot.updateMatrix();return pivot.matrix.clone();
+   });
+   const close=[];
+   tower.children.forEach(mesh=>{
+     const instanced=new T.InstancedMesh(mesh.geometry,mesh.material,lots.length);
+     matrices.forEach((matrix,i)=>instanced.setMatrixAt(i,matrix));instanced.computeBoundingSphere();
+     instanced.receiveShadow=true;resources.add(instanced);root.add(instanced);close.push(instanced);
+   });
+   const lowGeometry=new T.BoxGeometry(12,[38,21,55][variant],10);
+   lowGeometry.translate(0,[19,10.5,27.5][variant],0);
+   const far=new T.InstancedMesh(lowGeometry,m.material([0x81949e,0x8a8079,0x677c8b][variant]),lots.length);
+   resources.add(lowGeometry);resources.add(far);root.add(far);
+   batches.push({lots,matrices,close,far});
+ }
+ // Restrained neon, lit at the source with narrow broken wet-road glints.
+ const colors=[0x72deed,0xf76b8f,0xffc26f];
+ const tubes=colors.map((color,i)=>{
+   const material=m.special('shibuya-tube-'+i,{color,emissive:color,roughness:.36});
+   material.userData.tokyoNight={day:.08,night:1.75};return material;
+ });
+ for(const s of [-1,1]){
+   for(const [n,z] of [42,74,88,104,136,150,166,198].entries()){
+     const x=s*10.9;
+     const spill=new T.PointLight(colors[n%3],0,17,2);
+     spill.position.set(s*6.5,4.5,z);spill.userData.worldLamp=true;
+     spill.userData.worldLampIntensity=91;spill.userData.worldLampDistance=17;root.add(spill);
+     box(tubes[n%3],x,7.3,z,.08,.19,10.7);
+     box(tubes[n%3],x,10.25,z+5,.08,5.8,.19);
+     const highlight=m.special('shibuya-glow-'+n%3,{color:colors[n%3],emissive:colors[n%3],emissiveIntensity:1.08,roughness:.2,transparent:true,opacity:.47,depthWrite:false});
+     for(let j=0;j<11;j++)box(highlight,s*(4.35+.08*(j%3)),.039,z-2+j*.46,.12+(j*7%11)*.15,.003,.07+(j*13%5)*.027,rainGlints);
+   }
+   // Repeated skyline silhouettes close the edge, without blocking the route.
+   for(let i=0;i<14;i++){
+     const h=16+((i*17+3*s+40)%39);
+     box(i%2?0x6a7983:0x8c9494,s*94,h*.5,41+i*13,12,h,12);
+     if(i<8)box(i%2?0x727f87:0x828888,s*(6+i*12),h*.5,214,11.9,h,12);
+   }
+   for(let i=0;i<9;i++){
+     const x=s*9.38,z=42+i*18;
+     if(streets.some(c=>Math.abs(z-c)<8))continue;
+     box(steel,x,3.66,z,.13,7.3,.13);box(steel,x-s*.55,6.2,z,1.25,.14,.24);
+     box(tubes[2],x-s*.95,6.085,z,.67,.06,.22);
+     if(i<8)box(dark,x,7.08,z+9,.036,.036,18);
+   }
+   for(const z of [109,131]){
+     const x=s*8.9;box(steel,x,3.06,z,.16,6.12,.16);
+     box(steel,x-s*1.65,5.87,z,3.4,.14,.14);
+     box(dark,x-s*2.5,5.58,z,1.48,.5,.24);
+     for(const k of [-1,0,1])m.shape(staticArt,'sphere',k===1?tubes[2]:dark,[x-s*2.5+k*.43,5.59,z+(z>120?.14:-.14)],[.155,.155,.07]).castShadow=false;
+   }
+   const arrow=new T.Group();arrow.position.set(s*12.5,5.5,110.5);arrow.rotation.y=Math.PI;staticArt.add(arrow);
+   box(steel,s*3.3,0,.05,1.3,.19,.16,arrow);
+   box(dark,0,0,0,6.6,1.18,.22,arrow);
+   sign(arrow,s>0?12:13,0,0,.115,6.4,1.05);
+   sign(arrow,s>0?13:12,0,0,-.115,6.4,1.05,Math.PI);
+   const lamp=new T.PointLight(0xffdfae,0,18,2);lamp.position.set(s*4.5,5.8,120);
+   lamp.userData.worldLamp=true;lamp.userData.worldLampDistance=19;lamp.userData.worldLampIntensity=130;root.add(lamp);
+ }
+ for(const z of [39,98,146]){
+   for(const x of [-9,9])box(steel,x,3.5,z,.19,7,.19);
+   box(steel,0,7,z,18.2,.2,.35);
+   box(dark,0,6.4,z,7.6,1.26,.21);
+   sign(staticArt,15,0,6.4,z-.112,7.4,1.15,Math.PI);
+   sign(staticArt,14,0,6.4,z+.112,7.4,1.15);
+ }
+ // A dry, narrow backstreet with a few discontinuous pools of reflected light.
+ box(0x515253,22,.015,88,1.99,.01,46);
+ const amber=m.special('alley-amber',{color:0xf9ce87,emissive:0xffa251,roughness:.63});
+ amber.userData.tokyoNight={day:.03,night:.87};
+ const glint=m.special('alley-pool',{color:0x876344,emissive:0xe89e5f,roughness:.22});
+ glint.userData.tokyoNight={day:0,night:.24};
+ for(const [i,z] of [74,88,104].entries()){
+   const s=i===1?-1:1,x=22-s;
+   box(dark,x,1.45,z,.15,2.9,7);
+   box(amber,x+s*.09,1.6,z,.04,1.3,4.6);
+   for(let k=-5;k<=5;k++)box(0x714838,x+s*.13,1.6,z+k*.45,.05,1.45,.047);
+   box(dark,x+s*.23,2.52,z,.63,.15,6.2);
+   box(steel,x+s*.09,2,z+3.1,.12,4,.11);
+   box(0x905940,x+s*.19,.22,z+2.45,.28,.39,.67);
+   for(const k of [-1,0,1])m.shape(staticArt,'sphere',0x406645,[x+s*.2,.52+.07*k,z+2.45+k*.19],[.14,.24,.15]).castShadow=false;
+   box(0xaaaa9e,22+s*.84,2.95,z,.4,.82,1.15);
+   for(let k=-3;k<=3;k++)box(dark,22+s*.63,2.95+k*.09,z,.026,.035,.92);
+   for(const j of [-1,1])box(dark,22+j*.5,4.8,z+j*.22,1.06,.025,.025).rotation.z=j*.17;
+   for(let k=0;k<11;k++)box(glint,22-s*.26+Math.sin(k)*.16,.026,z+k*.16-1,.28+Math.sin(k*1.3)*.24,.004,.06+(k%4)*.02,rainGlints);
+   const lamp=new T.PointLight(0xffb466,0,7,2);lamp.position.set(x+s*.45,1.91,z);
+   Object.assign(lamp.userData,{worldLamp:true,worldLampDistance:7,worldLampIntensity:13});root.add(lamp);
+ }
+ m.batch(staticArt);m.batch(rainGlints);rainGlints.visible=false;
+ const car=createTokyoHatch(T);register(car);root.add(car);car.name='Tokyo city rental';
+ m.contact(car,0,0,2.65,5).position.y=.015;
+ const traffic=[[-64,67,1,'#547e9b'],[64,166,-1,'#d1b375']].map(([x,z,dir,paint])=>{
+   const node=createTokyoHatch(T,paint);register(node);root.add(node);node.position.set(x+dir*2,.025,z);node.rotation.y=dir>0?Math.PI:0;
+   m.contact(node,0,0,2.6,4.9).position.y=.015;
+   return {node,dir};
+ });
+ const walkers=[
+   [-9,-9,9,9],[-9,9,9,-9],[-8,-38,-8,-15],[8,15,8,42],[-53,-8,-16,-8],[18,8,49,8],
+ ].slice(0,m.physical?6:4).map(([x0,z0,x1,z1],i)=>{
+   const actor=makePerson(m,{color:[0x805c52,0x818d99,0xb59c78,0x73877c,0x965e52,0x547987][i],npc:true});
+   actor.variant=i%2?'traveller':'resident';actor.color=[0xb47e56,0x668993,0x71677d][i%3];
+   actor.root.position.set(x0,.025,z0+120);root.add(actor.root);
+   return {actor,from:{x:x0,z:z0+120},to:{x:x1,z:z1+120},hold:i*1.7};
+ });
+ return {
+   root,actors:walkers.map(w=>w.actor),
+   hazards:()=>[...walkers.map(w=>w.actor.root.position),...traffic.map(({node})=>({x:node.position.x,z:node.position.z,radius:2.25}))],
+   update(dt,time,reduced,driver,player,wet,night,travel){
+     const cell=Math.floor(player.x/6)+100*Math.floor(player.z/6);
+     if(lodCell!==cell){
+       lodCell=cell;
+       for(const {lots,matrices,close,far} of batches){
+         let count=0,distant=0;
+         for(let i=0;i<lots.length;i++){
+           const lot=lots[i];
+           if(Math.hypot(lot.x-player.x,lot.z-player.z)<(m.physical?83:63)){
+             for(const mesh of close)mesh.setMatrixAt(count,matrices[i]);
+             count++;
+           }else far.setMatrixAt(distant++,matrices[i]);
+         }
+         far.count=distant;
+         for(const mesh of close)mesh.count=count;
+         for(const mesh of [...close,far]){mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();}
+       }
+     }
+     car.position.set(driver.x,.025,driver.z);car.rotation.y=driver.yaw;
+     for(const w of car.userData.wheels)w.rotation.x-=travel/.318;
+     rainGlints.visible=wet&&night;
+     for(const [i,p] of walkers.entries()){
+       const loc=p.actor.root.position;
+       p.actor.root.visible=Math.hypot(loc.x-player.x,loc.z-player.z)<(m.physical?69:48);
+       if(!p.actor.root.visible)continue;
+       const dx=p.to.x-loc.x,dz=p.to.z-loc.z,length=Math.hypot(dx,dz);
+       if(length<.05){[p.to,p.from]=[p.from,p.to];p.hold=1+i%3;continue;}
+       p.hold=Math.max(0,p.hold-dt);
+       let step=p.hold||reduced?0:Math.min(length,(1.03+.12*(i%3))*dt);
+       const next={x:loc.x+dx/length*step,z:loc.z+dz/length*step};
+       if(containsCar(driver,next,.92)||Math.hypot(next.x-player.x,next.z-player.z)<1.12)step=0;
+       if(step)loc.set(next.x,.025,next.z);
+       const delta=Math.atan2(dx,dz)-p.actor.root.rotation.y;
+       p.actor.root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(reduced?1:1-Math.exp(-dt*4));
+       p.actor.animate(time+i,step/Math.max(dt,.0001),reduced);
+     }
+     for(const {node,dir} of traffic){
+       const p=node.position,step=reduced?0:dt*dir*5.8;
+       const next={x:p.x,z:p.z+step};
+       if(next.z>=61&&next.z<=179&&!containsCar(driver,next,2.6)&&Math.hypot(next.x-player.x,next.z-player.z)>3.1){
+         p.z+=step;
+         for(const wheel of node.userData.wheels)wheel.rotation.x-=Math.abs(step)/.318;
+       }
+       // Recycle distant traffic only clear of both ends of the road.
+       if((dir>0?next.z>179:next.z<61)&&Math.hypot(p.x-player.x,p.z-player.z)>45){
+         const z=dir>0?61:179;
+         if(Math.hypot(p.x-player.x,z-player.z)>45&&!containsCar(driver,{x:p.x,z},3))p.z=z;
+       }
+     }
+   },
+   dispose(){resources.forEach(r=>r.dispose());resources.clear();root.removeFromParent();},
+ };
+}

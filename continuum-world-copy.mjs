@@ -1,5 +1,9 @@
 // Reviewed offline interface copy. Japanese NPC dialogue remains learning content.
 const rows = [
+  ["Drive car","車に乗る","Conducir","Dirigir","上车","Conduire","차에 타기","Naik mobil","Сесть в машину","ركوب السيارة"],
+  ["Exit car","車を降りる","Bajar del coche","Sair do carro","下车","Descendre","차에서 내리기","Turun dari mobil","Выйти из машины","النزول من السيارة"],
+  ["Stop car","停車する","Detener el coche","Parar o carro","停车","Arrêter la voiture","정차하기","Berhenti","Остановиться","إيقاف السيارة"],
+  ["Forward to drive, back to reverse. Steer left or right.","上で前進、下で後退。左右でハンドル操作。","Arriba para avanzar, abajo para retroceder. Gira a izquierda o derecha.","Para cima avança, para baixo dá ré. Vire para os lados.","向上前进，向下倒车，左右转向。","Haut pour avancer, bas pour reculer. Gauche et droite pour tourner.","위로 전진, 아래로 후진. 좌우로 방향을 바꾸세요.","Atas untuk maju, bawah untuk mundur. Belok kiri atau kanan.","Вверх — вперёд, вниз — назад. Влево и вправо — поворот.","للأعلى للتقدم وللأسفل للرجوع. اتجه يمينًا أو يسارًا."],
   ["Background music","BGM","Música de fondo","Música de fundo","背景音乐","Musique de fond","배경 음악","Musik latar","Фоновая музыка","موسيقى خلفية"],
   ["Mute music","BGMをミュート","Silenciar música","Silenciar música","静音背景音乐","Couper la musique","음악 음소거","Bisukan musik","Выключить музыку","كتم الموسيقى"],
   ["Play music","BGMを再生","Reproducir música","Reproduzir música","播放背景音乐","Activer la musique","음악 재생","Putar musik","Включить музыку","تشغيل الموسيقى"],

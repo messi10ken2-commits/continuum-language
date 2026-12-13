@@ -1,3 +1,4 @@
+import {roads, scramble} from './continuum-world-drive.mjs';
 import {worldCatalog} from './continuum-world-catalog.mjs';
 import {worldRequestFor} from './continuum-world-request.mjs';
 import {worldRailRoutes} from './continuum-world-transit.mjs';
@@ -5,12 +6,13 @@ import {worldStock,worldEvents,worldBrowsePoint} from './continuum-world-experie
 import {worldRequest} from './continuum-world-request.mjs';
 import React, { useCallback, useEffect, useRef, useState, lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, Settings, DoorOpen, MessageCircle, LogOut, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, Settings, CarFront, DoorOpen, MessageCircle, LogOut, Volume2, VolumeX } from "lucide-react";
 import { t } from "./interface-runtime.mjs";
 import { isAppHidden } from "./native-platform.mjs";
 import { idleWorldStick, worldStickAt } from "./continuum-world-stick.mjs";
 import {
   restoreWorldState,
+  worldNavigation,
   worldScenes,
   worldDistricts,
   worldLocations,
@@ -108,20 +110,31 @@ function WorldStick({ input, onFocus, active }) {
     </div>
   );
 }
-function WorldMinimap({ snapshot }) {
+function WorldMinimap({ snapshot, language }) {
   const ref = useRef(null);
   useEffect(() => {
     if (!snapshot || !ref.current) return;
     const ctx = ref.current.getContext("2d"),
-      bounds = worldScenes[snapshot.scene].bounds,
+      navigation=worldNavigation(language,snapshot.scene),
+      map=typeof navigation==='string'?worldScenes[snapshot.scene]:navigation,
+      bounds = map.bounds,
       w = 144,
       h = 144;
     const px = (x) => ((x - bounds.minX) / (bounds.maxX - bounds.minX)) * w,
       pz = (z) => ((z - bounds.minZ) / (bounds.maxZ - bounds.minZ)) * h;
     ctx.fillStyle = "#ede1ca";
     ctx.fillRect(0, 0, w, h);
+    if(map!==worldScenes[snapshot.scene]){
+      ctx.fillStyle='#879598';
+      for(const r of roads)ctx.fillRect(px(r.x-r.width/2),pz(r.z-r.depth/2),r.width*w/(bounds.maxX-bounds.minX),r.depth*h/(bounds.maxZ-bounds.minZ));
+      ctx.fillStyle='#f6edcf';ctx.fillRect(px(scramble.x)-3,pz(scramble.z)-3,6,6);
+      if(snapshot.parkedCar&&!snapshot.driving){
+        ctx.fillStyle='#a12434';
+        ctx.fillRect(px(snapshot.parkedCar.x)-3,pz(snapshot.parkedCar.z)-3,6,6);
+      }
+    }
     ctx.fillStyle = "#7f9691";
-    for (const o of worldScenes[snapshot.scene].obstacles) {
+    for (const o of map.obstacles) {
       if (o.type === "ellipse") {
         ctx.beginPath();
         ctx.ellipse(px(o.x), pz(o.z), o.rx/(bounds.maxX-bounds.minX)*w, o.rz/(bounds.maxZ-bounds.minZ)*h, 0, 0, Math.PI*2);
@@ -144,6 +157,10 @@ function WorldMinimap({ snapshot }) {
         ctx.arc(px(point.x), pz(point.z), 4, 0, Math.PI * 2);
         ctx.fill();
       }
+    if(snapshot.driving){
+      ctx.fillStyle='#983b2b';ctx.save();ctx.translate(px(snapshot.position.x),pz(snapshot.position.z));
+      ctx.rotate(-snapshot.yaw);ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(5,2);ctx.lineTo(-5,2);ctx.closePath();ctx.fill();ctx.restore();
+    }
     ctx.fillStyle = "#c26c28";
     ctx.beginPath();
     ctx.arc(
@@ -156,7 +173,7 @@ function WorldMinimap({ snapshot }) {
     ctx.fill();
     ctx.strokeStyle = "#fff";
     ctx.stroke();
-  }, [snapshot]);
+  }, [snapshot,language]);
   return (
     <canvas
       ref={ref}
@@ -176,7 +193,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
   if (!initial.current) {
     try {
       initial.current = restoreWorldState(
-        JSON.parse(localStorage.getItem(storageKey)),
+        JSON.parse(localStorage.getItem(storageKey)),language,
       );
     } catch {
       initial.current = restoreWorldState();
@@ -244,7 +261,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
     try {
       localStorage.setItem(
         storageKey,
-        JSON.stringify(restoreWorldState({ ...options.current, ...current })),
+        JSON.stringify(restoreWorldState({ ...options.current, ...current },language)),
       );
       return true;
     } catch {
@@ -350,7 +367,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
         if(!resources.current||resources.current.disposed)resources.current=module.createWorldSession();
         const instance = await module.createWorldEngine(element, {
           session:resources.current,
-          initial: restoreWorldState({ ...options.current, ...start }),
+          initial: restoreWorldState({ ...options.current, ...start },language),
           kind,
           input: () => input.current,
           options: () => options.current,
@@ -428,10 +445,10 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
     transitionFrame.current=engine.current?.captureFrame()||null;
     if(transitionFrame.current)host.current?.append(transitionFrame.current);
     input.current=idleWorldStick;engine.current?.setActive(false);
-    pendingTransition.current = { scene, position: { ...position }, yaw };
+    pendingTransition.current = { scene, position: { ...position }, yaw, parkedCar: undefined };
     last.current = pendingTransition.current;
     setSnapshot({ ...last.current });
-    setSettings((previous) => ({ ...previous, scene, position, yaw }));
+    setSettings((previous) => ({ ...previous, scene, position, yaw, parkedCar: undefined }));
     setRetry((value) => value + 1);
     setDialogue(null);
     setPanel("");
@@ -443,7 +460,16 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
     const place=worldLocations.find(l=>l.id===settings.scene),district=worldProfile.journey?.districts?.find(d=>d.id===districtForScene(settings.scene));
     if(place&&!placeUnlocked(place)||districtForScene(settings.scene)!=='tokyo'&&!district?.unlocked){setDestination('tokyo_cafe');transition('outdoors',worldScenes.outdoors.spawn);}
   },[worldProfile,settings.scene]);
-  const interaction = worldInteraction(snapshot.scene, snapshot.position);
+  const interaction = snapshot.driving ? null : worldInteraction(snapshot.scene, snapshot.position);
+  const rideAction = language==='ja'&&snapshot.scene==='outdoors'&&(snapshot.driving||(!interaction&&snapshot.canRide));
+  const lastRideTap=useRef(-Infinity);
+  const toggleRide=()=>{
+    if(!ready||paused||!rideAction||performance.now()-lastRideTap.current<300)return;
+    lastRideTap.current=performance.now();
+    input.current=idleWorldStick;
+    engine.current?.toggleDrive();
+    host.current?.focus({preventScroll:true});
+  };
   const indoorLocation = worldLocations.find((location) => location.id === snapshot.scene);
   const targetLocation = interaction?.location || indoorLocation || worldLocations.find((location) => location.id === destination);
   const actionType = interaction?.type==="board" ? "board" : indoorLocation ? "talk" : interaction?.type || (targetLocation?.interior ? "enter" : "talk");
@@ -498,7 +524,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
       event.target === host.current
     ) {
       event.preventDefault();
-      act();
+      if(!event.repeat){if(rideAction)toggleRide();else act();}
     }
     if (event.key === "Tab" && (panel || dialogue)) {
       const controls = [
@@ -645,7 +671,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
         ) : (
           <>
             <aside className="cw-navigation">
-              <WorldMinimap snapshot={{ ...snapshot, destination }} />
+              <WorldMinimap snapshot={{ ...snapshot, destination }} language={language} />
               <label>
                 {t("Destination")}
                 <select
@@ -669,20 +695,21 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
               />
               <div className="cw-action-panel">
                 <p id="cw-action-target" className="cw-action-target">
-                  {actionType === "talk" ? <span lang={language}>{targetLocation?.npc.name} · {targetLocation?.npc.role}</span> : t(targetLocation?.title)}
+                  {rideAction ? <span dir="ltr"><span lang="ja">渋谷中央通り</span>{snapshot.driving&&<> · {snapshot.kmh} km/h</>}</span> : actionType === "talk" ? <span lang={language}>{targetLocation?.npc.name} · {targetLocation?.npc.role}</span> : t(targetLocation?.title)}
                 </p>
                 <button
                   type="button"
                   className="cw-interact"
                   aria-describedby="cw-action-target cw-interaction-hint"
-                  disabled={!actionReady}
-                  onClick={act}
+                  disabled={rideAction?!ready||paused:!actionReady}
+                  data-vehicle={rideAction?(snapshot.driving?'driving':'parked'):undefined}
+                  onClick={rideAction?toggleRide:act}
                 >
-                  {["enter","board"].includes(actionType) ? <DoorOpen size={20} aria-hidden="true" /> : <MessageCircle size={20} aria-hidden="true" />}
-                  {t(actionLabel)}
+                  {rideAction ? <CarFront size={20} aria-hidden="true" /> : ["enter","board"].includes(actionType) ? <DoorOpen size={20} aria-hidden="true" /> : <MessageCircle size={20} aria-hidden="true" />}
+                  {rideAction?t(snapshot.driving?snapshot.kmh?"Stop car":"Exit car":"Drive car"):t(actionLabel)}
                 </button>
                 <p id="cw-interaction-hint" className="cw-interaction-hint" role="status">
-                  {travelError || (!actionReady && t(!placeUnlocked(targetLocation)||actionType==="board"?"Complete the preceding mission first":indoorLocation ? "Approach the counter to talk." : "Move closer to enter or talk."))}
+                  {rideAction ? (snapshot.driving?t("Forward to drive, back to reverse. Steer left or right."):null) : travelError || (!actionReady && t(!placeUnlocked(targetLocation)||actionType==="board"?"Complete the preceding mission first":indoorLocation ? "Approach the counter to talk." : "Move closer to enter or talk."))}
                 </p>
                 {worldProfile?.enabled&&indoorLocation&&Math.hypot(snapshot.position.x-worldBrowsePoint.x,snapshot.position.z-worldBrowsePoint.z)<3.2&&(worldStock.some(s=>s.place===snapshot.scene)||worldEvents.some(e=>e.place===snapshot.scene))&&<button type="button" disabled={!ready||paused} onClick={()=>setPanel('activities')}>{t('Browse displays')}</button>}
                 {indoorLocation?.style==='station'&&<button type="button" disabled={!ready||paused} onClick={()=>setPanel('departures')}>{t('Departure board')}</button>}
@@ -723,7 +750,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
       <footer className="cw-footer">
         <p id="cw-controls">
           {t(
-            matchMedia("(pointer: coarse)").matches
+            snapshot.driving ? "" : matchMedia("(pointer: coarse)").matches
               ? "Use the stick to move. Push it toward the edge to run. Drag the scene to look around."
               : "Use WASD or arrow keys to move. Hold Shift to run. Drag to look.",
           )}
