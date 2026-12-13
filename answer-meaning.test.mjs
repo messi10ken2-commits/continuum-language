@@ -67,3 +67,61 @@ test('answer meanings reuse the bounded authenticated endpoint, including transl
  await assert.rejects(handle('en','Unpublished learner response'),{status:400});
  assert.equal(calls,1);
 });
+
+test('all six por/para Light answers have immediate display-language feedback offline',async()=>{
+ const activities=lightActivities(getLesson('porpara'),0,lightLessonVersion);
+ assert.equal(activities.length,6);
+ assert.equal(activities[2].model,'Voy a la biblioteca para estudiar.');
+ const vite=await createServer({configFile:false,server:{middlewareMode:true,watch:null,hmr:false},appType:'custom'});
+ try{
+  const {LightAnswerDetails}=await vite.ssrLoadModule('/LightLesson.jsx');
+  const runtime=await vite.ssrLoadModule('/interface-runtime.mjs');
+  const {interfaceLanguages}=await import('./interface-languages.mjs');
+  for(const {id} of interfaceLanguages){
+   runtime.setInterfaceLanguage(id,{persist:false});
+   const rows=activities.map(activity=>renderToStaticMarkup(createElement(LightAnswerDetails,{activity,language:'es'})));
+   for(const row of rows)assert.doesNotMatch(row,/data-translation-state/);
+   for(const i of [1,2,4,5]){
+    assert.ok(rows[i].includes('lang="'+id+'"')||id==='es');
+    assert.equal(rows[i].includes(activities[i].model),id==='es');
+   }
+   if(id==='ja')assert.ok(rows[2].includes('勉強するために図書館へ行きます。'));
+   assert.equal(runtime.interfaceStatus().running,false);
+  }
+ }finally{await vite.close();}
+});
+test('explanations can warm up with both interface slots busy; a failed prediction gets a fresh attempt on check',async()=>{
+ const {appliedScenarios}=await import('./applied-scenarios.mjs');
+ const runtime=await import('./interface-runtime.mjs?feedback-priority');
+ const previous=globalThis.fetch;
+ let unblock,calls=0,other=0;
+ const blocked=new Promise(resolve=>{unblock=resolve});
+ const translated='大雨でした。それでも散歩に出かけました。';
+ globalThis.fetch=async(url,init)=>{
+  if(url==='/api/interface-language')return {ok:true,json:async()=>({language:'ja'})};
+  const {items,locale}=JSON.parse(init.body);
+  if(items[0].language!==scope){other++;await blocked;return {ok:false,status:400};}
+  assert.equal(locale,'ja');assert.deepEqual(items,[{language:scope,text:anotherModel}]);
+  if(++calls===1)return {ok:false,status:503};
+  return {ok:true,json:async()=>({translations:[{id:translationKey(anotherModel,scope),text:translated}]})};
+ };
+ try{
+  await runtime.bindInterfaceAccount({id:'test'});
+  for(const q of Object.values(appliedScenarios).flat().slice(0,8))runtime.t(q.prompt,q.sourceLesson.startsWith('pt-')?'pt':q.sourceLesson.startsWith('ja-')?'ja':q.sourceLesson.startsWith('en-')?'en':'es');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(other,2);
+  const question={type:'text',answer:anotherModel,note:anotherModel};
+  runtime.primeLessonQuestion(question,'es');
+  runtime.primeLessonQuestion(question,'es');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls,1);assert.equal(runtime.interfaceStatus().failed,false);
+  assert.equal(runtime.answerMeaningState(anotherModel,scope).status,'pending');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(runtime.answerMeaningState(anotherModel,scope),{status:'ready',text:translated});
+  assert.equal(calls,2);
+  runtime.setInterfaceLanguage('fr',{persist:false});
+  assert.notEqual(runtime.answerMeaningState(anotherModel,scope).text,translated);
+ }finally{
+  await runtime.bindInterfaceAccount(null);unblock();await new Promise(resolve=>setImmediate(resolve));globalThis.fetch=previous;
+ }
+});
