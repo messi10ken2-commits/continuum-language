@@ -13,6 +13,8 @@ assert.ok(!scripts.some(s=>/\.pathname\.startsWith\(([`"'])https:/.test(s)),'Med
 const config=JSON.parse(await readFile(new URL('capacitor.config.json',root)));assert.ok(!config.server?.url,'Native shell must use bundled frontend assets');
 assert.ok(assets.some(path=>/\/assets\/word-town-opening-[^/]+\.mp4$/.test(path.pathname)),'Light opening video must be bundled for native playback');
 assert.ok(assets.some(path=>/\/assets\/tokyo-launch-intro-[^/]+\.mp4$/.test(path.pathname)),'Tokyo startup PV must be bundled locally');
+for(const id of ['ja','es','pt','fr','ko','zh','en','it','de','ar','premium-promotion-v2'])assert.ok(assets.some(path=>new RegExp('/assets/'+id+'-[^/]+\\.mp4$').test(path.pathname)),'Promotion must be bundled for offline playback: '+id);
+assert.ok(!scripts.some(source=>/https:[^`\"'\s]*\/premium-city-pv\//.test(source)),'Native promotions must not depend on remote media');
 console.log(JSON.stringify({bundledFiles:assets.length,bundledBytes:bytes,remoteMedia:'HTTPS on demand; no remote executable code',bundleId:config.appId}));
 
 // On high-density iPhones, an unrewritten second srcSet candidate resolves to a missing

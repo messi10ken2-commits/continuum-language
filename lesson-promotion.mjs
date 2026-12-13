@@ -1,7 +1,8 @@
+import {promotionMedia} from './promotion-media.mjs';
 import {cityPromotionFor,randomCityPromotionIds} from './premium-city-pv.mjs';
 
 export const promotionDurationSeconds=15;
-export const mascotPromotion=Object.freeze({id:'mascot',city:'Capybara',src:'/membership/premium-promotion-v2.mp4',seconds:promotionDurationSeconds});
+export const mascotPromotion=Object.freeze({id:'mascot',city:'Capybara',src:promotionMedia('mascot'),seconds:promotionDurationSeconds});
 export const lessonPromotionCreative=id=>id==='mascot'?mascotPromotion:cityPromotionFor(id);
 
 export function restoreLessonPromotion(value){
