@@ -350,6 +350,11 @@ async function serve(req,res,route){
   res.setHeader('Vary','Origin');
   if(nativeOrigins.has(req.headers.origin))res.setHeader('Access-Control-Allow-Origin',req.headers.origin);
  }
+ // Only the isolated public player may be framed by the native app.
+ if(route==='/youtube-player.html'){
+  res.removeHeader('X-Frame-Options');
+  res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self'; frame-src https://www.youtube-nocookie.com; frame-ancestors 'self' capacitor://localhost; base-uri 'none'; form-action 'none'");
+ }
  const page=publicPages.get(route);
  if(page){
   const query=new URL(req.url,'http://localhost').searchParams.get('q')?.slice(0,120)||'';
