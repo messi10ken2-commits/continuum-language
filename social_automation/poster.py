@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+from pathlib import Path
 import sys
 from datetime import date, datetime, timedelta, time, timezone
 from urllib.parse import urlparse
@@ -12,6 +13,7 @@ from zoneinfo import ZoneInfo
 TZ = ZoneInfo("Asia/Kuala_Lumpur")
 SLOTS = (("morning", 9), ("afternoon", 15), ("evening", 21))
 KEYS = tuple(f"{network}_{slot}" for slot, _ in SLOTS for network in ("x", "threads"))
+EVENING_KEYS = ("x_evening", "threads_evening")
 FIRST_DAY_TIP_KEYS = ("x_afternoon", "threads_afternoon", "x_evening", "threads_evening")
 FIRST_DAY_INTROS = {
     "x_morning": ("👋 We're Continuum × Kotoba. 🇯🇵 Kotoba is live: practical Japanese for travelers. "
@@ -69,36 +71,88 @@ TOPICS = [
     "preparing for a first conversation",
 ]
 
-# Editorial source of truth for the launch-preparation campaign (updated 2026-10-27).
-# These are pilot / development facts, NOT claims of a public app release.
-PRELAUNCH_PROGRESS_FACTS = (
-    "Continuum is approaching its public launch, but is still IN DEVELOPMENT. "
-    "Its core concept joins structured AI-supported self-study and human-taught "
-    "classes through shared learning memory. Learner/teacher workflows have been "
-    "implemented and tested in a trial environment, including scheduling, "
-    "class notes, assignments, and teacher feedback. Self-study covers English, "
-    "Spanish, Portuguese and Japanese. The team is refining learner-facing "
-    "progress views, lesson audio, mobile usability, illustrated learning maps, "
-    "daily quests, localization and quality checks. "
-    "Do NOT claim app-store approval, an available public paid-class system, "
-    "completed payments/payouts, completed final testing, a confirmed launch "
-    "date, or generally available features that are still in trial."
-)
+# Operator-reviewed, public-safe copy; this file is never supplied to a model.
+# Automated drafts have no access to repository notes or deployment metadata.
+RELEASE_BRIEFS = Path(__file__).with_name("release_briefs.json")
+RELEASE_STAGES = {"live-web", "testflight", "staging", "in-testing"}
+MAX_EVIDENCE_AGE_DAYS = 3
+EVERGREEN_EVENINGS = {
+    "English": (
+        {
+            "x_evening": "Take one phrase you already know and use it in a new situation. Could your café order become a request at a hotel?",
+            "threads_evening": "A small speaking challenge: take a familiar sentence and change just one detail. Try a new place, time or person. How does that change what you'd say?",
+        },
+        {
+            "x_evening": "Before you open your notes, try recalling one phrase from your last lesson out loud. Then check what you missed.",
+            "threads_evening": "Instead of rereading a whole page of notes, try recalling one line from yesterday without looking. Say it out loud, check it, and try it once more.",
+        },
+        {
+            "x_evening": "Pick a sentence you might actually need this week. Try saying it once to a friend and once to a stranger. What changes?",
+            "threads_evening": "Think of an everyday request, like asking someone to repeat a word. How would you say it to a friend versus someone you just met?",
+        },
+    ),
+    "Japanese": (
+        {
+            "x_evening": "今日の語学メモから一文だけ。ノートを閉じて、まず声に出してみよう。思い出せなかったところが、次の復習ポイント。",
+            "threads_evening": "覚えたフレーズを見直す前に、昨日の一文を何も見ずに言ってみる。詰まったところだけ確かめて、もう一度。今日はどんな一文を思い出しますか？",
+        },
+        {
+            "x_evening": "昨日覚えたフレーズ、今日は場所を変えて使ってみよう。カフェで使った一文、ホテルならどう言い換える？",
+            "threads_evening": "同じ表現でも、相手が友だちか初対面の人かで言い方が変わることがあります。よく使うお願いを一つ選んで、両方の言い方を試してみませんか？",
+        },
+    ),
+}
 
-EVENING_PROGRESS_ANGLES = (
-    "We are in the late development phase: explain what is being polished before launch, without promising a date.",
-    "Shared learner memory: connect self-study, recurring weak points and teacher feedback across the same learning journey.",
-    "Teacher-and-learner pilot workflow: class planning, notes, assignments and feedback are being refined together.",
-    "Learning experience polish: chapter maps, daily quests and illustrated progress elements that make studying more engaging.",
-    "Quality assurance: check lesson explanations, natural audio, pronunciation, navigation and mobile readability.",
-    "Cross-language consistency: review learning content, translations and interfaces across the four study languages.",
-    "The human side: show why combining teachers and AI-supported independent learning matters as release gets closer.",
-)
+
+def evening_language(day):
+    plan = multilingual_plan(day)
+    return "Japanese" if plan and plan[0] == "Japanese" else "English"
 
 
-def evening_progress_angle(day):
-    """Pick a concrete, stable topic based on the publication date."""
-    return EVENING_PROGRESS_ANGLES[(day - date(2026, 10, 27)).days % len(EVENING_PROGRESS_ANGLES)]
+def evergreen_evening(day):
+    choices = EVERGREEN_EVENINGS[evening_language(day)]
+    marker = "ことばの練習：" if evening_language(day) == "Japanese" else "Language practice: "
+    return {key: marker + body for key, body in choices[day.toordinal() % len(choices)].items()}
+
+
+def reviewed_evening(day, *, today=None, path=None):
+    """Return exact vetted copy for this MYT date, or None; never reuse a brief."""
+    today = today or datetime.now(TZ).date()
+    try:
+        calendar = json.loads((path or RELEASE_BRIEFS).read_text(encoding="utf-8"))
+        if not isinstance(calendar, dict):
+            raise ValueError("not a brief calendar")
+        brief = calendar.get(day.isoformat())
+        if brief is None:
+            return None
+        if not isinstance(brief, dict) or set(brief) != {
+            "id", "verified_on", "stage", "source", "language", "posts"
+        }:
+            raise ValueError("invalid brief fields")
+        checked = date.fromisoformat(brief["verified_on"])
+        if not checked <= min(day, today) or (day - checked).days > MAX_EVIDENCE_AGE_DAYS:
+            raise ValueError("stale or future evidence")
+        evidence = urlparse(brief["source"])
+        if (evidence.scheme != "https" or not evidence.hostname or evidence.username
+                or evidence.password or evidence.query or evidence.fragment):
+            raise ValueError("use a stable HTTPS evidence reference without credentials")
+        if (brief["stage"] not in RELEASE_STAGES or brief["language"] != evening_language(day)
+                or not isinstance(brief["id"], str) or not brief["id"].strip()
+                or sum(isinstance(item, dict) and item.get("id") == brief["id"]
+                       for item in calendar.values()) != 1):
+            raise ValueError("unknown stage/language or reused milestone")
+        copy = brief["posts"]
+        if not isinstance(copy, dict) or any(not isinstance(t, str) or t.count("#") > 1
+                                            for t in copy.values()):
+            raise ValueError("invalid editorial posts")
+        if brief["language"] == "Japanese" and any(
+            not any("\u3040" <= ch <= "\u30ff" for ch in t) for t in copy.values()
+        ):
+            raise ValueError("Japanese editorial posts must contain Japanese")
+        return validate(copy.copy(), EVENING_KEYS)
+    except (OSError, ValueError, TypeError, AttributeError):
+        print(f"{day}: no valid fresh reviewed evening brief; using practice copy.", flush=True)
+        return None
 
 
 def api_json(url, payload, token, timeout=30):
@@ -188,17 +242,15 @@ def extract_response_text(result):
         raise RuntimeError("AI returned no text")
     return "".join(parts)
 
-def generate(day):
+def generate(day, *, today=None):
     key = os.environ["OPENAI_API_KEY"]
     launch = first_day(day)
-    keys = FIRST_DAY_TIP_KEYS if launch else KEYS
+    keys = FIRST_DAY_TIP_KEYS if launch else tuple(k for k in KEYS if k not in EVENING_KEYS)
     topic = "how to ask for receipts in Japan" if launch else TOPICS[(day.toordinal() - 1) % len(TOPICS)]
     guidance = f"""Create {len(keys)} ORIGINAL posts for Continuum × Kotoba for {day.isoformat()}, focused on {topic}.
 Audience: adults worldwide; English main language, Japanese examples with accurate translation when useful.
 Brand truth: Kotoba is already launched and offers practical Japanese for travelers.
-Continuum is an IN-DEVELOPMENT project combining AI self-study and human language
-teaching with the goal of connecting learners' progress. Never claim Continuum is launched,
-publicly available as an app, or that pilot-only features are already publicly available.
+Do not discuss Continuum project status, progress, features, launch dates or release claims.
 This scheduled feed is evergreen: do not use current trends, trending topics or hashtags,
 news hooks, made-up statistics, false service claims, or misleading statements.
 X posts max 235 characters; Threads posts max 365. No URLs; at most one hashtag.
@@ -215,22 +267,10 @@ Give accurate Japanese and English; avoid claiming every shop has the same polic
 No generic language tips, product pitches, or development updates in these four.
 """
     else:
-        guidance += f"""Morning: a practical Japanese travel mini-lesson.
+        guidance += """Morning: a practical Japanese travel mini-lesson.
 Afternoon: an engaging language-learning insight or thoughtful question.
-Evening: a concrete behind-the-scenes UPDATE about Continuum's real, late-stage
-development progress. Move beyond generic "we're building something" statements.
-Product facts (editorial grounding; do not copy wholesale): {PRELAUNCH_PROGRESS_FACTS}
-The specific angle for this publication date: {evening_progress_angle(day)}
-For x_evening and threads_evening ONLY: convey that launch is getting closer
-while final checks and refinements continue. Name one specific verified element
-from the progress facts and share its user benefit or the current polishing work.
-Write TWO DISTINCT, believable posts, each with a human, conversational tone.
-Do NOT claim that Continuum has officially launched or is ready to purchase.
-Do NOT promise an exact launch date, finalized payment/payout support, perfect
-test results, any exact completion percentage, or unrealized live capabilities.
-Do NOT repeat the same generic pitch daily. No empty hype like "big news soon".
-Keep the usual Japanese travel tips in the morning and the conversational
-learning post in the afternoon UNCHANGED in editorial purpose and cadence.
+Do not generate evening posts; verified updates and evergreen evening practice
+are handled separately. Keep the usual morning and afternoon editorial purpose.
 """
     guidance += "Output ONLY a JSON object with these keys: " + ", ".join(keys)
     payload = {
@@ -246,24 +286,24 @@ learning post in the afternoon UNCHANGED in editorial purpose and cadence.
         print("First launch day: two welcome posts + four receipt tips.", flush=True)
     else:
         posts = localize_pair(day, posts, key)
+        evening = reviewed_evening(day, today=today) or evergreen_evening(day)
+        # A duplicate between editorial copy and AI text must not block other slots.
+        if any(t.casefold() in {v.casefold() for v in posts.values()} for t in evening.values()):
+            evening = evergreen_evening(day)
+        posts.update(evening)
     return validate(posts)
 
 def localize_pair(day, posts, key):
     """Replace exactly one English post per network with the same target language."""
     plan = multilingual_plan(day)
-    if plan is None:
+    if plan is None or plan[0] == "Japanese":
+        # The Japanese pair is in the evening and is always exact reviewed copy
+        # or a native Japanese practice prompt. Do not send either to the model.
         return posts
     language, keys = plan
     source_posts = {k: posts[k] for k in keys}
     print(f"Day's synchronized multilingual language: {language} ({keys[0]}, {keys[1]})", flush=True)
     special = (
-        "IMPORTANT: This is a Continuum founder/build-in-public progress update, NOT "
-        "a Japanese language-learning tip. Write naturally and fully in Japanese "
-        "for Japanese-speaking readers. Preserve the specific late-stage "
-        "development / testing insight from the source text; do not dilute "
-        "it to a generic vision pitch. Continuum is NOT publicly launched. "
-        "Never invent a launch date or represent pilot features as public."
-        if language == "Japanese" else
         "Translate/adapt the practical travel-Japanese teaching post into natural, "
         f"fluent {language} for speakers of that language who are learning Japanese. "
         "Keep the Japanese phrase as an example, but explain its meaning and context "
@@ -274,8 +314,7 @@ Language must be IDENTICAL across X and Threads, but do not copy the posts verba
 {special}
 For both posts: write a real native-sounding {language} post, not a bilingual paragraph,
 not an English translation, and not a list of different languages. Keep the intended
-topic, project names, accurate facts and cautious in-development status; do not invent
-new product or feature claims. Return exactly the two requested JSON keys.
+topic, project names and accurate facts; do not invent product or feature claims. Return exactly the two requested JSON keys.
 X length 30-235 Unicode characters; Threads length 30-365 Unicode characters.
 No URLs, and no more than one hashtag per post.
 Original posts to adapt:
@@ -291,18 +330,13 @@ Original posts to adapt:
     localized = validate(json.loads(extract_response_text(result)), keys)
     if any(localized[k].casefold() == posts[k].casefold() for k in keys):
         raise ValueError("AI returned an unchanged English post instead of a localization")
-    if language == "Japanese" and any(
-        not any("\u3040" <= ch <= "\u30ff" or "\u4e00" <= ch <= "\u9fff" for ch in localized[k])
-        for k in keys
-    ):
-        raise ValueError("Japanese localization contains no Japanese characters")
     if language == "Simplified Chinese" and any(
         not any("\u4e00" <= ch <= "\u9fff" for ch in localized[k])
         for k in keys
     ):
         raise ValueError("Chinese localization contains no Han characters")
     posts.update(localized)
-    return validate(posts)
+    return validate(posts, tuple(posts))
 
 
 def validate(posts, keys=KEYS):
@@ -314,7 +348,7 @@ def validate(posts, keys=KEYS):
         limit = 235 if key.startswith("x_") else 365
         if not 30 <= len(txt) <= limit:
             raise ValueError(f"Invalid content length for {key}: {len(txt)}")
-        if "http://" in txt or "https://" in txt:
+        if "http://" in txt.lower() or "https://" in txt.lower():
             raise ValueError(f"AI inserted unverified URL into {key}")
         if txt.lower() in all_text:
             raise ValueError("AI generated identical posts")
@@ -332,14 +366,14 @@ def normalized_url(name):
     return url
 
 def with_link(text, platform, slot, day):
-    if first_day(day):
-        return text  # The launch batch should be strictly intros + receipt tips.
+    if first_day(day) or slot == "evening":
+        return text  # Evening copy stays exactly as reviewed or as the identified fallback.
     plan = multilingual_plan(day)
     if plan and (platform + "_" + slot) in plan[1]:
         return text  # Keep a multilingual post fully in its selected language.
-    if day.toordinal() % 4 != 0 or slot not in ("morning", "evening"):
+    if day.toordinal() % 4 != 0 or slot != "morning":
         return text
-    url = normalized_url("KOTOBA_URL" if slot == "morning" else "CONTINUUM_URL")
+    url = normalized_url("KOTOBA_URL")
     if not url:
         return text
     new_text = text + "\n" + url
@@ -375,8 +409,7 @@ def demo_posts():
       "threads_morning": "One useful travel word in Japanese: すみません (sumimasen). You can use it to get someone's attention politely. What Japanese travel situation would you like to practice?",
       "x_afternoon": "A few minutes of speaking practice can be more meaningful than memorizing a long word list. Which phrase would you actually use today?",
       "threads_afternoon": "Try this today: pick one practical phrase and say it out loud in a real-world scenario. Not just memorization—rehearsal. What's one phrase you wish you knew in another language?",
-      "x_evening": "We're building Continuum around one idea: your progress shouldn't vanish between self-study and lessons with a teacher. Still in development. 🌍",
-      "threads_evening": "Why should progress from independent study feel separate from progress with a teacher? That's one of the problems we're trying to solve with Continuum. We're still building, and we'll share the journey here.",
+      **EVERGREEN_EVENINGS["English"][0],
     }
 
 LOOKAHEAD_DAYS = 2
@@ -441,8 +474,8 @@ def main():
             print(f"{target}: all future slots covered (or already passed); nothing to do.", flush=True)
             continue
         print(f"Step 3/3: Generating {target} content for {len(needed)} missing slots...", flush=True)
-        # Timely content is managed separately, never by this shared X/Threads workflow.
-        posts = generate(target)
+        # Only dated, reviewed release briefs qualify as development progress.
+        posts = generate(target, today=today)
         times = target_datetimes(target)
         vlog_urls = (vlog_assets_for(target)
                      if any(slot == "afternoon" for _, slot in needed) else None)
