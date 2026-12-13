@@ -20,7 +20,6 @@ import {journeyInterfaceSources} from './journey-copy.mjs';
 import {growthInterfaceSources} from './growth-copy.mjs';
 import {privacyInterfaceSources} from './privacy-copy.mjs';
 import {ownerInterfaceSources} from './owner-copy.mjs';
-import {premiumCourses} from './premium-courses.mjs';
 import premiumDisplaySources from './premium-display-sources.json' with {type:'json'};
 import assessmentDisplaySources from './assessment-display-sources.json' with {type:'json'};
 import {speakingScenarios} from './speaking-content.mjs';
@@ -111,11 +110,8 @@ for(const l of localizationLessons){
  }
 }
 
-for(const course of premiumCourses)for(const q of course.questions){
- const written=['typing','cloze','reorder'].includes(q.type);
- const answer=written?q.answer:Number.isInteger(q.answer)?q.options?.[q.answer]:q.answer;
- registerAnswerMeaning(questionAnswerMeaning({...q,type:'text',answer},q.optionsLang||(['video','listening','interpretation'].includes(q.type)?'en':course.language)));
-}
+// This corpus is also used by browsers and bundled clients. Keep private
+// Premium catalogs and timing data in their authenticated server pathways.
 lessonContext='Placement and focused practice';
 for(const text of [...Object.values(focusedListeningFeedback).flat(),...Object.values(focusedReasonFeedback)])add(text);
 for(const source of [...expandedAssessmentSources,...expandedFocusedSources,...expandedExclusiveSources])add(source.text,source.language,source.protectedValues);
