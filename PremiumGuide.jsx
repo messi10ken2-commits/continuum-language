@@ -1,6 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import {MessageCircle,Target,ClipboardCheck,Ticket,Video,MapPin,PawPrint,ShieldCheck,BookOpenCheck,ChevronRight} from 'lucide-react';
 import PremiumHero from './PremiumHero.jsx';
+import PremiumCityPreview from './PremiumCityPreview.jsx';
 import {t,tf} from './interface-runtime.mjs';
 export default function PremiumGuide({user,onAccount,compact=false,premium:initialPremium,courses,language='en',ticketProgrammeAvailable,showUpcomingTicket=false}){
  const [billing,setBilling]=useState(null);
@@ -30,6 +31,7 @@ export default function PremiumGuide({user,onAccount,compact=false,premium:initi
   <PremiumHero active={!!premium}>
    {onAccount&&<button type="button" className="outline-button premium-guide-action" onClick={onAccount}>{t(premium?'Manage membership':'Explore Premium')}<ChevronRight size={18} aria-hidden="true"/></button>}
   </PremiumHero>
+  {!compact&&<PremiumCityPreview language={language}/>}
   {compact?<><ul className="premium-guide-highlights">{[benefits[0],benefits[4]].map(([Icon,title])=><li key={title}><Icon size={18} aria-hidden="true"/>{t(title)}</li>)}</ul><details className="premium-guide-details"><summary>{t('Premium benefits')}<ChevronRight size={18} aria-hidden="true"/></summary>{renderBenefits(benefits)}
    <p className="premium-guide-note"><strong>{t('Free')}</strong> · {t('Standard and Light lessons, Word Town and one AI conversation a day for up to seven minutes.')}</p>
   </details></>:<>{renderBenefits(benefits)}<p className="premium-guide-note"><strong>{t('Free')}</strong> · {t('Standard and Light lessons, Word Town and one AI conversation a day for up to seven minutes.')}</p></>}

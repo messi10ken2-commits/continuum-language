@@ -212,3 +212,26 @@
  .milestone-ad-toolbar {grid-area: 1 / 2}
  .milestone-ad-footer {grid-area: 2 / 2; align-content: safe end; overflow: auto}
 }
+
+
+.lesson-milestone .milestone-close {
+ display: inline-flex;
+ flex-wrap: wrap;
+ align-items: center;
+ justify-content: center;
+ column-gap: .35rem;
+ width: auto;
+ height: auto;
+ min-height: 44px;
+ max-width: 100%;
+ padding: .3rem .7rem;
+ border-radius: .6rem;
+ font: inherit;
+ font-size: .82rem;
+ font-weight: 700;
+}
+.milestone-ad-toolbar {gap: .5rem;}
+.milestone-ad-actions {min-width: 0; flex-shrink: 1;}
+.milestone-ad-actions svg {flex: none;}
+.milestone-city-fallback {display: grid; gap: .45rem; color: #f3eafd;}
+.milestone-city-fallback strong {font-size: clamp(1.45rem, 6vw, 2.5rem);}

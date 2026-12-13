@@ -45,6 +45,11 @@ Share Continuum|Continuumを共有|Compartir Continuum|Compartilhar Continuum|�
 Restore purchases|購入を復元|Restaurar compras|Restaurar compras|恢复购买|Restaurer les achats|구매 복원|Pulihkan pembelian|Восстановить покупки|استعادة المشتريات
 No purchases to restore.|復元する購入がありません。|No hay compras que restaurar.|Não há compras para restaurar.|没有可恢复的购买。|Aucun achat à restaurer.|복원할 구매 내역이 없습니다.|Tidak ada pembelian untuk dipulihkan.|Нет покупок для восстановления.|لا توجد مشتريات لاستعادتها.
 Purchases restored.|購入を復元しました。|Compras restauradas.|Compras restauradas.|已恢复购买。|Achats restaurés.|구매 내역을 복원했습니다.|Pembelian dipulihkan.|Покупки восстановлены.|تمت استعادة المشتريات.
+Premium city preview|Premium都市プレビュー|Vista previa de la ciudad Premium|Prévia da cidade Premium|Premium 城市预览|Aperçu de la ville Premium|Premium 도시 미리보기|Pratinjau kota Premium|Предпросмотр города Premium|معاينة مدينة Premium
+Watch the 30-second preview|30秒のプレビューを見る|Ver avance de 30 segundos|Assistir à prévia de 30 segundos|观看 30 秒预览|Voir l’aperçu de 30 secondes|30초 미리보기 보기|Tonton pratinjau 30 detik|Посмотреть 30-секундный ролик|شاهد المعاينة لمدة 30 ثانية
+Close video|動画を閉じる|Cerrar vídeo|Fechar vídeo|关闭视频|Fermer la vidéo|동영상 닫기|Tutup video|Закрыть видео|أغلق الفيديو
+Video could not be loaded.|動画を読み込めませんでした。|No se pudo cargar el vídeo.|Não foi possível carregar o vídeo.|无法加载视频。|Impossible de charger la vidéo.|동영상을 불러올 수 없습니다.|Video tidak dapat dimuat.|Не удалось загрузить видео.|تعذّر تحميل الفيديو.
+Skip ad|広告をスキップ|Omitir anuncio|Pular anúncio|跳过广告|Passer l’annonce|광고 건너뛰기|Lewati iklan|Пропустить рекламу|تخطّي الإعلان
 Report advertisement|広告を報告|Denunciar anuncio|Denunciar anúncio|举报广告|Signaler la publicité|광고 신고|Laporkan iklan|Пожаловаться на рекламу|الإبلاغ عن الإعلان
 Request account deletion|アカウント削除を申請|Solicitar eliminación de la cuenta|Solicitar exclusão da conta|申请删除账户|Demander la suppression du compte|계정 삭제 요청|Minta penghapusan akun|Запросить удаление аккаунта|طلب حذف الحساب
 Passwords are stored as salted hashes.|パスワードはソルト付きハッシュで保存されます。|Las contraseñas se guardan como hashes con sal.|As senhas são armazenadas como hashes com salt.|密码以加盐哈希形式存储。|Les mots de passe sont conservés sous forme de hachages salés.|비밀번호는 솔트가 적용된 해시로 저장됩니다.|Kata sandi disimpan sebagai hash dengan salt.|Пароли хранятся в виде хешей с солью.|تُخزَّن كلمات المرور كتجزئات مع قيمة عشوائية إضافية.

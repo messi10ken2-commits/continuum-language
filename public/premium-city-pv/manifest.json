@@ -1,0 +1,62 @@
+{
+  "ja": {
+    "city": "Tokyo",
+    "seconds": 30,
+    "bytes": 3787642,
+    "sha256": "d82f493cfe1fe7189c0e4fc2b589e03868725a96bd561ca3f449a0693ad9bb01"
+  },
+  "es": {
+    "city": "Barcelona",
+    "seconds": 30,
+    "bytes": 3828605,
+    "sha256": "3fb66d5ba13f0c6695913602e5d9e41fed42a3afd7ef6dceddb7eaaf442f4100"
+  },
+  "pt": {
+    "city": "São Paulo",
+    "seconds": 30,
+    "bytes": 3604658,
+    "sha256": "77b3e4f880ad35f693f148fc361a035e84929bf7681b5ed94f537f9a45ff008e"
+  },
+  "fr": {
+    "city": "Paris",
+    "seconds": 30,
+    "bytes": 3191705,
+    "sha256": "4c3e9a85d497050d57453b490cee5431a5fa0bbc1c5bc67a81b107961570ce7d"
+  },
+  "ko": {
+    "city": "Seoul",
+    "seconds": 30,
+    "bytes": 3774890,
+    "sha256": "ecf3c1c2151706a702b7d7cdda4ce21431009eb721bde7d25c8b787e48258229"
+  },
+  "zh": {
+    "city": "Shanghai",
+    "seconds": 30,
+    "bytes": 3615026,
+    "sha256": "db8870e56e0048320fd9e83d5bb160596f9a0c5614aa5954e2edc66bcd276e79"
+  },
+  "en": {
+    "city": "New York",
+    "seconds": 30,
+    "bytes": 3570228,
+    "sha256": "8bf7c56a6431668a1cb96c8d6ffebd60c7dca817e0294ebcb555f78ac49905e4"
+  },
+  "it": {
+    "city": "Rome",
+    "seconds": 30,
+    "bytes": 3214959,
+    "sha256": "c15c07864c8c0269ccfaf8bcaa6582a42024c3f01125f8a33d6657e3de0666dc"
+  },
+  "de": {
+    "city": "Berlin",
+    "seconds": 30,
+    "bytes": 3209195,
+    "sha256": "f321e5c295b9a4047fda69a8824c754e07a198242dd879a6c08ef43557ada9aa"
+  },
+  "ar": {
+    "city": "Riyadh, Saudi Arabia",
+    "seconds": 30,
+    "bytes": 3091365,
+    "sha256": "8c77c50e4dfbd39ccdd7b2160c2c8926b4b79a5474cf1206aa3c1b35dfce26c3"
+  }
+}
