@@ -97,6 +97,7 @@ try{
    // Reproduce the shared Photo styles that used to clip the play icon and
    // leave a pale waveform on a mint background. Restore the motion fixture after.
    const styles=[];
+   styles.push(await page.addStyleTag({content:"#lesson .sentence-play {transition:none!important}"}));
    for(const name of ['native-ios','continuum-ui','app-polish','sentence-audio']){
     styles.push(await page.addStyleTag({path:name+'.css'}));
    }
