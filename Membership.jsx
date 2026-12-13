@@ -47,7 +47,7 @@ export default function Membership({user,initialData=null,onLearn,focusOffer=fal
   {error&&<p className="auth-error" role="alert">{t(error)}</p>}
   {!m.premium?<div className="store-plan-grid">
    <article className="store-plan store-plan-premium premium-offer">
-    <PremiumHero detail/>
+    <PremiumHero detail>{m.trialEligible&&<div className="premium-trial-invitation"><strong>{t('Try Premium free for 3 days')}</strong><span>{t('For eligible new subscribers. Renewal price and terms are shown before you subscribe.')}</span></div>}</PremiumHero>
     <div className="store-plan-body premium-offer-body">
      <ul className="premium-plan-highlights">{[[MessageCircle,'AI conversations · 15 sessions a day'],[ChartNoAxesColumnIncreasing,'AI evaluations · 15 a day'],[ClipboardCheck,'Detailed feedback'],[MapPin,'Unlock the second city in each language']].map(([Icon,label])=><li key={label}><Icon aria-hidden="true"/><span>{t(label)}</span></li>)}</ul>
      <p className="premium-offer-pace">{t('At your pace, a little further.')}</p>

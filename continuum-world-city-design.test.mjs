@@ -193,3 +193,24 @@ test('Hudson street lettering sits in front of its support instead of behind the
   assert.ok(terminal);for(const target of [sign,terminal]){const streetEye=new THREE.Vector3(0,1.7,12),aim=target.getWorldPosition(new THREE.Vector3()),direction=aim.clone().sub(streetEye);const sight=new THREE.Raycaster(streetEye,direction.clone().normalize(),0,direction.length()+.01);assert.equal(sight.intersectObject(root,true)[0]?.object,target,'street sign and terminal name remain independently visible from the street');}
  }finally{m.dispose();globalThis.document=previous;}
 });
+
+test('grocery category signs face inward on side walls and clear the rear menu in every city',()=>{
+ const previous=globalThis.document;globalThis.document={createElement:()=>({width:1024,height:1024,getContext:()=>ctx})};
+ try{for(const language of ['en','es','pt']){
+  const m=worldMeshes({quality:'low'}),labels=[];
+  const tracked={...m,sign:(parent,text,position,width,...args)=>{
+   const sign=m.sign(parent,text,position,width,...args);
+   labels.push({text,position,width,sign});return sign;
+  }};
+  try{
+   makeInternationalInterior(tracked,language,'tokyo_konbini');
+   const categories=labels.filter(x=>Math.abs(x.position[0])===6.88);
+   assert.equal(categories.length,2,language);
+   for(const label of categories){
+    assert.equal(label.sign.rotation.y,-Math.sign(label.position[0])*Math.PI/2);
+    assert.ok(label.position[2]-label.width/2>-6,'category clears rear wall');
+   }
+   if(language==='pt')assert.deepEqual(categories.map(x=>x.text),['FRUTAS','PADARIA']);
+  }finally{m.dispose()}
+ }}finally{globalThis.document=previous}
+});

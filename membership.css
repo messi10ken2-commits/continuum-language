@@ -76,3 +76,7 @@
 .apple-purchase-panel .settings-group {display:flex; flex-wrap:wrap; gap:12px; margin-block:16px}
 .apple-purchase-panel button {min-height:44px; white-space:normal}
 .apple-purchase-panel .primary {color:#fff; background:#6242b4}
+
+.premium-trial-invitation{display:grid;gap:6px;padding:14px 18px;border:1px solid #e7cf94;border-radius:18px;background:#fff4d9;color:#452352}
+.premium-trial-invitation strong{font-size:clamp(17px,3.8vw,23px);line-height:1.3}
+.premium-trial-invitation span{font-size:13px;line-height:1.5;color:#655340}
