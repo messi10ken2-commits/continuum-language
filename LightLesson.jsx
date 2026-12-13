@@ -142,10 +142,10 @@ export default forwardRef(function LightLesson({lesson,user,suspended,onExit,onS
  const restart=()=>{setRecord({id:crypto.randomUUID(),revision:0});setState(blank());setFinishedHere(false);setPhase('intro');setError('')};
  const displayLocale=interfaceLanguage();
  useEffect(()=>{
-  for(const activity of activities.slice(state.steps.length,state.steps.length+2)){
+  for(const [index,activity] of activities.slice(state.steps.length,state.steps.length+2).entries()){
    const details=lightDisplayDetails(activity,language);
    const meaning=lightAnswerMeaning(activity,language,details);
-   primeExplanation(meaning,details.note,language);
+   primeExplanation(meaning,details.note,language,{priority:index===0});
    primeLessonQuestion(activity.question,language,{includeExplanation:false});
   }
  },[activities,state.steps.length,language,displayLocale]);
@@ -233,7 +233,7 @@ export function LightAnswerDetails({activity:a,language}){
  </>;
  return <div className="town-answer-detail">
   {meaning?<AnswerMeaning meaning={meaning} fallback={render()}>{render}</AnswerMeaning>:render()}
-  {note&&<p><LessonText text={note} language={language}>{value=>explanationAfterModel(value,spoken,answer,a.model)}</LessonText></p>}
+  {note&&<p><LessonText text={note} language={language} explanation>{value=>explanationAfterModel(value,spoken,answer,a.model)}</LessonText></p>}
  </div>;
 }
 export function LightPracticeHistory({user,language,onStart}){const [records,setRecords]=useState([]),[failed,setFailed]=useState(false);useEffect(()=>{let live=true;setRecords([]);setFailed(false);if(user?.role!=='learner')return;lightApi('').then(d=>{if(live)setRecords(d.records||[])}).catch(()=>{if(live)setFailed(true)});return()=>{live=false}},[user?.id,language]);const rows=records.filter(r=>(getLesson(r.lesson)?.language||'es')===language);return user?.role==='learner'?<details className="panel light-history"><summary>{t('Light practice history')}</summary>{failed?<p>{t('Could not load light practice. Try again.')}</p>:rows.length?<ul>{rows.map(r=><li key={r.id}><button onClick={()=>onStart?.(r.lesson)}><LessonText text={getLesson(r.lesson)?.title||r.lesson} language={language}/></button><span>{t(r.completedAt?'Guided practice complete':'Resume light practice')} · {new Date(r.at).toLocaleDateString(interfaceLanguage())}</span>{r.state.steps.length>0&&r.state.steps.every(step=>typeof step.missed==='boolean')&&<small>{tf('First try: {0}/{1} · Hints: {2}',[lightRoundEvidence(r.state.steps).firstCorrect,r.state.steps.length,lightRoundEvidence(r.state.steps).hints])}</small>}</li>)}</ul>:<p>{t('No light practice saved yet.')}</p>}</details>:null}

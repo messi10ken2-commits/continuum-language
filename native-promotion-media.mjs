@@ -1,0 +1,13 @@
+import ja from './.media-build/native-promotions/ja.mp4?url';
+import es from './.media-build/native-promotions/es.mp4?url';
+import pt from './.media-build/native-promotions/pt.mp4?url';
+import fr from './.media-build/native-promotions/fr.mp4?url';
+import ko from './.media-build/native-promotions/ko.mp4?url';
+import zh from './.media-build/native-promotions/zh.mp4?url';
+import en from './.media-build/native-promotions/en.mp4?url';
+import it from './.media-build/native-promotions/it.mp4?url';
+import de from './.media-build/native-promotions/de.mp4?url';
+import ar from './.media-build/native-promotions/ar.mp4?url';
+import mascot from './.media-build/native-promotions/premium-promotion-v2.mp4?url';
+const videos={ja,es,pt,fr,ko,zh,en,it,de,ar,mascot};
+export const promotionMedia=id=>videos[id];

@@ -4,10 +4,10 @@ import {worldRequestFor} from './continuum-world-request.mjs';
 import {worldRailRoutes} from './continuum-world-transit.mjs';
 import {worldStock,worldEvents,worldBrowsePoint} from './continuum-world-experience.mjs';
 import {worldRequest} from './continuum-world-request.mjs';
-import React, { useCallback, useEffect, useRef, useState, lazy, Suspense } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Settings, CarFront, DoorOpen, MessageCircle, LogOut, Volume2, VolumeX } from "lucide-react";
-import { t } from "./interface-runtime.mjs";
+import { interfaceLanguage, t } from "./interface-runtime.mjs";
 import { isAppHidden } from "./native-platform.mjs";
 import { idleWorldStick, worldStickAt } from "./continuum-world-stick.mjs";
 import {
@@ -186,6 +186,8 @@ function WorldMinimap({ snapshot, language }) {
   );
 }
 export default function ContinuumWorld({ user, onBack, language='ja' }) {
+  const displayLocale = interfaceLanguage();
+  const speedFormat = useMemo(() => new Intl.NumberFormat(displayLocale, {style:'unit',unit:'kilometer-per-hour',maximumFractionDigits:0}), [displayLocale]);
   const world=worldCatalog(language),worldLocations=world.locations,worldDistricts=world.districts,worldRailRoutes=world.routes,worldStock=world.stock,worldEvents=world.events,worldRequest=worldRequestFor(language),locationsForScene=id=>worldLocations.filter(p=>(p.district||'tokyo')===districtForScene(id));
   const worldInteraction=(scene,position)=>{const i=worldInteractionBase(scene,position);return i?.location?{...i,location:worldLocations.find(p=>p.id===i.location.id)}:i;};
   const storageKey = worldStorageKey(user.id,language),
@@ -695,7 +697,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
               />
               <div className="cw-action-panel">
                 <p id="cw-action-target" className="cw-action-target">
-                  {rideAction ? <span dir="ltr"><span lang="ja">渋谷中央通り</span>{snapshot.driving&&<> · {snapshot.kmh} km/h</>}</span> : actionType === "talk" ? <span lang={language}>{targetLocation?.npc.name} · {targetLocation?.npc.role}</span> : t(targetLocation?.title)}
+                  {rideAction ? <span dir="ltr"><span lang="ja">渋谷中央通り</span>{snapshot.driving&&<> · <bdi>{speedFormat.format(snapshot.kmh)}</bdi></>}</span> : actionType === "talk" ? <span lang={language}>{targetLocation?.npc.name} · {targetLocation?.npc.role}</span> : t(targetLocation?.title)}
                 </p>
                 <button
                   type="button"

@@ -49,3 +49,15 @@ test('provider failure retains reviewed translations from the same response',asy
  assert.equal(result.translations.length,1);
  assert.equal(result.translations[0].id,translationKey(ready));
 });
+
+test('ready translations return before a slow provider finishes another entry',async()=>{
+ const missing=uiSources.find(text=>{const s=translationSource(text);return s&&!protectSource(s).values.length&&!reviewedTranslation(text,'ja')&&!interfaceCopy[text]?.ja;});
+ const ready=uiSources.find(text=>translationSource(text)&&(reviewedTranslation(text,'ja')||interfaceCopy[text]?.ja));
+ let release,started=false,result;
+ const gate=new Promise(resolve=>{release=resolve;});
+ const pool={query:async()=>({rows:[]})};
+ try{
+  await handleLocalization({route:'/api/localization',req:{method:'POST'},res:{},pool,required:async()=>({id:'test'}),json:async()=>({locale:'ja',items:[{text:ready},{text:missing}]}),send:(res,status,data)=>{assert.equal(status,200);result=data;},fail:(status,message)=>{throw Error(status+': '+message);},limited(){},translate:async sources=>{started=true;await gate;return sources.map(s=>'確認訳 '+s.text);}});
+  assert.ok(started);assert.deepEqual(result.translations,[{id:translationKey(ready),text:reviewedTranslation(ready,'ja')||interfaceCopy[ready].ja}]);
+ }finally{release();await new Promise(resolve=>setImmediate(resolve));}
+});

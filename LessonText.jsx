@@ -6,10 +6,10 @@ import {t,tf,interfaceLanguage,subscribeInterface,interfaceSnapshot,answerMeanin
 import {displayLanguageOptions} from './answer-language.mjs';
 import {feedbackParts} from './localized-feedback.mjs';
 // Models, answer keys and private notes are never passed through this component.
-export default function LessonText({text,language='',translated,values,children,interactive=true}){
+export default function LessonText({text,language='',translated,values,children,interactive=true,explanation=false}){
  useSyncExternalStore(subscribeInterface,interfaceSnapshot,()=>0);
  const [original,setOriginal]=useState(null),key=interfaceLanguage()+':'+text;
- const state=translated!==undefined?{status:'ready',text:translated}:lessonTranslationState(text,language);
+ const state=translated!==undefined?{status:'ready',text:translated}:lessonTranslationState(text,language,{explanation});
  const fill=value=>values?value.replace(/\{(\d+)\}/g,(token,i)=>i<values.length?String(values[i]):token):value;
  const render=value=>typeof children==='function'?children(value):value;
  if(state.status==='ready')return render(fill(state.text));
@@ -33,12 +33,12 @@ export function AnswerMeaning({meaning,fallback=null,children}){
 
 export function CorrectLessonFeedback({question,language}){
  const meaning=questionAnswerMeaning(question,question.type!=='text'&&displayLanguageOptions(question,{language})?'en':language);
- return meaning?<AnswerMeaning meaning={meaning}/>:<LessonText text={question.note} language={language}/>;
+ return meaning?<AnswerMeaning meaning={meaning}/>:<LessonText text={question.note} language={language} explanation/>;
 }
 export function LessonFeedback({question,answer,language}){
  const {source,values,displayNote,expected,original,note}=feedbackParts(question,answer);
  const meaning=questionAnswerMeaning(question,question.type!=='text'&&displayLanguageOptions(question,{language})?'en':language);
- return values.length?<><LessonText text={source} values={values}/>{meaning&&note?<AnswerMeaning meaning={meaning}/>:<LessonText text={displayNote} language={language}>{value=>explanationAfterModel(value,expected)}</LessonText>}</>:<LessonText text={original} language={language}/>;
+ return values.length?<><LessonText text={source} values={values}/>{meaning&&note?<AnswerMeaning meaning={meaning}/>:<LessonText text={displayNote} language={language} explanation>{value=>explanationAfterModel(value,expected)}</LessonText>}</>:<LessonText text={original} language={language} explanation/>;
 }
 
 export function LessonOption({question,value,lesson}){return displayLanguageOptions(question,lesson)?<LessonText text={value} interactive={false}/>:value;}

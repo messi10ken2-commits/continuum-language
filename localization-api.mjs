@@ -98,7 +98,7 @@ export async function handleLocalization({route,req,res,pool,required,json,send,
    // Preserve the former maximum of six provider workers, while letting
    // independent small requests share those slots.
    const weight=Math.min(2,Math.ceil(fresh.length/4));
-   if(active+weight>6)fail(429,'Translation is busy. Please retry.');active+=weight;
+   if(active+weight>6){if(output.length){send(res,200,{translations:output});return true;}fail(429,'Translation is busy. Please retry.');}active+=weight;
    const work=(async()=>{
     const translated=await translate(fresh.map(item=>item.source),body.locale);
     if(translated.length!==fresh.length||translated.some((text,i)=>!validOutput(fresh[i].source,fresh[i].protection,text)))throw Error('Translation changed learning content');
@@ -108,6 +108,9 @@ export async function handleLocalization({route,req,res,pool,required,json,send,
    fresh.forEach((item,index)=>{const entry=work.then(translated=>translated[index]);pending.set(item.cacheKey,entry);entry.finally(()=>{if(pending.get(item.cacheKey)===entry)pending.delete(item.cacheKey);}).catch(()=>{});});
    work.finally(()=>{active-=weight;}).catch(()=>{});
   }
+  // Return ready entries immediately; the coalesced work still populates the
+  // persistent cache. Clients request only the omitted entries on the next pass.
+  if(output.length){send(res,200,{translations:output});return true;}
   try{const translated=await Promise.all(missing.map(item=>pending.get(item.cacheKey)));missing.forEach((item,index)=>{remember(memory,item.cacheKey,translated[index]);output.push({id:item.id,text:translated[index]});});}catch{
    // Cached/reviewed translations still belong to this response even if an
    // unrelated provider request fails. Clients retry only the missing entries.
