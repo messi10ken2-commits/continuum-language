@@ -1,5 +1,7 @@
 import json
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from datetime import date, datetime, timedelta, timezone
 from unittest.mock import patch
 from social_automation.poster import (KEYS, FIRST_DAY_INTROS, FIRST_DAY_TIP_KEYS,
@@ -7,27 +9,54 @@ from social_automation.poster import (KEYS, FIRST_DAY_INTROS, FIRST_DAY_TIP_KEYS
                                      target_datetimes, validate, demo_posts,
                                      with_link, content_schema, schedule, scheduled_slots,
                                      discover_channels, posting_dates, missing_future_slots,
-                                     PRELAUNCH_PROGRESS_FACTS, EVENING_PROGRESS_ANGLES,
-                                     evening_progress_angle)
+                                     EVENING_KEYS, evergreen_evening, reviewed_evening)
+
+
+def evergreen_ai_outputs():
+    return {k: v for k, v in demo_posts().items() if k not in EVENING_KEYS}
+
 
 class TestPoster(unittest.TestCase):
-    def test_prelaunch_brief_stays_specific_and_cautious(self):
-        self.assertIn('IN DEVELOPMENT', PRELAUNCH_PROGRESS_FACTS)
-        self.assertIn('teacher feedback', PRELAUNCH_PROGRESS_FACTS)
-        self.assertIn('mobile usability', PRELAUNCH_PROGRESS_FACTS)
-        self.assertIn('payments/payouts', PRELAUNCH_PROGRESS_FACTS)
-        self.assertGreaterEqual(len(EVENING_PROGRESS_ANGLES), 6)
-        self.assertEqual(evening_progress_angle(date(2026, 10, 27)),
-                         EVENING_PROGRESS_ANGLES[0])
-        self.assertEqual(evening_progress_angle(date(2026, 11, 3)),
-                         EVENING_PROGRESS_ANGLES[0])
+    def test_reviewed_copy_requires_recent_evidence_and_exact_date(self):
+        day = date(2026, 12, 15)
+        today = date(2026, 12, 13)
+        posts = {
+            'x_evening': 'On the web: move between Photo and Illustration with clearer navigation.',
+            'threads_evening': 'The web update makes the navigation easier to scan. Have you tried both the Photo and Illustration views?',
+        }
+        valid = dict(id='web-navigation', verified_on='2026-12-13', stage='live-web',
+                     source='https://example.org/evidence/web', language='English', posts=posts)
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'briefs.json'
+            def put(brief, **other):
+                path.write_text(json.dumps({str(day): brief, **other}), encoding='utf-8')
+            put(valid)
+            self.assertEqual(reviewed_evening(day, today=today, path=path), posts)
+            self.assertIsNone(reviewed_evening(day+timedelta(days=1), today=today, path=path))
+            put(valid, **{'2026-12-14': valid})
+            self.assertIsNone(reviewed_evening(day, today=today, path=path))
+            for override in (
+                {'verified_on': '2026-12-11'},
+                {'verified_on': '2026-12-14'},
+                {'source': 'https://example.org/evidence?token=secret'},
+                {'stage': 'unverified'},
+                {'language': 'Japanese'},
+                {'posts': {'x_evening': 'This evening pair is incomplete and never goes out.'}},
+                {'posts': {**posts, 'x_evening': posts['x_evening'] + ' HTTPS://example.org'}},
+            ):
+                with self.subTest(override=override):
+                    put({**valid, **override})
+                    self.assertIsNone(reviewed_evening(day, today=today, path=path))
+            path.write_text('malformed', encoding='utf-8')
+            self.assertIsNone(reviewed_evening(day, today=today, path=path))
 
+    @patch('social_automation.poster.reviewed_evening', return_value=None)
     @patch('social_automation.poster.api_json')
-    def test_evening_prompt_describes_current_progress_without_touching_tips(self, mock_api):
-        english = demo_posts()
+    def test_fallback_keeps_all_slots_without_ai_dev_claims(self, mock_api, _review):
+        english = evergreen_ai_outputs()
         localized = {
-            'x_morning': 'Au Japon, すみません permet d\'attirer poliment l\'attention de quelqu\'un. Utile en voyage !',
-            'threads_morning': 'Au Japon, un mot très pratique est すみません. Vous pouvez l\'utiliser pour interpeller quelqu\'un poliment.',
+            'x_morning': "Au Japon, すみません permet d'attirer poliment l'attention de quelqu'un. Utile en voyage !",
+            'threads_morning': "Au Japon, un mot très pratique est すみません. Vous pouvez l'utiliser pour interpeller quelqu'un poliment.",
         }
         mock_api.side_effect = [
             {'output': [{'content': [{'type': 'output_text',
@@ -35,16 +64,18 @@ class TestPoster(unittest.TestCase):
             {'output': [{'content': [{'type': 'output_text',
                                       'text': json.dumps(localized, ensure_ascii=False)}]}]},
         ]
+        day = date(2026, 10, 28)
         with patch.dict('os.environ', {'OPENAI_API_KEY': 'fake', 'INTRO_POST_DATE': '2026-10-19'}):
-            result = generate(date(2026, 10, 28))
-        prompt = mock_api.call_args_list[0].args[1]['input']
-        self.assertIn('x_evening and threads_evening ONLY', prompt)
-        self.assertIn('late-stage', prompt)
-        self.assertIn('human-taught', prompt)
+            result = generate(day)
+        first_call = mock_api.call_args_list[0].args[1]
+        prompt = first_call['input']
+        self.assertNotIn('late-stage', prompt)
+        self.assertIn('Do not discuss Continuum project status', prompt)
         self.assertIn('Morning: a practical Japanese travel mini-lesson', prompt)
         self.assertIn('Afternoon: an engaging language-learning insight', prompt)
-        self.assertEqual(result['x_evening'], english['x_evening'])
-        self.assertEqual(result['threads_evening'], english['threads_evening'])
+        self.assertEqual(set(first_call['text']['format']['schema']['required']), set(english))
+        self.assertEqual(set(result), set(KEYS))
+        self.assertEqual({k: result[k] for k in EVENING_KEYS}, evergreen_evening(day))
         self.assertEqual(result['x_morning'], localized['x_morning'])
         self.assertEqual(result['threads_morning'], localized['threads_morning'])
 
@@ -127,31 +158,31 @@ class TestPoster(unittest.TestCase):
                 self.assertEqual(multilingual_plan(date(2026, 10, 20) +
                                  __import__('datetime').timedelta(days=offset)), plan)
 
+    @patch('social_automation.poster.reviewed_evening')
     @patch('social_automation.poster.api_json')
-    def test_japanese_dev_posts_only_and_four_english_posts(self, mock_api):
-        english = demo_posts()
-        localized = {
-            'x_evening': 'Continuumは現在開発中。AI学習と先生との授業をつなぎ、学んだことが積み重なる仕組みを目指しています。',
-            'threads_evening': '言語学習の進歩が、先生との授業と自習で途切れない世界へ。Continuumはその実現を目指して開発を進めています。完成までの道のりを共有します。',
+    def test_japanese_evening_is_exact_editorial_copy_or_practice(self, mock_api, review):
+        copy = {
+            'x_evening': 'ウェブ版で、PhotoとIllustrationを切り替えるときの案内を見直しました。学習メニューを探しやすくしています。',
+            'threads_evening': 'ウェブ版の案内を整理しました。PhotoとIllustration、それぞれの学習先を選びやすくなっています。',
         }
-        mock_api.side_effect = [
-            {'output': [{'content': [{'type': 'output_text', 'text': json.dumps(english, ensure_ascii=False)}]}]},
-            {'output': [{'content': [{'type': 'output_text', 'text': json.dumps(localized, ensure_ascii=False)}]}]},
-        ]
+        evergreen = evergreen_ai_outputs()
+        mock_api.return_value = {'output': [{'content': [{'type': 'output_text',
+                                                          'text': json.dumps(evergreen)}]}]}
+        day = date(2026, 10, 20)
         with patch.dict('os.environ', {'OPENAI_API_KEY': 'fake', 'INTRO_POST_DATE': '2026-10-19'}):
-            result = generate(date(2026, 10, 20))
-        self.assertEqual(mock_api.call_count, 2)
-        self.assertEqual(result['x_evening'], localized['x_evening'])
-        self.assertEqual(result['threads_evening'], localized['threads_evening'])
-        for key in set(KEYS) - set(localized):
-            self.assertEqual(result[key], english[key])
-        locale_prompt = mock_api.call_args.args[1]['input']
-        self.assertIn('NOT a Japanese', locale_prompt)
-        self.assertIn('Japanese', locale_prompt)
+            review.return_value = copy
+            result = generate(day)
+            self.assertEqual(mock_api.call_count, 1)
+            self.assertEqual(result, {**evergreen, **copy})
+            self.assertNotIn(copy['x_evening'], mock_api.call_args.args[1]['input'])
+            self.assertNotIn(copy['threads_evening'], mock_api.call_args.args[1]['input'])
+            review.return_value = None
+            self.assertEqual(generate(day), {**evergreen, **evergreen_evening(day)})
+            self.assertEqual(mock_api.call_count, 2)
 
     @patch('social_automation.poster.api_json')
     def test_portuguese_pair_only(self, mock_api):
-        english = demo_posts()
+        english = evergreen_ai_outputs()
         localized = {
             'x_morning': 'Em japonês, すみません serve para chamar a atenção de alguém com educação. Uma frase útil para viajar.',
             'threads_morning': 'Vai viajar ao Japão? Experimente dizer すみません (sumimasen) para chamar alguém de forma educada. Onde usaria essa expressão?',
@@ -164,8 +195,8 @@ class TestPoster(unittest.TestCase):
             result = generate(date(2026, 10, 21))
         self.assertEqual(result['x_morning'], localized['x_morning'])
         self.assertEqual(result['threads_morning'], localized['threads_morning'])
-        self.assertEqual(result['x_evening'], english['x_evening'])
-        self.assertEqual(result['threads_evening'], english['threads_evening'])
+        day = date(2026, 10, 21)
+        self.assertEqual({k: result[k] for k in EVENING_KEYS}, evergreen_evening(day))
         self.assertEqual(mock_api.call_args.args[1]['text']['format']['schema']['required'],
                          ['x_morning', 'threads_morning'])
 
