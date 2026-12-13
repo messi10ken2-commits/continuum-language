@@ -5,7 +5,8 @@ import {startLessonFilm,releaseLessonFilm} from './study-playback.mjs';
 // The HTTPS document gives YouTube a real HTTP Referer in WKWebView.
 export default function NativeYouTube({youtubeId,title,clip,autoPlay=false,replay=0,onError}){
  const frame=useRef(null);
- const origin=typeof __CONTINUUM_API_ORIGIN__==='string'?__CONTINUUM_API_ORIGIN__:defaultAPIOrigin;
+ // Public, stateless player hosting is shared by staging and production apps.
+ const origin=defaultAPIOrigin;
  const url=new URL('/youtube-player.html',origin);
  url.search=new URLSearchParams({id:youtubeId,title,start:String(clip?.start||0),...(clip?{end:String(clip.end)}:{}),autoplay:autoPlay?'1':'0'}).toString();
  useEffect(()=>{
