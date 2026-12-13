@@ -1,3 +1,4 @@
+import {useVisibleTranslationFailure} from './InterfaceLanguage.jsx';
 import {explanationAfterModel} from './lesson-answer-details.mjs';
 import React,{useState,useSyncExternalStore} from 'react';
 import {t,tf,interfaceLanguage,subscribeInterface,interfaceSnapshot,interfaceStatus,lessonTranslationState,retryInterfaceTranslations} from './interface-runtime.mjs';
@@ -24,4 +25,4 @@ export function LessonFeedback({question,answer,language}){
 
 export function LessonOption({question,value,lesson}){return displayLanguageOptions(question,lesson)?<LessonText text={value} interactive={false}/>:value;}
 
-export function LessonTranslationNotice(){useSyncExternalStore(subscribeInterface,interfaceSnapshot,()=>0);return interfaceStatus().failed?<div className="lesson-translation-notice" role="status">{t('Translation unavailable. Try again.')}<button type="button" className="text-button" onClick={retryInterfaceTranslations}>{t('Try again')}</button></div>:null;}
+export function LessonTranslationNotice(){return useVisibleTranslationFailure()?<div className="lesson-translation-notice" role="status">{t('Translation unavailable. Try again.')}<button type="button" className="text-button" onClick={retryInterfaceTranslations}>{t('Try again')}</button></div>:null;}

@@ -19,7 +19,7 @@ const emit=()=>{version++;for(const fn of listeners)fn();};
 export const subscribeInterface=fn=>{listeners.add(fn);return()=>listeners.delete(fn)};
 export const interfaceSnapshot=()=>version;
 export const interfaceLanguage=()=>locale;
-export const interfaceStatus=()=>({running:running>0||queue.size>0,failed:failed.size>0,saving,preferenceError});
+export const interfaceStatus=({visibleTexts}={})=>({running:running>0||queue.size>0,failed:[...failed.values()].some(item=>item.locale===locale&&(!visibleTexts||visibleTexts.some(text=>text.includes(item.text)))),saving,preferenceError});
 export function setInterfaceLanguage(id,{persist=true}={}){if(!validInterfaceLanguage(id))return;locale=id;failed.clear();queue.clear();if(typeof document!=='undefined'){document.documentElement.lang=id==='zh'?'zh-Hans':id;document.documentElement.dir=interfaceDirection(id)}if(persist)try{localStorage.setItem('continuumInterfaceLanguage',id)}catch{}emit();}
 export async function bindInterfaceAccount(user){
  const token=++binding,selectionAtStart=selectionRevision;account=user?.id||null;preferenceError=false;
@@ -42,9 +42,9 @@ export function t(value,learningLanguage=''){
  const text=value.trim(),prefix=value.slice(0,value.indexOf(text)),suffix=value.slice(value.indexOf(text)+text.length);
  const source=translationSource(text,learningLanguage),protection=protectionFor(source);
  if(protection&&/^⟦KEEP_\d+⟧$/.test(protection.text))return value;
- const exact=reviewedTranslation(text,locale)||interfaceCopy[text]?.[locale];if(exact)return prefix+exact+suffix;
+ const exact=reviewedTranslation(text,locale)||interfaceCopy[text]?.[locale];if(exact){failed.delete(locale+':'+translationKey(text,learningLanguage));return prefix+exact+suffix;}
  const id=translationKey(text,learningLanguage),key=locale+':'+id;
- if(cache.has(key)){if(!protection||keepsLocalizedInstructions({text,protection},cache.get(key)))return prefix+cache.get(key)+suffix;cache.delete(key);}
+ if(cache.has(key)){if(!protection||keepsLocalizedInstructions({text,protection},cache.get(key))){failed.delete(key);return prefix+cache.get(key)+suffix;}cache.delete(key);}
  if(account&&translationSource(text,learningLanguage)&&!failed.has(key)&&!inFlight.has(key)){queue.set(key,{locale,id,text,language:learningLanguage});schedule();}
  return value;
 }
@@ -70,13 +70,13 @@ function schedule(){if(scheduled||running>=2||!account||!queue.size)return;sched
 async function flush(){if(running>=2||!account||!queue.size)return;running++;emit();
  const requestLocale=locale,requestBinding=binding,items=[];let length=0,responseStatus=0;const batchLimit=4;
  for(const [key,item] of [...queue].sort((a,b)=>Number(!!b[1].priority)-Number(!!a[1].priority))){if(item.locale!==requestLocale){queue.delete(key);continue;}if(items.length>=(items.some(i=>i.singleBatch)||item.singleBatch?1:batchLimit)||length+item.text.length>14000)break;items.push({...item,key});inFlight.add(key);queue.delete(key);length+=item.text.length;}
- try{if(!items.length)return;const r=await fetch('/api/localization',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({locale:requestLocale,items:items.map(({text,language})=>({text,language}))})});responseStatus=r.status;if(!r.ok)throw Error();const d=await r.json();const returned=new Map((d.translations||[]).map(x=>[x.id,x.text]));for(const item of items){const text=returned.get(item.id);if(typeof text!=='string'||!keepsLocalizedInstructions({text:item.text,protection:protectionFor(translationSource(item.text,item.language))},text)){failed.set(item.key,item);continue;}failed.delete(item.key);cache.set(item.key,text);}
+ try{if(!items.length)return;const r=await fetch('/api/localization',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({locale:requestLocale,items:items.map(({text,language})=>({text,language}))})});responseStatus=r.status;if(!r.ok)throw Error();const d=await r.json();const returned=new Map((d.translations||[]).map(x=>[x.id,x.text]));for(const item of items){if(requestBinding!==binding||requestLocale!==locale)continue;const text=returned.get(item.id);if(typeof text!=='string'||!keepsLocalizedInstructions({text:item.text,protection:protectionFor(translationSource(item.text,item.language))},text)){if(items.length>1&&!item.singleBatch)queue.set(item.key,{...item,singleBatch:true});else failed.set(item.key,item);continue;}failed.delete(item.key);cache.set(item.key,text);}
   while(cache.size>3500)cache.delete(cache.keys().next().value);
   try{localStorage.setItem('continuumInterfaceTranslations:'+translationRevision,JSON.stringify([...cache]))}catch{}
- }catch{if(responseStatus===429&&items.every(item=>(item.busyAttempts||0)<2))await new Promise(resolve=>setTimeout(resolve,1000*(1+(items[0]?.busyAttempts||0))));if(requestBinding===binding&&requestLocale===locale){for(const item of items){if(responseStatus===429&&(item.busyAttempts||0)<2){queue.set(item.key,{...item,busyAttempts:(item.busyAttempts||0)+1});continue;}if(responseStatus===503&&items.length>4&&!item.smallBatch)queue.set(item.key,{...item,smallBatch:true});else if(responseStatus===503&&items.length>1&&!item.singleBatch)queue.set(item.key,{...item,singleBatch:true});else failed.set(item.key,item);}}}
+ }catch{if(responseStatus===429&&items.every(item=>(item.busyAttempts||0)<2))await new Promise(resolve=>setTimeout(resolve,1000*(1+(items[0]?.busyAttempts||0))));if(requestBinding===binding&&requestLocale===locale){for(const item of items){if(responseStatus===429&&(item.busyAttempts||0)<2){queue.set(item.key,{...item,busyAttempts:(item.busyAttempts||0)+1});continue;}if(responseStatus===503&&items.length>4&&!item.smallBatch)queue.set(item.key,{...item,smallBatch:true});else if(responseStatus===503&&items.length>1&&!item.singleBatch)queue.set(item.key,{...item,singleBatch:true});else if((!responseStatus||[502,504].includes(responseStatus))&&!item.transportRetried)queue.set(item.key,{...item,transportRetried:true});else failed.set(item.key,item);}}}
  finally{for(const item of items)inFlight.delete(item.key);running--;emit();schedule();}
 }
-export function retryInterfaceTranslations(){for(const [key,item] of failed)queue.set(key,item);failed.clear();emit();schedule();}
+export function retryInterfaceTranslations(){for(const [key,item] of failed)if(item.locale===locale)queue.set(key,{...item,busyAttempts:0,transportRetried:false});failed.clear();emit();schedule();}
 export function tf(source,values){return t(source).replace(/\{(\d+)\}/g,(token,index)=>index<values.length?String(values[index]):token);}
 
 export function localizedFeedback(q,answer,language){const {source,values,displayNote,expected,original}=feedbackParts(q,answer);if(!values.length)return t(original,language);return tf(source,values)+explanationAfterModel(t(displayNote,language),expected);}
