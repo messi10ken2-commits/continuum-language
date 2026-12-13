@@ -23,7 +23,56 @@ test('a warning describes only visible untranslated copy and transient network e
   assert.equal(attempts,2);
   assert.equal(r.interfaceStatus({visibleTexts:['翻訳済みの画面です。']}).failed,false);
   assert.equal(r.interfaceStatus({visibleTexts:[candidates[0]]}).failed,true);
+  assert.equal(r.interfaceStatus({visibleTexts:['翻訳済み：「'+candidates[0]+'」']}).failed,false);
   r.setInterfaceLanguage('fr',{persist:false});
   assert.equal(r.interfaceStatus().failed,false);
  }finally{globalThis.fetch=oldFetch;if(oldStorage===undefined)delete globalThis.localStorage;else globalThis.localStorage=oldStorage;}
+});
+
+test('feedback models never imply an English fallback in any learning/display pair',async()=>{
+ const {clientTranslationEntries}=await import('./localization-corpus.mjs');
+ const {learningLanguageIds}=await import('./languages.mjs');
+ const {interfaceLanguages}=await import('./interface-languages.mjs');
+ const entries=clientTranslationEntries(),oldFetch=globalThis.fetch;
+ const ui=await import('./interface-runtime.mjs?feedback-language-matrix');
+ globalThis.fetch=async path=>path==='/api/interface-language'?Response.json({language:'en'}):new Response(null,{status:400});
+ try{
+  await ui.bindInterfaceAccount({id:'matrix'});
+  for(const {id} of interfaceLanguages){
+   ui.setInterfaceLanguage(id,{persist:false});
+   for(const lang of learningLanguageIds){
+    const scope='feedback:'+lang;
+    const [,model]=entries.find(([kind,text])=>kind===scope&&text.length>8);
+    ui.answerMeaningState(model,scope);
+    await new Promise(resolve=>setImmediate(resolve));
+    const state=ui.answerMeaningState(model,scope);
+    assert.equal(!!state.failureKey,lang!==id,lang+' → '+id);
+    assert.equal(ui.interfaceStatus({visibleTexts:[model]}).failed,false);
+    assert.equal(ui.translationFailures().plain.size,0);
+   }
+  }
+ }finally{await ui.bindInterfaceAccount(null);globalThis.fetch=oldFetch;}
+});
+
+test('an abandoned locale cannot fail or overwrite its replacement after switching away and back',async()=>{
+ const {dynamicTranslationSources:[source]}=await import('./translation-test-fixtures.mjs');
+ const oldFetch=globalThis.fetch,ui=await import('./interface-runtime.mjs?locale-generation');
+ const requests=[];
+ globalThis.fetch=async (path,init)=>path==='/api/interface-language'?Response.json({language:'ja'}):
+  new Promise(resolve=>requests.push({resolve,signal:init.signal}));
+ const tick=()=>new Promise(resolve=>setImmediate(resolve));
+ try{
+  await ui.bindInterfaceAccount({id:'test'});
+  ui.t(source);await tick();
+  ui.setInterfaceLanguage('fr',{persist:false});ui.setInterfaceLanguage('ja',{persist:false});
+  ui.t(source);await tick();
+  assert.equal(requests.length,2);assert.ok(requests[0].signal.aborted);
+  const translated='適切な返答では、まず提案を受け止めてから具体的な懸念を伝えます。';
+  requests[1].resolve(Response.json({translations:[{id:translationKey(source),text:translated}]}));await tick();
+  requests[0].resolve(new Response(null,{status:400}));await tick();
+  assert.equal(ui.t(source),translated);
+  assert.equal(ui.interfaceStatus().failed,false);
+  assert.equal(ui.translationFailures().marked.size,0);
+  assert.equal(ui.interfaceStatus().running,false);
+ }finally{await ui.bindInterfaceAccount(null);globalThis.fetch=oldFetch;}
 });
