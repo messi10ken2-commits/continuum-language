@@ -47,7 +47,7 @@ No purchases to restore.|復元する購入がありません。|No hay compras 
 Purchases restored.|購入を復元しました。|Compras restauradas.|Compras restauradas.|已恢复购买。|Achats restaurés.|구매 내역을 복원했습니다.|Pembelian dipulihkan.|Покупки восстановлены.|تمت استعادة المشتريات.
 Premium city preview|Premium都市プレビュー|Vista previa de la ciudad Premium|Prévia da cidade Premium|Premium 城市预览|Aperçu de la ville Premium|Premium 도시 미리보기|Pratinjau kota Premium|Предпросмотр города Premium|معاينة مدينة Premium
 Watch the 30-second preview|30秒のプレビューを見る|Ver avance de 30 segundos|Assistir à prévia de 30 segundos|观看 30 秒预览|Voir l’aperçu de 30 secondes|30초 미리보기 보기|Tonton pratinjau 30 detik|Посмотреть 30-секундный ролик|شاهد المعاينة لمدة 30 ثانية
-Close video|動画を閉じる|Cerrar vídeo|Fechar vídeo|关闭视频|Fermer la vidéo|동영상 닫기|비디오 종료|Tutup video|Закрыть видео|إغلاق الفيديو
+Close video|動画を閉じる|Cerrar vídeo|Fechar vídeo|关闭视频|Fermer la vidéo|비디오 종료|Tutup video|Закрыть видео|إغلاق الفيديو
 Video could not be loaded.|動画を読み込めませんでした。|No se pudo cargar el vídeo.|Não foi possível carregar o vídeo.|无法加载视频。|Impossible de charger la vidéo.|동영상을 불러올 수 없습니다.|Video tidak dapat dimuat.|Не удалось загрузить видео.|تعذّر تحميل الفيديو.
 Skip ad|広告をスキップ|Omitir anuncio|Pular anúncio|跳过广告|Passer l’annonce|광고 건너뛰기|Lewati iklan|Пропустить рекламу|تخطّي الإعلان
 Report advertisement|広告を報告|Denunciar anuncio|Denunciar anúncio|举报广告|Signaler la publicité|광고 신고|Laporkan iklan|Пожаловаться на рекламу|الإبلاغ عن الإعلان
