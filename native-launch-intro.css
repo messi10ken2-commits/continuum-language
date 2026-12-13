@@ -1,0 +1,18 @@
+#continuum-boot[data-intro] video {
+ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+ pointer-events:none;visibility:hidden;
+}
+#continuum-boot[data-intro="playing"] {background:#11151e}
+#continuum-boot[data-intro="playing"] > :is(img,span) {visibility:hidden}
+#continuum-boot[data-intro="playing"] video {visibility:visible}
+#continuum-boot .native-intro-controls:not([hidden]) {
+ position:absolute;inset-inline:0;bottom:max(1rem,env(safe-area-inset-bottom,0px));
+ padding-inline:max(1rem,env(safe-area-inset-left,0px));display:flex;justify-content:space-between;gap:1rem;
+}
+#continuum-boot .native-intro-controls button {
+ min-height:44px;padding:.5rem .9rem;border:1px solid #e4eaf6;color:#fff;
+ background:#131a29;border-radius:2rem;font:600 .875rem system-ui;
+}
+@media(prefers-reduced-motion:reduce) {
+ #continuum-boot[data-intro] video, #continuum-boot .native-intro-controls {display:none}
+}

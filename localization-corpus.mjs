@@ -1,3 +1,6 @@
+import {answerMeaningLanguage,lightAnswerMeaning,questionAnswerMeaning} from './answer-meaning.mjs';
+import {lightDisplayDetails} from './light-display-details.mjs';
+import {lightActivities,lightLessonVersion} from './light-learning-model.mjs';
 import {focusedListeningFeedback,focusedReasonFeedback} from './focused-listening-feedback.mjs';
 import {everydayPastLesson} from './plain-past-aspect.mjs';
 import {plainLightActivities} from './plain-light-activities.mjs';
@@ -41,6 +44,12 @@ export {translationKey} from './localization-protection.mjs';
 const corpus=new Map();
 let lessonContext='';
 function add(text,language='',protectedValues=[]){if(typeof text!=='string'||!/[A-Za-z]|\{\d+\}/.test(text)||!text.trim())return;const key=translationKey(text,language),old=corpus.get(key);corpus.set(key,{text,language,context:language?(lessonContext||'Language lesson: explanations, instructions and feedback'):(interfaceContexts[text]||['General interface']).join(', '),protectedValues:[...new Set([...(old?.protectedValues||[]),...protectedValues.filter(v=>typeof v==='string'&&(v.length>1||/^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]$/u.test(v)))])]});}
+function registerAnswerMeaning(entry){
+ if(!entry)return;
+ const {text,scope}=entry;
+ if(!/\p{L}/u.test(text)||text.length>6000)return;
+ corpus.set(translationKey(text,scope),{text,language:scope,context:'Meaning of a model answer after the learner checks the answer',protectedValues:[]});
+}
 for(const text of [...uiSources,...Object.keys(interfaceCopy),...Object.values(reviewedInterfaceCopy).flatMap(Object.keys)])add(text);
 for(const text of premiumDisplaySources)add(text);
 for(const text of planningSources)add(text);
@@ -81,12 +90,16 @@ for(const l of localizationLessons){
  for(const variant of variants)if(variant.plainPastAspect){for(const text of [...variant.breakdown.steps,variant.breakdown.pitfall,...variant.breakdown.examples.map(x=>x[1])])add(text,language,preserve);}
  for(const variant of variants)for(const key of ['title','explanation','priority','speak'])add(variant[key],language,preserve);
  for(const variant of variants)if(isInstructionalExample(variant))add(variant.example,language);
+ for(const activity of lightActivities(l,0,lightLessonVersion)){
+  registerAnswerMeaning(lightAnswerMeaning(activity,language,lightDisplayDetails(activity,language)));
+ }
  for(const activity of plainLight){
   if(activity.promptMeaning&&!activity.meaningNative)add(activity.promptMeaning,language);
   if(!activity.optionsNative&&!activity.meaningNative)for(const option of activity.options||[])add(option);
  }
  for(const q of [...variants.flatMap(v=>v.questions||[]),...transfer,...plainTransfer,...appliedQuestionBank.filter(q=>q.sourceLesson===l.id),...qualityQuestionBank(l),...plainLight.map(a=>a.question).filter(Boolean)]){
   const meaningOptions=displayLanguageOptions(q,l);
+  registerAnswerMeaning(questionAnswerMeaning(q,meaningOptions?'en':language));
   const targetOptions=!meaningOptions&&(!q.optionsLang||q.optionsLang.split('-')[0]===language)?q.options||[]:[];
   const protectedQ=[...preserve,...questionLearningText(q,language),...targetOptions];
   const parts=questionPromptSource(q);if(parts){add(parts.instruction);add(parts.hint);add(questionResponseFormat(q));add(parts.context,language,protectedQ);if(!parts.learningText){add(parts.body,language,protectedQ);for(const line of parts.body.split('\n').filter(Boolean))add(line,language,protectedQ);}}
@@ -97,6 +110,8 @@ for(const l of localizationLessons){
  }
 }
 
+// This corpus is also used by browsers and bundled clients. Keep private
+// Premium catalogs and timing data in their authenticated server pathways.
 lessonContext='Placement and focused practice';
 for(const text of [...Object.values(focusedListeningFeedback).flat(),...Object.values(focusedReasonFeedback)])add(text);
 for(const source of [...expandedAssessmentSources,...expandedFocusedSources,...expandedExclusiveSources])add(source.text,source.language,source.protectedValues);
@@ -121,7 +136,7 @@ const baselineEntries=new Map();
 for(const source of supplementalLessonSources){const key=translationKey(source.text,source.language);if(!baselineEntries.has(key))baselineEntries.set(key,corpus.get(key)||null);add(source.text,source.language,source.protectedValues);}
 // Build-time audits can regenerate supplements without accidentally retaining stale protections.
 export const baselineTranslationSource=(text,language='')=>{const get=key=>baselineEntries.has(key)?baselineEntries.get(key):corpus.get(key);return get(translationKey(text,language))||get(translationKey(text,''));};
-export const translationSource=(text,language='')=>corpus.get(translationKey(text,language))||corpus.get(translationKey(text,''));
+export const translationSource=(text,language='')=>corpus.get(translationKey(text,language))||(!answerMeaningLanguage(language)?corpus.get(translationKey(text,'')):undefined);
 // Replace exact target-language content with opaque tokens. Translation output
 // must preserve every token; restore it only after validation, never as HTML.
 export {protectSource} from './localization-protection.mjs';

@@ -105,6 +105,7 @@
 .cw-secondary-controls button { flex: 1 1 auto; min-width: 0; padding: 8px; font-size: .8rem; overflow-wrap: normal; }
 .cw-stick { width: 116px; height: 116px; flex: 0 0 116px; border: 2px solid #fff9e6bf; border-radius: 50%; background: #fff7e752; position: relative; touch-action: none; box-shadow: 0 8px 20px #14232d50; }
 .cw-stick span { position: absolute; left: calc(50% - 22px); top: calc(50% - 22px); width: 44px; height: 44px; border-radius: 50%; background: #fff4d7; box-shadow: 0 3px 12px #14232d80; pointer-events: none; }
+.cw-stick[data-running="true"] { border-color: #fff4d7; box-shadow: 0 0 0 2px #fff4d780, 0 8px 20px #14232d50; }
 .cw-view-actions { position: absolute; inset-block-start: calc(var(--cw-header-height, 88px) + 8px); inset-inline-start: max(16px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 8px; max-width: 145px; }
 .cw-view-actions button { font-size: .8rem; }
 .cw-footer { position: absolute; inset: auto 0 0; margin: 0; padding: 16px max(16px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: linear-gradient(transparent, #14232df2); color: #fff; font-size: .72rem; line-height: 1.4; display: flex; gap: 16px; justify-content: space-between; align-items: end; pointer-events: none; }

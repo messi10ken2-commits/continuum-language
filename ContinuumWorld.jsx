@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { ArrowLeft, Settings, DoorOpen, MessageCircle, LogOut, Volume2, VolumeX } from "lucide-react";
 import { t } from "./interface-runtime.mjs";
 import { isAppHidden } from "./native-platform.mjs";
+import { idleWorldStick, worldStickAt } from "./continuum-world-stick.mjs";
 import {
   restoreWorldState,
   worldScenes,
@@ -31,48 +32,79 @@ const WorldActivities=lazy(()=>import('./WorldActivities.jsx'));
 const WorldRailJourney=lazy(()=>import('./WorldRailJourney.jsx'));
 const WorldProgress=lazy(()=>import('./WorldProgress.jsx'));
 function WorldStick({ input, onFocus, active }) {
-  const [offset, setOffset] = useState({ x: 0, z: 0 }),
-    pointer = useRef(null);
+  const [offset, setOffset] = useState(idleWorldStick),
+    pointer = useRef(null),
+    stick = useRef(null),
+    knob = useRef(null);
+  const reset = useCallback(() => {
+    const id = pointer.current;
+    pointer.current = null;
+    input.current = idleWorldStick;
+    if (id !== null && stick.current?.hasPointerCapture(id)) {
+      stick.current.releasePointerCapture(id);
+    }
+  }, [input]);
+  const stop = useCallback(() => {
+    reset();
+    setOffset(idleWorldStick);
+  }, [reset]);
+  const end = (event) => {
+    if (pointer.current === event.pointerId) stop();
+  };
   const update = (event) => {
-    const box = event.currentTarget.getBoundingClientRect(),
-      x = (event.clientX - box.left - box.width / 2) / 36,
-      z = (event.clientY - box.top - box.height / 2) / 36,
-      length = Math.max(1, Math.hypot(x, z));
-    const value = { x: x / length, z: z / length };
-    input.current = { ...input.current, ...value };
+    const box = event.currentTarget.getBoundingClientRect();
+    const travel = (event.currentTarget.clientWidth - knob.current.offsetWidth) / 2;
+    const value = worldStickAt(
+      event.clientX - box.left - box.width / 2,
+      event.clientY - box.top - box.height / 2,
+      travel,
+      input.current.run,
+    );
+    input.current = value;
     setOffset(value);
   };
-  const stop = () => {
-    pointer.current = null;
-    input.current = { ...input.current, x: 0, z: 0 };
-    setOffset({ x: 0, z: 0 });
-  };
-  useEffect(() => { if (!active) stop(); }, [active]);
+  useEffect(() => {
+    if (!active) stop();
+  }, [active, stop]);
+  useEffect(() => {
+    const visibility = () => { if (isAppHidden()) stop(); };
+    window.addEventListener("blur", stop);
+    window.addEventListener("pagehide", stop);
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("continuum-native-visibility", visibility);
+    return () => {
+      window.removeEventListener("blur", stop);
+      window.removeEventListener("pagehide", stop);
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("continuum-native-visibility", visibility);
+      reset();
+    };
+  }, [stop, reset]);
   return (
     <div
+      ref={stick}
       className="cw-stick"
       role="group"
       aria-label={t("Move")}
+      aria-describedby="cw-controls"
+      data-running={offset.run}
       onPointerDown={(event) => {
+        if (!active || isAppHidden() || event.button !== 0 || pointer.current !== null) return;
         event.preventDefault();
-        if (!active || pointer.current !== null) return;
         pointer.current = event.pointerId;
         event.currentTarget.setPointerCapture(event.pointerId);
         onFocus();
         update(event);
       }}
       onPointerMove={(event) => {
+        if (!active || isAppHidden()) return;
         if (pointer.current === event.pointerId) update(event);
       }}
-      onPointerUp={stop}
-      onPointerCancel={stop}
-      onLostPointerCapture={stop}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onLostPointerCapture={end}
     >
-      <span
-        style={{
-          transform: `translate(${offset.x * 32}px, ${offset.z * 32}px)`,
-        }}
-      />
+      <span ref={knob} aria-hidden="true" style={{ transform: `translate(${offset.dx}px, ${offset.dz}px)` }} />
     </div>
   );
 }
@@ -165,7 +197,6 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
     [kind, setKind] = useState("bird"),
     [companionReady,setCompanionReady]=useState(false),
     [destination, setDestination] = useState(()=>districtForScene(initial.current.scene)==='osaka'?'osaka_takoyaki':'tokyo_cafe'),
-    [running, setRunning] = useState(false),
     [worldProfile,setWorldProfile]=useState(null),
     [profileError,setProfileError]=useState(''),
     [chosenMission,setChosenMission]=useState(null);
@@ -178,7 +209,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
     engine = useRef(null),
     last = useRef(initial.current),
     pendingTransition = useRef(null),
-    input = useRef({ x: 0, z: 0, run: false }),
+    input = useRef(idleWorldStick),
     options = useRef(settings),
     ambience = useRef(null),
     focused = useRef(document.hasFocus()),
@@ -186,7 +217,6 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
     returnFocus = useRef(null),
     resources=useRef(null),creation=useRef(Promise.resolve()),transitionFrame=useRef(null),transitionTimer=useRef(null);
   options.current = { ...settings,language, celebrateUntil:joyUntil.current, destination, talking: worldProfile?.enabled ? dialogue : null };
-  input.current.run = running;
   useEffect(() => {
     // Keep the fullscreen exploration's keyboard and screen-reader focus in its UI.
     const previous = [];
@@ -275,7 +305,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
   useEffect(() => {
     const sync = () => {
       const active = !profileError && !isAppHidden() && !panel && !railTrip && !list && (!dialogue || worldProfile?.enabled) && focused.current;
-      if (!active || dialogue) input.current = { x: 0, z: 0, run: false };
+      if (!active || dialogue) input.current = idleWorldStick;
       engine.current?.setActive(active);
       ambience.current?.setActive(!isAppHidden()&&!list&&focused.current);
       ambience.current?.setDucked(!!dialogue||railSpeaking);
@@ -286,7 +316,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
     window.addEventListener("continuum-native-visibility", sync);
     const blur = () => {
       focused.current = false;
-      input.current = { x: 0, z: 0, run: false };
+      input.current = idleWorldStick;
       engine.current?.setActive(false);
       ambience.current?.setActive(false);
       if (!save()) setStorageFailed(true);
@@ -397,7 +427,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
     clearTimeout(transitionTimer.current);transitionFrame.current?.remove();
     transitionFrame.current=engine.current?.captureFrame()||null;
     if(transitionFrame.current)host.current?.append(transitionFrame.current);
-    input.current={x:0,z:0,run:false};setRunning(false);engine.current?.setActive(false);
+    input.current=idleWorldStick;engine.current?.setActive(false);
     pendingTransition.current = { scene, position: { ...position }, yaw };
     last.current = pendingTransition.current;
     setSnapshot({ ...last.current });
@@ -656,20 +686,13 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
                 </p>
                 {worldProfile?.enabled&&indoorLocation&&Math.hypot(snapshot.position.x-worldBrowsePoint.x,snapshot.position.z-worldBrowsePoint.z)<3.2&&(worldStock.some(s=>s.place===snapshot.scene)||worldEvents.some(e=>e.place===snapshot.scene))&&<button type="button" disabled={!ready||paused} onClick={()=>setPanel('activities')}>{t('Browse displays')}</button>}
                 {indoorLocation?.style==='station'&&<button type="button" disabled={!ready||paused} onClick={()=>setPanel('departures')}>{t('Departure board')}</button>}
-                <div className="cw-secondary-controls">
-                  <button
-                    type="button"
-                    aria-pressed={running}
-                    onClick={() => setRunning((value) => !value)}
-                  >
-                    {t(running ? "Run" : "Walk")}
-                  </button>
-                  {indoorLocation && (
+                {indoorLocation && (
+                  <div className="cw-secondary-controls">
                     <button type="button" className="cw-leave" disabled={!ready || paused} onClick={leaveBuilding}>
                       <LogOut size={18} aria-hidden="true" />{t("Leave")}
                     </button>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             </div>
           </>
@@ -701,7 +724,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
         <p id="cw-controls">
           {t(
             matchMedia("(pointer: coarse)").matches
-              ? "Use the stick to move. Drag the scene to look around."
+              ? "Use the stick to move. Push it toward the edge to run. Drag the scene to look around."
               : "Use WASD or arrow keys to move. Hold Shift to run. Drag to look.",
           )}
         </p>
