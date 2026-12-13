@@ -1,3 +1,4 @@
+import {answerMeaningLanguage,isAnswerEcho,reviewedAnswerMeaning,questionAnswerMeaning} from './answer-meaning.mjs';
 import {explanationAfterModel} from './lesson-answer-details.mjs';
 import {immersiveHeadingTranslation} from './immersive/heading-copy.mjs';
 import {isInstructionContext,exerciseContextCopy} from './exercise-context.mjs';
@@ -60,17 +61,32 @@ export function lessonTranslationState(value,learningLanguage=''){
  if(cache.has(key)&&(!protection||keepsLocalizedInstructions({text:value.trim(),protection},cache.get(key))))return {status:'ready',text:rendered};
  return {status:!source||failed.has(key)||!account?'unavailable':'pending',text:rendered};
 }
+// Unlike ordinary display copy, a model answer can have a non-English source.
+export function answerMeaningState(text,scope){
+ const sourceLocale=answerMeaningLanguage(scope);
+ if(!sourceLocale||sourceLocale===locale)return {status:'unavailable'};
+ const exact=reviewedAnswerMeaning(text,scope,locale);
+ if(exact)return {status:'ready',text:exact};
+ const id=translationKey(text,scope),key=locale+':'+id;
+ const source=translationSource(text,scope);
+ if(!source)return {status:'unavailable'};
+ const cached=cache.get(key);
+ if(cached&&!isAnswerEcho(cached,text))return {status:'ready',text:cached};
+ if(!account||failed.has(key))return {status:'unavailable'};
+ if(!inFlight.has(key)){queue.set(key,{locale,id,text,language:scope,priority:true});schedule();}
+ return {status:'pending'};
+}
 export function primeLessonQuestion(question,language){
  if(!question)return;
  const prime=(text,scope='')=>{t(text,scope);const item=queue.get(locale+':'+translationKey(text?.trim(),scope));if(item)item.priority=true;};
- prime(question.presentation?.instruction||question.prompt,language);prime(question.meaningCue);prime(question.note,language);
+ prime(question.presentation?.instruction||question.prompt,language);prime(question.meaningCue);if(!questionAnswerMeaning(question,language))prime(question.note,language);
  if(displayLanguageOptions(question,{language}))for(const value of question.options||[])prime(value);
 }
 function schedule(){if(scheduled||running>=2||!account||!queue.size)return;scheduled=true;queueMicrotask(()=>{scheduled=false;while(running<2&&account&&queue.size)void flush()});}
 async function flush(){if(running>=2||!account||!queue.size)return;running++;emit();
  const requestLocale=locale,requestBinding=binding,items=[];let length=0,responseStatus=0;const batchLimit=4;
  for(const [key,item] of [...queue].sort((a,b)=>Number(!!b[1].priority)-Number(!!a[1].priority))){if(item.locale!==requestLocale){queue.delete(key);continue;}if(items.length>=(items.some(i=>i.singleBatch)||item.singleBatch?1:batchLimit)||length+item.text.length>14000)break;items.push({...item,key});inFlight.add(key);queue.delete(key);length+=item.text.length;}
- try{if(!items.length)return;const r=await fetch('/api/localization',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({locale:requestLocale,items:items.map(({text,language})=>({text,language}))})});responseStatus=r.status;if(!r.ok)throw Error();const d=await r.json();const returned=new Map((d.translations||[]).map(x=>[x.id,x.text]));for(const item of items){if(requestBinding!==binding||requestLocale!==locale)continue;const text=returned.get(item.id);if(typeof text!=='string'||!keepsLocalizedInstructions({text:item.text,protection:protectionFor(translationSource(item.text,item.language))},text)){if(items.length>1&&!item.singleBatch)queue.set(item.key,{...item,singleBatch:true});else failed.set(item.key,item);continue;}failed.delete(item.key);cache.set(item.key,text);}
+ try{if(!items.length)return;const r=await fetch('/api/localization',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({locale:requestLocale,items:items.map(({text,language})=>({text,language}))})});responseStatus=r.status;if(!r.ok)throw Error();const d=await r.json();const returned=new Map((d.translations||[]).map(x=>[x.id,x.text]));for(const item of items){if(requestBinding!==binding||requestLocale!==locale)continue;const text=returned.get(item.id);if(typeof text!=='string'||(answerMeaningLanguage(item.language)?isAnswerEcho(text,item.text):!keepsLocalizedInstructions({text:item.text,protection:protectionFor(translationSource(item.text,item.language))},text))){if(items.length>1&&!item.singleBatch)queue.set(item.key,{...item,singleBatch:true});else failed.set(item.key,item);continue;}failed.delete(item.key);cache.set(item.key,text);}
   while(cache.size>3500)cache.delete(cache.keys().next().value);
   try{localStorage.setItem('continuumInterfaceTranslations:'+translationRevision,JSON.stringify([...cache]))}catch{}
  }catch{if(responseStatus===429&&items.every(item=>(item.busyAttempts||0)<2))await new Promise(resolve=>setTimeout(resolve,1000*(1+(items[0]?.busyAttempts||0))));if(requestBinding===binding&&requestLocale===locale){for(const item of items){if(responseStatus===429&&(item.busyAttempts||0)<2){queue.set(item.key,{...item,busyAttempts:(item.busyAttempts||0)+1});continue;}if(responseStatus===503&&items.length>4&&!item.smallBatch)queue.set(item.key,{...item,smallBatch:true});else if(responseStatus===503&&items.length>1&&!item.singleBatch)queue.set(item.key,{...item,singleBatch:true});else if((!responseStatus||[502,504].includes(responseStatus))&&!item.transportRetried)queue.set(item.key,{...item,transportRetried:true});else failed.set(item.key,item);}}}

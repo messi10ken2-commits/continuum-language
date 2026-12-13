@@ -42,6 +42,22 @@ Account Holder must complete the Paid Apps Agreement, tax and banking requiremen
 
 Native transactions remain unfinished until server verification succeeds. Pending/unfinished transactions retry on launch, foreground, network recovery and StoreKit updates. Restore always requires server account ownership. A client success response cannot grant access.
 
+## iOS Premium release candidate checklist (14 December 2026, MYT)
+
+- [x] Account Holder reports confirming subscription cancellation on a TestFlight build in Apple Sandbox. Purchase, unlock, restore and staging TEST delivery were exercised earlier. This does not identify the current TestFlight build number or establish that cancellation was independently observed by the server. A TEST delivery proves reachability, not a subscription state change.
+- [ ] For the canceled Sandbox subscription, confirm auto-renew off while Premium remains accessible until the recorded period end; after expiry, confirm Premium no longer grants access for that same test account. Where available, record the corresponding signed V2 renewal-status/expiry reconciliation without recording receipts, account tokens, or learner data in this document. No production transaction is implied.
+- [ ] Archive the final signed, production-bundle Release candidate. In Organizer upload using **App Store Connect**, not **TestFlight Internal Only**. A build flagged Internal can only be used for internal TestFlight, not App Review. Verify the candidate build number and retest that same build in TestFlight.
+- [ ] In App Store Connect verify the agreement/tax/banking state, intended territories, and both products' localization, price/intro offer, review screenshot and Ready for Review status. Add the iOS version, Continuum Premium group, and monthly and yearly products to the **same first submission draft**. Fill in App Review Information and use manual release if public release should remain separately controlled. Do not submit from this checklist.
+- [ ] Verify a dedicated review learner can sign in and exercise StoreKit Sandbox purchase and restore with the signed candidate while ordinary users cannot make live purchases prematurely. Allowlisting a user selects Sandbox verification; it does not by itself override a disabled purchase flag. An accessible review flow is a separate readiness check. Keep live purchase gates off during preparation; do not share private keys or demo credentials in Git.
+
+### App Review notes template
+
+The English labels below match source; verify them and the demo account on the exact signed candidate. Enter the demo learner credentials only in App Review Information.
+
+> Sign in using the demo learner account in App Review Information. Open **Account → Membership → View subscription options** to view Continuum Premium and its monthly and yearly Apple subscriptions. Tap **Subscribe with Apple** on the plan you want to test, or **Restore purchases** to restore an existing purchase. **Manage subscription** opens Apple’s subscription-management screen. These transactions use Apple's Sandbox during review. Turning off auto-renew does not end access immediately; Premium access remains available until the current subscription period ends.
+
+Apple references: [TestFlight and App Store distribution](https://developer.apple.com/tutorials/develop-in-swift/test-your-beta-app), [testing subscriptions in TestFlight](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testing-subscriptions-and-in-app-purchases-in-testflight), [testing auto-renew off](https://developer.apple.com/documentation/storekit/testing-disabling-auto-renew), and [first in-app purchase submission](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase).
+
 ## Live one-to-one classes
 
 Approved policy `class-usd-v1`:

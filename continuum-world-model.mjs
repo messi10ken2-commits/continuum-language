@@ -215,7 +215,7 @@ export function moveWorldActor(scene, position, delta, radius = PLAYER_RADIUS) {
 export function movementVector(input, yaw, seconds, running = false) {
   const length = Math.hypot(input.x, input.z),
     scale =
-      (Math.min(1, length) / Math.max(1, length)) *
+      (1 / Math.max(1, length)) *
       (running ? 4.2 : 1.55) *
       Math.min(0.1, Math.max(0, seconds));
   return {

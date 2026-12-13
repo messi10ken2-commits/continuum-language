@@ -1,5 +1,7 @@
+import {lightAnswerMeaning,isAnswerEcho} from './answer-meaning.mjs';
+import {lightDisplayDetails,lightSpokenText as spokenText} from './light-display-details.mjs';
 import {displayLanguageOptions} from './answer-language.mjs';
-import {uniqueAnswerDetail,explanationAfterModel} from './lesson-answer-details.mjs';
+import {explanationAfterModel} from './lesson-answer-details.mjs';
 import ImmersiveMaterial from './ImmersiveMaterial.jsx';
 import {useLightMotion} from './light-motion.mjs';
 import LessonMilestone from './LessonMilestone.jsx';
@@ -7,7 +9,7 @@ import {feedbackSoundEnabled,playCorrectSound,prepareFeedbackSound} from './feed
 import React,{forwardRef,useEffect,useImperativeHandle,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {ArrowRight,CheckCircle2,Lightbulb,Flame,Star,BookOpenCheck,Headphones,X} from 'lucide-react';
 import {t,tf,interfaceLanguage} from './interface-runtime.mjs';
-import LessonText from './LessonText.jsx';
+import LessonText,{AnswerMeaning} from './LessonText.jsx';
 import {primeLessonQuestion} from './interface-runtime.mjs';
 import {lightActivities,lightAnswer,lightCorrect,lightLessonVersion,lightLessonPassed,validLightState} from './light-learning-model.mjs';
 import {nextLightLesson,lightRoute} from './light-route.mjs';
@@ -213,16 +215,16 @@ function sameLightDraft(a,b){
   JSON.stringify(a.choice)===JSON.stringify(b.choice)&&a.steps.length===b.steps.length&&
   a.steps.every((step,i)=>step.answer===b.steps[i].answer&&step.hint===b.steps[i].hint&&step.missed===b.steps[i].missed);
 }
-function spokenText(a){
- return a.audio||((a.type==='listen'||a.type==='build'&&!a.promptMeaning)?a.model:null);
-}
 export function LightAnswerDetails({activity:a,language}){
- const spoken=spokenText(a),answer=uniqueAnswerDetail(a.type==='build'?a.model:a.meaning,spoken);
- const note=uniqueAnswerDetail(a.question?.note||a.guidance,spoken,answer,a.model);
- const nativeAnswer=a.optionsNative||a.meaningNative||a.type==='build'||answer===a.model&&a.question&&!displayLanguageOptions(a.question,{language});
+ const {spoken,answer,note,nativeAnswer}=lightDisplayDetails(a,language);
+ const meaning=lightAnswerMeaning(a,language,{spoken,answer,nativeAnswer});
+ const render=(translation,displayLocale)=><>
+  {spoken&&(!translation||!isAnswerEcho(spoken,meaning?.text))&&<p lang={a.audioLocale||a.locale} dir="auto">{spoken}</p>}
+  {answer&&answer!==spoken&&(!translation||!isAnswerEcho(answer,meaning?.text))&&<p>{nativeAnswer?<span lang={a.locale} dir="auto">{answer}</span>:<LessonText text={answer} language={language}/>}</p>}
+  {translation&&<p lang={displayLocale} dir="auto">{translation}</p>}
+ </>;
  return <div className="town-answer-detail">
-  {spoken&&<p lang={a.audioLocale||a.locale} dir="auto">{spoken}</p>}
-  {answer&&answer!==spoken&&<p>{nativeAnswer?<span lang={a.locale} dir="auto">{answer}</span>:<LessonText text={answer} language={language}/>}</p>}
+  {meaning?<AnswerMeaning meaning={meaning} fallback={render()}>{render}</AnswerMeaning>:render()}
   {note&&<p><LessonText text={note} language={language}>{value=>explanationAfterModel(value,spoken,answer,a.model)}</LessonText></p>}
  </div>;
 }

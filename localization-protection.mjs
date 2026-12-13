@@ -2,6 +2,10 @@
 export const translationKey=(text,language='')=>JSON.stringify([language,text]);
 export function protectSource(source){
  let text=source.text;const values=[];
+ if(source.language?.startsWith('feedback:'))return {text,values,restore(translated){
+  if(typeof translated!=='string'||!translated.trim()||translated.length>Math.max(1000,text.length*8)||/⟦KEEP_\d+⟧/.test(translated))throw Error('Invalid translation');
+  return translated.trim();
+ }};
  const candidates=[...source.protectedValues,...(source.text.match(/\{\d+\}/g)||[]),...(source.text.match(/\/[^\s/]+\//gu)||[])];
  if(source.language==='en'){
   for(const match of text.matchAll(/[“"]([^”"\n]+)[”"]/g))candidates.push(match[1]);

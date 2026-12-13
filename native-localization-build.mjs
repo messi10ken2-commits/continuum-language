@@ -11,7 +11,7 @@ export {translationKey,protectSource};
 const bytes=Uint8Array.from(atob(${JSON.stringify(packed)}),c=>c.charCodeAt(0));
 const [texts,rows]=JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
 const corpus=new Map(rows.map(([language,index,protectedIndices])=>{const text=texts[index];return [translationKey(text,language),{language,text,protectedValues:protectedIndices.map(index=>texts[index])}];}));
-export const translationSource=(text,language='')=>corpus.get(translationKey(text,language))||corpus.get(translationKey(text,''));`;
+export const translationSource=(text,language='')=>corpus.get(translationKey(text,language))||(!language.startsWith('feedback:')?corpus.get(translationKey(text,'')):undefined);`;
 }
 export function nativeLocalizationSnapshot(){
  const id='\0continuum-native-localization';

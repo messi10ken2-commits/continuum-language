@@ -271,7 +271,8 @@ try {
         const before = JSON.parse(await host.getAttribute("data-position"));
         if (width === 390 && name === "chromium") {
           const session = await context.newCDPSession(page),
-            stick = await page.locator(".cw-stick").boundingBox();
+            stickUI = page.locator(".cw-stick"), stick = await stickUI.boundingBox(),
+            travel = await stickUI.evaluate(el => (el.clientWidth - el.firstElementChild.offsetWidth) / 2);
           const point = {
             x: stick.x + stick.width / 2,
             y: stick.y + stick.height / 2,
@@ -283,20 +284,33 @@ try {
           });
           await session.send("Input.dispatchTouchEvent", {
             type: "touchMove",
-            touchPoints: [{ ...point, y: point.y - 32 }],
+            touchPoints: [{ ...point, y: point.y - Math.round(travel * .58) }],
           });
           await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-          await page.waitForFunction(z=>JSON.parse(document.querySelector(".cw-renderer").dataset.position).z<z-.25,before.z,{timeout:15000});
+          await page.waitForFunction(z=>JSON.parse(document.querySelector(".cw-renderer").dataset.position).z<z-.12,before.z,{timeout:15000});
+          assert.equal(await stickUI.getAttribute("data-running"), "false", "partial pull walks");
+          const outer = { ...point, y: point.y - Math.round(travel * .97) };
+          const beforeRun = JSON.parse(await host.getAttribute("data-position"));
+          await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [outer] });
+          await stickUI.locator('xpath=self::*[@data-running="true"]').waitFor();
+          await page.waitForFunction(z=>JSON.parse(document.querySelector(".cw-renderer").dataset.position).z<z-.25,beforeRun.z,{timeout:15000});
+          // A second finger can look while the stick owns the first pointer.
+          const cameraPoint = { x: Math.round(width * .6), y: 420, id: 2 };
+          const yawBeforeLook = Number(await host.getAttribute("data-yaw"));
+          await session.send("Input.dispatchTouchEvent", {type:"touchStart",touchPoints:[outer,cameraPoint]});
+          await session.send("Input.dispatchTouchEvent", {type:"touchMove",touchPoints:[outer,{...cameraPoint,x:cameraPoint.x+45}]});
+          await page.waitForFunction(yaw=>Math.abs(Number(document.querySelector(".cw-renderer").dataset.yaw)-yaw)>.02,yawBeforeLook,{timeout:15000});
+          assert.equal(await stickUI.getAttribute("data-running"), "true", "camera drag doesn't clear the stick");
           await session.send("Input.dispatchTouchEvent", {
             type: "touchEnd",
             touchPoints: [],
           });
+          await stickUI.locator('xpath=self::*[@data-running="false"]').waitFor();
+          assert.equal(await page.getByRole("button", { name: /^(Walk|Run)$/ }).count(), 0);
+          // Return from the rotated camera before the following keyboard regression.
+          await page.getByRole("button", { name: "Safe return", exact: true }).click();
+          await page.waitForFunction(()=>document.querySelector(".cw-renderer").dataset.active==="true");
           await page.waitForTimeout(200);
-          assert.ok(
-            JSON.parse(await host.getAttribute("data-position")).z <
-              before.z - 0.2,
-            "real touch stick moves the player",
-          );
           await session.detach();
           await host.focus();
         }
@@ -342,6 +356,7 @@ try {
         );
         const walkUntil = async (key, coordinate, value) => {
           await host.focus();
+          await page.keyboard.down("Shift");
           await page.keyboard.down(key);
           try {
             await page.waitForFunction(
@@ -364,11 +379,11 @@ try {
             throw error;
           } finally {
             await page.keyboard.up(key);
+            await page.keyboard.up("Shift");
           }
           await page.waitForTimeout(200);
         };
         // Walking/touch and key release were checked above. Run for the long traversal.
-        await page.getByRole("button", {name:"Walk", exact:true}).click();
         await walkUntil("KeyW", "z", -4.3);
         await walkUntil("KeyA", "x", -16.8);
         await host.focus();

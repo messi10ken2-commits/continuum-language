@@ -340,7 +340,7 @@ export async function createWorldEngine(
   host.addEventListener("blur", clear, true);
   let dragging = null;
   const pointerdown = (event) => {
-    if (event.button !== 0 || options().talking) return;
+    if (event.button !== 0 || dragging || options().talking) return;
     host.focus({ preventScroll: true });
     dragging = { id: event.pointerId, x: event.clientX, y: event.clientY };
     canvas.setPointerCapture(event.pointerId);
@@ -354,8 +354,8 @@ export async function createWorldEngine(
     );
     dragging = { id: event.pointerId, x: event.clientX, y: event.clientY };
   };
-  const pointerup = () => {
-    dragging = null;
+  const pointerup = (event) => {
+    if (dragging?.id === event.pointerId) dragging = null;
   };
   canvas.addEventListener("pointerdown", pointerdown);
   canvas.addEventListener("pointermove", pointermove);
