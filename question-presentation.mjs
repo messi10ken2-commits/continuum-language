@@ -1,5 +1,11 @@
 // Presentation only: never changes question IDs, seeds, answers or grading.
 const rules=[
+ [/^Choose the form that fits this meaning:\s*/,'Choose the matching word or phrase.'],
+ [/^Put the words in order to express:\s*/,'Put the words in order.'],
+ [/^Complete this part of the lesson's comparison[.:]\s*/,'Complete the missing form.'],
+ [/^Choose the interpretation in this comparison[.:]\s*/,'Choose the meaning.'],
+ [/^Match this lesson entry to its meaning or use[.:]\s*/,'Choose the meaning or use.'],
+ [/^Recall the expression taught in this lesson:\s*/,'Write the word or phrase.',"Use this lesson’s wording."],
  [/^Write the full sentence in polite Japanese\.\n/,'Write the full sentence in polite Japanese.'],
  [/^Complete the sentence\. Type only the missing word or phrase\.\n/,'Complete the sentence.'],
  [/^Use the information below to produce the requested form\. Type only that form, not its grammatical name\.\n/,'Complete the missing form.'],
@@ -26,4 +32,13 @@ export function questionPromptSource(q){
 export function visibleQuestionContext(question,showCourseContext=false){
  const context=question.context?.trim();
  return context&&(question.displayContext||showCourseContext)&&!question.prompt.includes(context)?context:null;
+}
+
+
+// Clarify the expected response without changing the prompt, answer or saved ID.
+export function questionResponseFormat(question){
+ const parts=questionPromptSource(question);
+ return question.type==='text'&&question.mode!=='order'&&
+  ['Complete the sentence.','Complete the model.','Complete the missing form.'].includes(parts?.instruction)&&
+  /_{2,}|＿{2,}/u.test(parts.body||'')?'Write only the missing word or phrase.':null;
 }
