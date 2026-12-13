@@ -80,6 +80,11 @@ try{
  const card=page.locator('#lesson .town-question-card');
  const stage=page.locator('#lesson .town-listen-stage');
  await stage.scrollIntoViewIfNeeded();
+ // The answer card enters from 5px below its final position. Only measure
+ // pointer parallax once that independent entrance animation has finished.
+ await card.evaluate(el=>Promise.all(el.getAnimations()
+  .filter(animation=>animation.animationName==='light-question-arrive')
+  .map(animation=>animation.finished)));
  const cardBefore=await card.boundingBox();
  const stageBox=await stage.boundingBox();
  await page.mouse.move(stageBox.x+stageBox.width*.8,stageBox.y+stageBox.height*.4);

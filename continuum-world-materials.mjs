@@ -162,9 +162,9 @@ export function makeWorldSurfaces(register, updated = () => {}) {
       c.clearRect(0, 0, 512, 512);
       // Compound sprigs: small, pointed leaves follow visible stems rather than
       // isolated dots on a mostly empty card. Each tree varies card angle/scale.
-      for (let branch = 0; branch < 5; branch++) {
+      for (let branch = 0; branch < 8; branch++) {
         c.save();
-        c.translate(90 + random() * 330, 90 + random() * 330);
+        c.translate(108 + random() * 296, 108 + random() * 296);
         c.rotate(random() * Math.PI * 2);
         c.strokeStyle = "#4c5b37";
         c.lineWidth = 3;
@@ -187,6 +187,8 @@ export function makeWorldSurfaces(register, updated = () => {}) {
             c.quadraticCurveTo(0, -15, 25, 0);
             c.quadraticCurveTo(0, 14, -24, 0);
             c.fill();
+            c.fillStyle="#d7db8750";
+            c.beginPath();c.moveTo(-23,0);c.quadraticCurveTo(0,-14,24,0);c.fill();
             c.strokeStyle = "#b0bb7c88";
             c.lineWidth = 1;
             c.beginPath();
