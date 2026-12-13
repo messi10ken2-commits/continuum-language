@@ -146,7 +146,7 @@ export function makeWorldPerson(
       const dt = Math.min(0.1, Math.max(0, time - previousTime));
       previousTime = time;
       gait += (speed - gait) * (1 - Math.exp(-dt / 0.14));
-      phase += dt * (gait > 4 ? 11 : 8);
+      phase += dt * THREE.MathUtils.lerp(7.5,11,THREE.MathUtils.smoothstep(gait,1.8,4.2));
       const amplitude = reduced ? 0 : Math.min(0.6, gait * 0.115);
       legs.forEach(({ hip, knee }, i) => {
         const swing = Math.sin(phase + i * Math.PI);
@@ -160,7 +160,7 @@ export function makeWorldPerson(
       });
       body.position.y = reduced
         ? 0
-        : Math.abs(Math.sin(phase)) * Math.min(0.025, gait * 0.006);
+        : Math.sin(phase) ** 2 * Math.min(0.025, gait * 0.006);
       body.rotation.z = reduced
         ? 0
         : Math.sin(phase) * Math.min(0.015, gait * 0.004);

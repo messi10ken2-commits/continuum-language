@@ -1,3 +1,4 @@
+import {finishRoom} from './continuum-world-room-finish.mjs';
 import {dressShopStock} from './continuum-world-shop-products.mjs';
 import * as THREE from 'three';
 import {hoshiProductFactory,hoshiPackage} from './continuum-world-konbini-products.mjs';
@@ -46,7 +47,7 @@ function shell(meshes,root) {
     shape(root,'box',led,[x,3.575,z],[2.75,.025,.16]).castShadow=false;
   }
   for(const x of [-3.2,3.2]) {
-    shape(root,'box',0xcdd2ce,[x,3.64,-1.8],[1.1,.12,1.1]);
+    shape(root,'box',0xcdd5d1,[x,3.64,-1.8],[1.1,.12,1.1]);
     for(let n=-3;n<=3;n++)shape(root,'box',0x8d9997,[x,3.57,-1.8+n*.12],[.8,.02,.035]);
   }
   if(meshes.physical)for(const z of [-2,2.5]) {
@@ -155,6 +156,7 @@ export function makeHoshiInterior(meshes) {
   root.userData.hoshiFixtures=hoshiInteriorFixtures;
   root.userData.stockedProducts=goods.count;
   dressShopStock(root,meshes,'ja','tokyo_konbini');
+  finishRoom(root,meshes,{height:3.7,trim:0x9babae,compact:true});
   return meshes.batch(root);
 }
 function shapeFreezer(meshes,root,goods,glass,x,z) {

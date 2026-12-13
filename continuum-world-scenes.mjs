@@ -123,7 +123,20 @@ export function worldMeshes({ quality = "auto" } = {}) {
         materials.set(name, new THREE.MeshLambertMaterial(diffuse));
       }
     }
-    return materials.get(name);
+    const result=materials.get(name);
+    if(physical && parameters.transparent && /glass|glazing/i.test(name) && !result.userData.edgeReflection){
+      // Glazing reflects more light at grazing angles. Keep the central view clear.
+      result.userData.edgeReflection=true;
+      result.onBeforeCompile=shader=>{
+        shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+          float edge = 1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0);
+          diffuseColor.a += (1.0 - diffuseColor.a) * 0.42 * edge * edge * edge;
+          #include <opaque_fragment>
+        `);
+      };
+      result.customProgramCacheKey=()=>'world-glazing-1';
+    }
+    return result;
   };
   const shape = (parent, type, color, position, size, glow = false) => {
     if (type === "sphere" && Math.max(...size) < 0.075) type = "detail";
@@ -592,6 +605,8 @@ export function shopBuilding(
     shape(group, "box", frame, [0, y - 1.05, face + 0.1], [width, 0.12, 0.2]);
     if (!detailed&&!international) for (let dx = -width / 2 + 1.3; dx < width / 2 - 0.5; dx += 2.4) {
       shape(group, "box", 0x26343e, [dx, y, face + 0.025], [1.85, 1.8, 0.08]);
+      shape(group,"box",frame,[dx,y+.46,face+.133],[1.79,.045,.044]);
+      shape(group,"box",frame,[dx,y+.94,face+.147],[2.02,.08,.245]);
       shape(group, "box", glass, [dx, y, face + 0.08], [1.8, 1.73, 0.05]);
       shape(group, "box", frame, [dx, y, face + 0.12], [0.045, 1.8, 0.05]);
       shape(group, "box", 0xc9c8ba, [dx, y - 1, face + 0.18], [2, 0.12, 0.4]);

@@ -1,3 +1,4 @@
+import {finishRoom} from './continuum-world-room-finish.mjs';
 import {shopProductFactory,dressShopStock} from './continuum-world-shop-products.mjs';
 import * as THREE from 'three';
 
@@ -94,7 +95,8 @@ export function makeCafeInterior(meshes) {
     shape(root,'cylinder',0x403f34,[side*6.3,.32,4.6],[.24,.64,.24]);
     for(let n=0;n<9;n++){const leaf=shape(root,'plane',meshes.foliage(),[side*6.3+Math.sin(n)*.15,1+n*.025,4.6+Math.cos(n)*.15],[.55,.65,1]);leaf.rotation.set(-.35,n,0);}
   }
-  dressShopStock(root,meshes,'ja','tokyo_cafe');root.userData.cafeSeats=8;return meshes.batch(root);
+  dressShopStock(root,meshes,'ja','tokyo_cafe');root.userData.cafeSeats=8;finishRoom(root,meshes,{height:3.7,trim:walnut,accent:brass,compact:true});
+  return meshes.batch(root);
 }
 
 export function dressCafeExterior(meshes,root,{width,depth}) {

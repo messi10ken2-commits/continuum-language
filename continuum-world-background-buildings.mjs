@@ -17,9 +17,26 @@ export function makeBackgroundBuilding(meshes,parent,{x,z,width,depth,height,bas
    if(mask){if((row+col)%3===0){ctx.fillStyle='#efd8a0';ctx.fillRect(xx+n*.012,yy+n*.012,w-n*.024,h-n*.024);}continue;}
    ctx.fillStyle='#303b3b';ctx.fillRect(xx-n*.012,yy-n*.012,w+n*.024,h+n*.035);
    const reflection=ctx.createLinearGradient(xx,yy,xx+w,yy+h);reflection.addColorStop(0,'#718b91');reflection.addColorStop(.5,'#354f59');reflection.addColorStop(1,'#263b43');ctx.fillStyle=reflection;ctx.fillRect(xx,yy,w,h);
+   // Cool reflected sky, neighbouring rooflines, and varied blind heights.
+   const light=ctx.createLinearGradient(xx,yy,xx,yy+h);
+   light.addColorStop(0,'#131c28aa');light.addColorStop(.14,'#c8e5eb50');light.addColorStop(1,'#8ea8ab08');
+   ctx.fillStyle=light;ctx.fillRect(xx,yy,w,h);
+   ctx.fillStyle='#13212b55';
+   for(let i=0;i<6;i++){
+    const rise=h*(.12+.31*random());
+    ctx.fillRect(xx+w*i/6,yy+h-rise,w/6,rise);
+   }
+   const blinds=1+Math.floor(random()*6);
+   for(let i=0;i<blinds;i++){
+    ctx.fillStyle='#d7cead90';ctx.fillRect(xx,yy+h*.04*i,w,h*.027);
+    ctx.fillStyle='#15243175';ctx.fillRect(xx,yy+h*(.04*i+.027),w,h*.013);
+   }
    ctx.fillStyle='#d0c7a199';ctx.fillRect(xx+n*.014,yy+n*.01,w*.16,h-n*.02);ctx.fillRect(xx+w*.8,yy+n*.01,w*.15,h-n*.02);
    ctx.fillStyle=blue?'#e6e9dc':'#aeb6b0';ctx.fillRect(xx+w*.49,yy,n*.009,h);ctx.fillRect(xx,yy+h*.48,w,n*.008);
    ctx.fillStyle='#e6e5d4';ctx.fillRect(xx-n*.023,yy+h+n*.016,w+n*.046,n*.019);
+   const fall=ctx.createLinearGradient(xx,yy+h+n*.035,xx,yy+h+n*.085);
+   fall.addColorStop(0,'#28221f65');fall.addColorStop(1,'#362c2600');
+   ctx.fillStyle=fall;ctx.fillRect(xx-n*.022,yy+h+n*.035,w+n*.044,n*.05);
    ctx.fillStyle='#202d333b';ctx.fillRect(xx-n*.023,yy+h+n*.035,w+n*.046,n*.023);
    if(blue){ctx.fillStyle='#4b7c91';ctx.fillRect(xx-n*.036,yy-n*.025,n*.014,h+n*.05);ctx.fillRect(xx+w+n*.022,yy-n*.025,n*.014,h+n*.05);}
   }

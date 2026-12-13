@@ -1,3 +1,4 @@
+import {finishRoom} from './continuum-world-room-finish.mjs';
 import {marketInterior} from './continuum-world-market-interiors.mjs';
 import {worldStockFor} from './continuum-world-experience.mjs';
 import {shopProductFactory,dressShopStock} from './continuum-world-shop-products.mjs';
@@ -159,5 +160,6 @@ export function makeCityInterior(meshes,language,scene){
  else cultureRoom(c,city,place,labels);
  meshes.sign(root,labels.exit,[0,3.72,6],1.8,city.accent).rotation.y=Math.PI;
  dressShopStock(root,meshes,language,scene,{counterY:1.17});
- return meshes.batch(root);
+ finishRoom(root,meshes,{height:h,trim:d.trim,accent:d.accent,open:roofless});
+  return meshes.batch(root);
 }
