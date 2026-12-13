@@ -14,7 +14,7 @@ try{locale=localStorage.getItem('continuumInterfaceLanguage')||detectedInterface
 const protections=new WeakMap();
 function protectionFor(source){if(!source)return null;if(!protections.has(source))protections.set(source,protectSource(source));return protections.get(source);}
 const listeners=new Set(),cache=new Map(),queue=new Map(),failed=new Map(),inFlight=new Map();
-let explaining=false;
+let explaining=0;
 let version=0,scheduled=false,running=0,account=null,binding=0,saving=false,preferenceError=false,selectionRevision=0;
 try{const stored=JSON.parse(localStorage.getItem('continuumInterfaceTranslations:'+translationRevision)||'[]');for(const [key,value] of stored)if(typeof key==='string'&&typeof value==='string')cache.set(key,value);}catch{}
 const emit=()=>{version++;for(const fn of listeners)fn();};
@@ -33,7 +33,7 @@ function unresolved(key,item){
 export const interfaceStatus=({visibleTexts}={})=>{
  const shown=visibleTexts&&new Set(visibleTexts.map(text=>text.trim()));
  const failure=[...failed].some(([key,item])=>unresolved(key,item)&&(!shown||!answerMeaningLanguage(item.language)&&shown.has(item.text)));
- return {running:explaining||running>0||queue.size>0,failed:failure,saving,preferenceError};
+ return {running:explaining>0||running>0||queue.size>0,failed:failure,saving,preferenceError};
 };
 let reviewedOutputs;
 export function translationFailures(){
@@ -59,7 +59,7 @@ export function translationFailures(){
 let generation=new AbortController();
 function resetRequests(){
  generation.abort();generation=new AbortController();
- failed.clear();queue.clear();inFlight.clear();running=0;explaining=false;
+ failed.clear();queue.clear();inFlight.clear();running=0;explaining=0;
 }
 export function setInterfaceLanguage(id,{persist=true}={}){if(!validInterfaceLanguage(id))return;if(id!==locale)resetRequests();locale=id;if(typeof document!=='undefined'){document.documentElement.lang=id==='zh'?'zh-Hans':id;document.documentElement.dir=interfaceDirection(id)}if(persist)try{localStorage.setItem('continuumInterfaceLanguage',id)}catch{}emit();}
 export async function bindInterfaceAccount(user){
@@ -91,9 +91,10 @@ export function t(value,learningLanguage=''){
 }
 // Report delivery separately from source text so lessons never mistake an English
 // fallback for a completed translation. Only published strings can enter the queue.
-export function lessonTranslationState(value,learningLanguage=''){
+export function lessonTranslationState(value,learningLanguage='',{explanation=false}={}){
  if(typeof value==='string'&&value.trim())activateExplanation(locale+':'+translationKey(value.trim(),learningLanguage));
  const rendered=t(value,learningLanguage);
+ if(explanation&&typeof value==='string')activateExplanation(locale+':'+translationKey(value.trim(),learningLanguage),true);
  if(typeof value!=='string'||!value.trim()||locale==='en'||immersiveHeadingTranslation(value.trim(),locale))return {status:'ready',text:rendered};
  const source=translationSource(value.trim(),learningLanguage),protection=protectionFor(source);
  if(rendered!==value||protection&&/^⟦KEEP_\d+⟧$/.test(protection.text))return {status:'ready',text:rendered};
@@ -121,26 +122,26 @@ export function answerMeaningState(text,scope,{prefetch=false}={}){
  return {status:'pending'};
 }
 // Only prefetch the same published explanation the feedback component would render.
-export function primeExplanation(meaning,note,language){
- if(meaning)answerMeaningState(meaning.text,meaning.scope,{prefetch:true});
+export function primeExplanation(meaning,note,language,{priority=false}={}){
+ if(meaning){answerMeaningState(meaning.text,meaning.scope,{prefetch:true});const item=queue.get(locale+':'+translationKey(meaning.text,meaning.scope));if(item)item.priority=priority;}
  if(!note)return;
  const key=locale+':'+translationKey(note.trim(),language),queued=queue.has(key);
  t(note,language);
  const item=queue.get(key);
- if(item){item.explanation=true;if(!queued)item.prefetch=true;}
+ if(item){item.explanation=true;item.priority=priority;if(!queued)item.prefetch=true;}
 }
-export function primeLessonQuestion(question,language,{includeExplanation=true}={}){
+export function primeLessonQuestion(question,language,{includeExplanation=true,priority=true}={}){
  if(!question)return;
  const prime=(text,scope='')=>{t(text,scope);const item=queue.get(locale+':'+translationKey(text?.trim(),scope));if(item)item.priority=true;};
  prime(question.presentation?.instruction||question.prompt,language);prime(question.meaningCue);
  if(includeExplanation){
   const meaning=questionAnswerMeaning(question,question.type!=='text'&&displayLanguageOptions(question,{language})?'en':language);
-  primeExplanation(meaning,meaning?null:question.note,language);
+  primeExplanation(meaning,meaning?null:question.note,language,{priority});
  }
  if(displayLanguageOptions(question,{language}))for(const value of question.options||[])prime(value);
 }
-// One small explanation batch can proceed even if both normal UI slots are busy.
-// Never mix it with unrelated copy whose validation or timeout could delay feedback.
+// Each explanation has its own request. A slow next-question prediction must
+// not delay the current feedback, even when both ordinary UI slots are busy.
 function schedule(){
  if(scheduled||!account||!queue.size)return;
  scheduled=true;
@@ -148,23 +149,24 @@ function schedule(){
   scheduled=false;
   if(!account)return;
   const waiting=[...queue.entries()];
-  if(!explaining)flush(waiting.filter(([,item])=>item.explanation),true);
+  const explanations=waiting.filter(([,item])=>item.explanation).sort((a,b)=>Number(!b[1].prefetch)-Number(!a[1].prefetch)||Number(!!b[1].priority)-Number(!!a[1].priority));
+  while(explaining<2&&explanations.length)flush(explanations,true);
   const normal=waiting.filter(([,item])=>!item.explanation).sort((a,b)=>Number(!!b[1].priority)-Number(!!a[1].priority));
   while(running<2&&normal.length)flush(normal,false);
  });
 }
-function activateExplanation(key){
+function activateExplanation(key,promote=false){
  // A failed prediction isn't a visible failure. On Check request it again.
  if(failed.get(key)?.prefetch)failed.delete(key);
  const item=inFlight.get(key)||queue.get(key);
- if(item)item.prefetch=false;
+ if(item){item.prefetch=false;if(promote){item.explanation=true;item.priority=true;}schedule();}
 }
 async function flush(waiting,explanation){
  const {signal}=generation,requestLocale=locale,items=[];
  let length=0,responseStatus=0;
  while(waiting.length){
   const [key,item]=waiting[0];
-  if(items.length&&(items.length>=(explanation?2:4)||items[0].singleBatch||item.singleBatch||length+item.text.length>14000))break;
+  if(items.length&&(items.length>=(explanation?1:4)||items[0].singleBatch||item.singleBatch||length+item.text.length>14000))break;
   waiting.shift();
   if(queue.get(key)!==item)continue;
   queue.delete(key);
@@ -173,13 +175,13 @@ async function flush(waiting,explanation){
   items.push(sent);inFlight.set(key,sent);length+=item.text.length;
  }
  if(!items.length)return;
- if(explanation)explaining=true;else running++;
+ if(explanation)explaining++;else running++;
  emit();
  try{const r=await fetch('/api/localization',{signal,method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({locale:requestLocale,items:items.map(({text,language})=>({text,language}))})});responseStatus=r.status;if(!r.ok)throw Error();const d=await r.json();const returned=new Map((d.translations||[]).map(x=>[x.id,x.text]));for(const item of items){if(signal.aborted)return;const text=returned.get(item.id);if(typeof text!=='string'||(answerMeaningLanguage(item.language)?isAnswerEcho(text,item.text):!keepsLocalizedInstructions({text:item.text,protection:protectionFor(translationSource(item.text,item.language))},text))){if(items.length>1&&!item.singleBatch)queue.set(item.key,{...item,singleBatch:true});else failed.set(item.key,item);continue;}failed.delete(item.key);cache.set(item.key,text);}
   while(cache.size>3500)cache.delete(cache.keys().next().value);
   try{localStorage.setItem('continuumInterfaceTranslations:'+translationRevision,JSON.stringify([...cache]))}catch{}
- }catch{if(responseStatus===429&&items.every(item=>(item.busyAttempts||0)<2))await new Promise(resolve=>setTimeout(resolve,1000*(1+(items[0]?.busyAttempts||0))));if(!signal.aborted){for(const item of items){if(responseStatus===429&&(item.busyAttempts||0)<2){queue.set(item.key,{...item,busyAttempts:(item.busyAttempts||0)+1});continue;}if((responseStatus===503||explanation&&responseStatus===400)&&items.length>1&&!item.singleBatch)queue.set(item.key,{...item,singleBatch:true});else if((!responseStatus||[502,504].includes(responseStatus))&&!item.transportRetried)queue.set(item.key,{...item,transportRetried:true});else failed.set(item.key,item);}}}
- finally{if(!signal.aborted){for(const item of items)inFlight.delete(item.key);if(explanation)explaining=false;else running--;emit();schedule();}}
+ }catch{if(responseStatus===429&&items.every(item=>(item.busyAttempts||0)<2))await new Promise(resolve=>setTimeout(resolve,1000*(1+(items[0]?.busyAttempts||0))));if(!signal.aborted){for(const item of items){if(responseStatus===429&&(item.busyAttempts||0)<2){queue.set(item.key,{...item,busyAttempts:(item.busyAttempts||0)+1});continue;}if(responseStatus===503&&explanation&&!item.prefetch&&!item.transportRetried){queue.set(item.key,{...item,transportRetried:true});continue;}if((responseStatus===503||explanation&&responseStatus===400)&&items.length>1&&!item.singleBatch)queue.set(item.key,{...item,singleBatch:true});else if((!responseStatus||[502,504].includes(responseStatus))&&!item.transportRetried)queue.set(item.key,{...item,transportRetried:true});else failed.set(item.key,item);}}}
+ finally{if(!signal.aborted){for(const item of items)inFlight.delete(item.key);if(explanation)explaining--;else running--;emit();schedule();}}
 }
 export function retryInterfaceTranslations(){for(const [key,item] of failed)if(item.locale===locale&&!item.prefetch)queue.set(key,{...item,busyAttempts:0,transportRetried:false});failed.clear();emit();schedule();}
 export function tf(source,values){return t(source).replace(/\{(\d+)\}/g,(token,index)=>index<values.length?String(values[index]):token);}
