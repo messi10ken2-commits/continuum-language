@@ -54,7 +54,7 @@ export function occupiedGlass(m){
       c.restore();
     }
   },{color:0xffffff,roughness:.27,metalness:.15,emissive:0xffffff});
-  mat.emissiveMap=mat.map;mat.userData.tokyoNight={day:.09,night:.92};
+  mat.emissiveMap=mat.map;mat.userData.tokyoNight={day:.045,night:.92};
   return mat;
 }
 
