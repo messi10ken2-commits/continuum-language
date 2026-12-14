@@ -129,12 +129,7 @@ export function makeShibuya(m,makePerson){
      const highlight=m.special('shibuya-glow-'+n%3,{color:colors[n%3],emissive:colors[n%3],emissiveIntensity:1.08,roughness:.2,transparent:true,opacity:.47,depthWrite:false});
      for(let j=0;j<11;j++)box(highlight,s*(4.35+.08*(j%3)),.039,z-2+j*.46,.12+(j*7%11)*.15,.003,.07+(j*13%5)*.027,rainGlints);
    }
-   // Repeated skyline silhouettes close the edge, without blocking the route.
-   for(let i=0;i<14;i++){
-     const h=16+((i*17+3*s+40)%39);
-     box(i%2?0x6a7983:0x8c9494,s*94,h*.5,41+i*13,12,h,12);
-     if(i<8)box(i%2?0x727f87:0x828888,s*(6+i*12),h*.5,214,11.9,h,12);
-   }
+   // Distant silhouettes are provided by the textured Japanese skyline layer.
    for(let i=0;i<9;i++){
      const x=s*9.38,z=42+i*18;
      if(streets.some(c=>Math.abs(z-c)<8))continue;
