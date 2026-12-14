@@ -166,7 +166,9 @@ jobs:
           retention-days: 7
 
   native-release:
-    runs-on: macos-26
+    # Arm hosts can be cancelled before acquisition during capacity shortages.
+    # Compile on Intel; the archive below must still contain only iPhone arm64.
+    runs-on: macos-26-intel
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
