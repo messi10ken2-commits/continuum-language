@@ -60,3 +60,82 @@ test('brakes for people and edges, cannot tunnel, can reverse and park safely',(
  assert.deepEqual(saved.position,exit);assert.equal(saved.parkedCar.z,car.z);
  for(const bad of [{x:Infinity,z:0,yaw:0},{x:124,z:-15,yaw:Math.PI},{x:2,z:90,yaw:NaN}])assert.deepEqual(makeDrive(bad),makeDrive());
 });
+
+import {hasJapanDrive,osakaBay,carsTouch,evadeCar} from './continuum-world-drive.mjs';
+import {driveSurface} from './continuum-world-model.mjs';
+test('Japanese cars climb the curb but stay out of shops, railings and canal water',()=>{
+  const clear=driveSurface(tokyo),osaka=driveSurface('osaka');
+  assert.equal(hasJapanDrive('ja','osaka'),true);
+  for(const language of ['en','es','pt'])assert.equal(hasJapanDrive(language,'osaka'),false);
+  const car=makeDrive({x:3,z:84,yaw:-Math.PI/2},clear);
+  for(let i=0;i<18;i++)advanceDrive(car,straight,.1,[],clear);
+  assert.ok(car.x>6.5&&car.x<10&&car.stopped);
+  assert.equal(safePose({...car,x:16},[],clear),false);
+  const bridge=makeDrive(null,osaka,osakaBay);
+  for(let i=0;i<42;i++)advanceDrive(bridge,straight,.1,[],osaka);
+  assert.ok(bridge.x>9);
+  assert.equal(safePose({x:0,z:6,yaw:0},[],osaka),false);
+  assert.equal(safePose({x:0,z:3.5,yaw:Math.PI/2},[],osaka),false);
+  assert.equal(safePose({x:17,z:14,yaw:0},[],osaka),false);
+  const restored=restoreWorldState({scene:'osaka',parkedCar:bridge},'ja');
+  assert.equal(restored.parkedCar.x,bridge.x);
+});
+test('oncoming cars stop short and trigger one impact; a person never triggers the effect',()=>{
+  const car=makeDrive(),other={vehicle:true,x:car.x,z:31,yaw:0};
+  for(let i=0;i<30&&!car.impact;i++)advanceDrive(car,straight,.1,[other]);
+  assert.ok(car.impact?.strength>.5);assert.equal(car.speed,0);
+  assert.equal(carsTouch(car,other),false);
+  car.impact=null;
+  for(let i=0;i<25;i++)advanceDrive(car,straight,.1,[other]);
+  assert.equal(car.impact,null);
+  const person={x:car.x,z:car.z+3};
+  for(let i=0;i<10;i++)advanceDrive(car,straight,.1,[person]);
+  assert.equal(car.impact,null);assert.ok(!containsCar(car,person,.65));
+});
+test('walkers clear the predicted route in either direction, or hold when blocked',()=>{
+  for(const sign of [1,-1]){
+    const car={x:0,z:0,yaw:0,driving:true,speed:sign*6};
+    let p={x:.01,z:-8*sign};
+    assert.equal(evadeCar(p,car,.05,()=>false),null);
+    for(let i=0;i<15;i++)p=evadeCar(p,car,.05,()=>true)||p;
+    assert.ok(p.x>2);
+  }
+});
+
+import {makeFleet} from './continuum-world-fleet.mjs';
+test('Tokyo and Osaka impact particles are pooled, expire and respect reduced motion',()=>{
+  for(const osaka of [false,true]){
+    const fleet=makeFleet({contact:()=>({position:{}})},osaka);
+    const burst=fleet.root.children.find(c=>c.isPoints);
+    const car=makeDrive(null,undefined,osaka?osakaBay:homeBay);
+    const impact={x:2,z:4,strength:1};
+    const frame=reduced=>fleet.update(.05,0,reduced,car,car,false,false,0);
+    car.impact=impact;frame(false);assert.ok(burst.visible);
+    assert.ok(burst.geometry.attributes.position.array.every(Number.isFinite));
+    for(let i=0;i<10;i++)frame(false);
+    assert.equal(burst.visible,false);
+    car.impact=impact;frame(true);assert.equal(burst.visible,false);
+    assert.ok(fleet.hazards().every(h=>h.vehicle));
+    fleet.dispose();
+  }
+});
+
+test('Osaka traffic makes a continuous turn at both ends and waits for people',()=>{
+  const fleet=makeFleet({contact:()=>({position:{}})},true);
+  const remote={x:-10,z:12,yaw:0};
+  const frame=people=>fleet.update(.1,0,false,remote,remote,false,false,0,people);
+  let last=fleet.hazards()[0];
+  frame([{x:14,z:-1.45}]);assert.deepEqual(fleet.hazards()[0],last);
+  const clear=driveSurface('osaka');
+  let west=false,east=false;
+  for(let i=0;i<380;i++){
+    frame([]);
+    const next=fleet.hazards()[0];
+    assert.ok(Math.hypot(next.x-last.x,next.z-last.z)<.27);
+    assert.ok(safePose(next,[],clear));
+    west||=next.x< -21;east||=next.x>21;
+    last=next;
+  }
+  assert.ok(west&&east);
+  fleet.dispose();
+});

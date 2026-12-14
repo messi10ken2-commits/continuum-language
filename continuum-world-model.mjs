@@ -1,4 +1,4 @@
-import {hasTokyoDrive, tokyoBounds, tokyoObstacles, makeDrive} from './continuum-world-drive.mjs';
+import {hasJapanDrive, osakaBay, hasTokyoDrive, tokyoBounds, tokyoObstacles, makeDrive} from './continuum-world-drive.mjs';
 import {stationBoarding,worldRailRoutes} from './continuum-world-transit.mjs';
 import {expansionLocations,expansionScenes,worldDistricts,districtForScene,outdoorForLocation} from './continuum-world-districts.mjs';
 export {worldDistricts,districtForScene,outdoorForLocation} from './continuum-world-districts.mjs';
@@ -148,6 +148,14 @@ export const tokyoNavigation = {
   obstacles: [...worldScenes.outdoors.obstacles, ...tokyoObstacles],
 };
 export const worldNavigation = (language,scene) => hasTokyoDrive(language,scene)?tokyoNavigation:scene;
+const osakaPosts=[...[-5.5,5.5].flatMap(x=>[-5,9,20].map(z=>({x,z}))),
+  ...[-23,23].flatMap(x=>[6,18].map(z=>({x,z}))),{x:11.2,z:-8},{x:22.8,z:-8}];
+export function driveSurface(nav){
+  return (p,radius)=>isWorldWalkable(nav,p,radius)&&
+    (nav==='osaka' ? !(Math.abs(p.x)<4.4+radius&&Math.abs(p.z)>3.78-radius)&&
+       !osakaPosts.some(o=>(o.x-p.x)**2+(o.z-p.z)**2<(radius+.27)**2)
+     : p.z>=10+radius&&(p.z>=34+radius||Math.abs(p.x)<8.5-radius));
+}
 export function worldAvailable({
   user,
   language,
@@ -387,7 +395,7 @@ export function restoreWorldState(value, language) {
   return {
     version: WORLD_VERSION,
     scene,
-    ...(hasTokyoDrive(language,scene) && state.parkedCar ? {parkedCar: makeDrive(state.parkedCar)} : {}),
+    ...(hasJapanDrive(language,scene) && state.parkedCar ? {parkedCar: makeDrive(state.parkedCar,driveSurface(worldNavigation(language,scene)),scene==="osaka"?osakaBay:undefined)} : {}),
     position: isWorldWalkable(worldNavigation(language,scene), state.position)
       ? { x: state.position.x, z: state.position.z }
       : { ...worldScenes[scene].spawn },

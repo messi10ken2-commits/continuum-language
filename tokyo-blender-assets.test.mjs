@@ -59,3 +59,31 @@ test('Tokyo tower variants fit the 12 × 10 m pad and leave room for front signa
     assert.ok(sign.intersectObject(root,true)[0]?.distance < .15);
   }
 });
+
+test('Japanese occupied glazing fits every Blender elevation and stays in atlas bounds',async()=>{
+  const {glazeTower}=await import('./continuum-world-bays.mjs');
+  const glass=new T.MeshStandardMaterial();
+  for(let i=0;i<3;i++){
+    const tower=createTokyoTower(T,i);
+    const panes=tower.children.find(m=>m.name.endsWith('.glass'));
+    glazeTower(panes,i,glass);
+    const {uv,position}=panes.geometry.attributes;
+    assert.equal(uv.count,position.count);
+    assert.ok(uv.array.every(v=>v>=0&&v<=1));
+    assert.equal(panes.material,glass);
+    assert.equal(tower.children.length,3);
+  }
+});
+
+test('Blender Osaka shop bay leaves the pane clear and stays inside the shop frontage',async()=>{
+  const {machiyaBayGeometry}=await import('./tokyo-blender-assets.mjs');
+  const geo=machiyaBayGeometry(T);
+  geo.computeBoundingBox();
+  const size=geo.boundingBox.getSize(new T.Vector3());
+  assert.ok(size.x<2.5&&size.y<2.15&&size.z<.5);
+  assert.ok(geo.attributes.position.count/3<500);
+  assert.ok(geo.attributes.position.array.every(Number.isFinite));
+  const ray=new T.Raycaster(new T.Vector3(0,0,1),new T.Vector3(0,0,-1));
+  assert.equal(ray.intersectObject(new T.Mesh(geo)).length,0);
+  assert.equal(geo,machiyaBayGeometry(T));
+});

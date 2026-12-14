@@ -43,12 +43,40 @@ export function containsCar(car,p,padding=.45) {
   const dx=p.x-car.x, dz=p.z-car.z, s=Math.sin(car.yaw), c=Math.cos(car.yaw);
   return Math.abs(dx*c-dz*s)<.94+padding && Math.abs(dx*s+dz*c)<2.13+padding;
 }
-export function safePose(car, hazards=[]) {
+export const osakaBay={x:-8,z:1.45,yaw:-Math.PI/2};
+export const hasJapanDrive=(language,scene)=>hasTokyoDrive(language,scene)||(language==='ja'&&scene==='osaka');
+
+// SAT tests both oriented chassis, so a side swipe is not a head-on hit.
+export function carsTouch(a,b) {
+  const dx=b.x-a.x,dz=b.z-a.z;
+  if(Math.abs(dx)>5||Math.abs(dz)>5)return false;
+  const ac=Math.cos(a.yaw),as=Math.sin(a.yaw),bc=Math.cos(b.yaw),bs=Math.sin(b.yaw);
+  const dot=Math.abs(ac*bc+as*bs),cross=Math.abs(ac*bs-as*bc);
+  const width=.97*(1+dot)+2.13*cross, length=2.13*(1+dot)+.97*cross;
+  return Math.abs(dx*ac-dz*as)<width&&Math.abs(dx*as+dz*ac)<length&&
+         Math.abs(dx*bc-dz*bs)<width&&Math.abs(dx*bs+dz*bc)<length;
+}
+export function safePose(car,hazards=[],clear){
   const c=Math.cos(car.yaw),s=Math.sin(car.yaw);
-  for (const side of [-.97,.97]) for(const length of [-2.13,-1,0,1,2.13]){
-    if(!onTokyoRoad(car.x+side*c+length*s,car.z-side*s+length*c)) return false;
+  // Three overlapping discs cover the entire body including corners.
+  for(const length of [-1.42,0,1.42]){
+    const x=car.x+length*s,z=car.z+length*c;
+    if(clear?!clear({x,z},1.22):!onTokyoRoad(x,z))return false;
   }
-  return !hazards.some(p=>containsCar(car,p,p.radius??.65));
+  return !hazards.some(p=>p.vehicle?carsTouch(car,p):containsCar(car,p,p.radius??.65));
+}
+
+// Move laterally across the predicted path. If neither side is navigable,
+// the chassis sweep still brakes before reaching the walker.
+export function evadeCar(p,car,dt,clear){
+  if(!car?.driving)return null;
+  const c=Math.cos(car.yaw),s=Math.sin(car.yaw),dx=p.x-car.x,dz=p.z-car.z;
+  const ahead=-(dx*s+dz*c)*(car.speed<0?-1:1), lateral=dx*c-dz*s;
+  if(ahead<0||ahead>4+Math.abs(car.speed)*1.25||Math.abs(lateral)>2.1)return null;
+  const sign=lateral<0?-1:1;
+  const step=Math.min(.38,dt*3.8);
+  const next={x:p.x+sign*c*step,z:p.z-sign*s*step};
+  return clear(next)&&!containsCar(car,next,.52)?next:null;
 }
 export function dismount(car,walkable,hazards=[]) {
   // Try both doors first. Prefer a sidewalk over the adjacent driving lane.
@@ -66,15 +94,15 @@ export function canEnterCar(car,position,clear) {
   const dx=position.x-car.x,dz=position.z-car.z;
   return Math.hypot(dx,dz)<=6.25 && clear(position,car);
 }
-export function makeDrive(saved) {
-  const start=Number.isFinite(saved?.x)&&Number.isFinite(saved?.z)&&Number.isFinite(saved?.yaw)&&safePose(saved)?saved:homeBay;
+export function makeDrive(saved,clear,bay=homeBay) {
+  const start=Number.isFinite(saved?.x)&&Number.isFinite(saved?.z)&&Number.isFinite(saved?.yaw)&&safePose(saved,[],clear)?saved:bay;
   return {x:start.x,z:start.z,yaw:start.yaw,speed:0,driving:false,stopped:false};
 }
-// Steering never depends on render FPS. Sidewalks, people and moving cars are
-// hard boundaries; contact stops rather than pushing or displacing an actor.
-export function advanceDrive(car, input, seconds, hazards=[]) {
+// Sweep short steps to avoid tunnelling. Only chassis contact produces an impact.
+export function advanceDrive(car, input, seconds, hazards=[],clear) {
   const dt=Math.max(0,Math.min(.1,seconds)), throttle=clamp(-input.z),steer=clamp(input.x);
-  const limit=throttle<0?3.2:10;
+  car.cooldown=Math.max(0,(car.cooldown||0)-dt);
+  const limit=throttle<0?3.2:onTokyoRoad(car.x,car.z)?10:5;
   const target=throttle*limit;
   const rate=(target*car.speed<0||Math.abs(target)<Math.abs(car.speed))?9:5;
   car.speed+=Math.sign(target-car.speed)*Math.min(Math.abs(target-car.speed),dt*rate);
@@ -84,7 +112,14 @@ export function advanceDrive(car, input, seconds, hazards=[]) {
   for(let i=0;i<n;i++){
     const yaw=car.yaw-steer*step/Math.max(4.6,Math.abs(car.speed)*.8);
     const next={x:car.x-Math.sin(yaw)*step,z:car.z-Math.cos(yaw)*step,yaw};
-    if(!safePose(next,hazards)){car.speed=0;car.stopped=true;return i*step;}
+    if(!safePose(next,hazards,clear)){
+      const other=hazards.find(p=>p.vehicle&&carsTouch(next,p));
+      if(other&&!car.cooldown&&Math.abs(car.speed)>1.1){
+        car.impact={x:(next.x+other.x)/2,z:(next.z+other.z)/2,strength:Math.min(1,Math.abs(car.speed)/8)};
+        car.cooldown=.75;
+      }
+      car.speed=0;car.stopped=true;return i*step;
+    }
     Object.assign(car,next);
   }
   return distance;

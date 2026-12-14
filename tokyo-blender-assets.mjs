@@ -84,3 +84,8 @@ export function createTokyoTower(THREE, variant = 0) {
   add(THREE, root, name+'.lit','lit');
   return root;
 }
+
+// Shared geometry for instancing traditional Osaka window bays.
+export function machiyaBayGeometry(THREE) {
+  return decode(THREE,'lane.machiya');
+}

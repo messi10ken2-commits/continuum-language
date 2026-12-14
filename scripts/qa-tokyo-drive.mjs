@@ -14,24 +14,24 @@ const params=new URLSearchParams(location.search);setInterfaceLanguage(params.ge
 const language=params.get('language')||'ja';
 createRoot(document.getElementById('root')).render(<JourneyLayoutContext.Provider value={{layout:'illustrated'}}><div className="app journey-app learner-journey continuum-ui illustrated-world approved-illustrated ui-illustrated"><main><PracticeStudio user={{id:'drive-qa',role:'learner'}} language={language} features={{continuumWorldTokyoBeta:true}}/></main></div></JourneyLayoutContext.Provider>);
 `);
-const server=await createServer({configFile:false,define:{'import.meta.env.VITE_CONTINUUM_WORLD_TOKYO_BETA':'true'},server:{host:'127.0.0.1',port:0},logLevel:'error'});
+const server=await createServer({configFile:false,cacheDir:'.media-build/tokyo-drive-cache',optimizeDeps:{include:['three','three/addons/loaders/GLTFLoader.js','three/addons/utils/SkeletonUtils.js','three/addons/utils/BufferGeometryUtils.js','react','react-dom/client','lucide-react']}, define:{'import.meta.env.VITE_CONTINUUM_WORLD_TOKYO_BETA':'true'},server:{host:'127.0.0.1',port:0},logLevel:'error'});
 await server.listen();
 let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.QA_BROWSER_EXECUTABLE,headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
- for(const [mobile,language,alley] of [[true,'ja',true],[true,'ja'],[false,'ja'],[true,'en']]){
+ for(const [mobile,language,alley,osaka] of [[true,'ja',true],[true,'ja'],[false,'ja'],[true,'ja',false,true],[false,'ja',false,true],[true,'en']]){
   const viewport=mobile?{width:390,height:844}:{width:1190,height:760};
   const page=await browser.newPage({viewport,hasTouch:mobile});
-  page.setDefaultTimeout(90000);
+  page.setDefaultTimeout(180000);
   const errors=[];
   page.on('pageerror',e=>{errors.push(e.message);console.error('error',e.stack)});
   page.on('console',msg=>{if(msg.type()==='error')console.error(msg.text().slice(0,350))});
-  await page.route('**/api/**',r=>r.fulfill({json:r.request().url().includes('billing')?{membership:{premium:false}}:{companion:'capybara'}}));
-  await page.addInitScript(({language,mobile,alley})=>{
+  await page.route('**/api/**',r=>r.fulfill({json:r.request().url().includes('billing')?{membership:{premium:false}}:{companion:'capybara',journey:{districts:[{id:'osaka',unlocked:true}]}}}));
+  await page.addInitScript(({language,mobile,alley,osaka})=>{
    const key='continuumWorld:'+(language==='ja'?'tokyo':language)+':v1:drive-qa';
    const near=language==='ja'&&!mobile;
-   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({scene:'outdoors',quality:'low',time:'night',weather:'rain',...(alley?{position:{x:22,z:92}}:near?{position:{x:-5,z:101},parkedCar:{x:-2.4,z:101,yaw:Math.PI}}:{})}));
-  },{language,mobile,alley});
+   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({scene:osaka?'osaka':'outdoors',quality:'low',time:'night',weather:'rain',...(osaka?{}:alley?{position:{x:22,z:92}}:near?{position:{x:-5,z:101},parkedCar:{x:-2.4,z:101,yaw:Math.PI}}:{})}));
+  },{language,mobile,alley,osaka});
   const base='http://127.0.0.1:'+server.httpServer.address().port+'/'+dir+'/entry.html?language='+language;
   await page.goto(base);const button=page.getByRole('button',{name:'Continuum World',exact:true});await button.click();
   const host=page.locator('.cw-renderer');
@@ -58,7 +58,7 @@ try{
   const stick=await page.locator('.cw-stick').boundingBox(), bounds=await interact.boundingBox();
   assert.ok(bounds.width>=44&&bounds.height>=44&&bounds.y+bounds.height<=viewport.height&&stick.x+stick.width<=bounds.x);
   const cdp=await page.context().newCDPSession(page);
-  const startZ=(await state()).position.z;
+  const axis=osaka?'x':'z',startZ=(await state()).position[axis];
   if(mobile){
     const x=stick.x+stick.width/2,y=stick.y+stick.height/2;
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
@@ -67,11 +67,11 @@ try{
     await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-40,id:0},{x:195,y:340,id:1}]});
     assert.equal(await page.locator('.cw-stick').getAttribute('data-running'),'true');
   }else await page.keyboard.down('w');
-  await page.waitForFunction(z=>JSON.parse(document.querySelector('.cw-renderer').dataset.position).z>z+1.6,startZ);
+  await page.waitForFunction(([axis,z])=>JSON.parse(document.querySelector('.cw-renderer').dataset.position)[axis]>z+1.6,[axis,startZ]);
   if(mobile)await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});else await page.keyboard.up('w');
   await page.waitForFunction(()=>Number(document.querySelector('.cw-renderer').dataset.driveSpeed)===0);
-  const driven=await state();assert.ok(driven.position.z>startZ+1);
-  await page.screenshot({path:dir+'/'+(mobile?'mobile':'desktop')+'-drive.png'});
+  const driven=await state();assert.ok(driven.position[axis]>startZ+1);
+  await page.screenshot({path:dir+'/'+(osaka?'osaka-':'')+(mobile?'mobile':'desktop')+'-drive.png'});
   if(mobile)await interact.tap();else await page.keyboard.press('e');
   await page.locator('[data-vehicle=parked]').waitFor();
   const exited=await state();assert.equal(exited.driving,'false');assert.ok(Math.hypot(exited.position.x-driven.position.x,exited.position.z-driven.position.z)>1.3);

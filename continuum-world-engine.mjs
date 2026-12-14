@@ -1,4 +1,4 @@
-import {hasTokyoDrive, makeDrive, advanceDrive, dismount, containsCar, canEnterCar} from './continuum-world-drive.mjs';
+import {hasJapanDrive, osakaBay, makeDrive, advanceDrive, dismount, containsCar, canEnterCar} from './continuum-world-drive.mjs';
 import {worldNavigation} from './continuum-world-model.mjs';
 import {makeCitySkyBackdrops} from './continuum-world-city-sky.mjs';
 import {worldCatalog} from './continuum-world-catalog.mjs';
@@ -18,7 +18,7 @@ import {
   clearWorldSegment,
   clearWorldCameraSegment,
   worldCameraBoom,
-  isWorldWalkable,
+  isWorldWalkable, driveSurface,
   moveWorldActor,
   movementVector,
   worldFloorHeight,
@@ -89,7 +89,8 @@ export async function createWorldEngine(
   const indoor = !isOutdoorScene(initial.scene);
   const convenienceStore = language==='ja' && initial.scene === "tokyo_konbini";
   const navigation=worldNavigation(language,initial.scene);
-  const car=hasTokyoDrive(language,initial.scene)?makeDrive(initial.parkedCar):null;
+  const osaka=initial.scene==='osaka', clearDrive=driveSurface(navigation);
+  const car=hasJapanDrive(language,initial.scene)?makeDrive(initial.parkedCar,clearDrive,osaka?osakaBay:undefined):null;
   let environment, south;
   try {
     environment = language!=='ja' ? indoor?(await import('./continuum-world-city-interiors.mjs')).makeCityInterior(meshes,language,initial.scene):(await import('./continuum-world-international-scenes.mjs')).makeInternationalCity(meshes,language,initial.scene) : indoor
@@ -98,7 +99,10 @@ export async function createWorldEngine(
           meshes,
         )
       : initial.scene==='osaka' ? (await import('./continuum-world-osaka.mjs')).makeOsakaWorld(meshes) : makeOutdoorWorld(meshes);
-    if(car){
+    if(car&&osaka){
+      const {makeFleet}=await import('./continuum-world-fleet.mjs');
+      if(!signal.aborted)south=makeFleet(meshes,true);
+    }else if(car){
       const {makeShibuya}=await import('./continuum-world-shibuya.mjs');
       if(!signal.aborted)south=makeShibuya(meshes,makeWorldPerson);
     }
@@ -251,9 +255,11 @@ export async function createWorldEngine(
     cameraCandidate = new THREE.Vector3(),
     desiredCamera = new THREE.Vector3();
   const nearCar=()=>car && canEnterCar(car,position,(a,b)=>clearWorldSegment(navigation,a,b,.18));
-  const hazards=()=>[...south.hazards(),...pedestrians.map(p=>p.actor.root.position),...npcs.map(p=>p.root.position)];
+  const streetPeople=()=>[...pedestrians.filter(p=>p.actor.root.visible).map(p=>p.actor.root.position),...npcs.map(p=>p.root.position)];
+  const hazards=()=>[...south.hazards(),...streetPeople()];
   const parking=()=>car?{parkedCar:{x:car.x,z:car.z,yaw:car.yaw}}:{};
   const exitPoint=()=>dismount(car,p=>isWorldWalkable(navigation,p)&&clearWorldSegment(navigation,car,p),hazards());
+  if(car&&hazards().some(p=>containsCar(car,p,p.radius??.65)))Object.assign(car,makeDrive(null,clearDrive,osaka?osakaBay:undefined));
   if(car&&containsCar(car,position)){
     position=exitPoint()||position;
     companionPosition=worldCompanionSpawn(navigation,position);
@@ -423,7 +429,7 @@ export async function createWorldEngine(
     let travel=0;
     const before=position;
     if(car?.driving){
-      travel=advanceDrive(car,vector,dt,hazards());
+      travel=advanceDrive(car,vector,dt,hazards(),clearDrive);
       position={x:car.x,z:car.z};yaw=car.yaw;companionPosition={...position};
     } else {
       const requested = movementVector(
@@ -436,7 +442,7 @@ export async function createWorldEngine(
     velocity = worldVelocity(velocity, {x:requested.x*10,z:requested.z*10}, dt);
     const delta = {x:velocity.x*dt,z:velocity.z*dt};
     const candidate=moveWorldActor(navigation,position,delta);
-    if(!car||!containsCar(car,candidate,.35))position=candidate;
+    if(!car||(!containsCar(car,candidate,.35)&&!south.hazards().some(v=>v.vehicle&&containsCar(v,candidate,.45))))position=candidate;
     }
     const speed =
       Math.hypot(position.x - before.x, position.z - before.z) /
@@ -521,15 +527,21 @@ export async function createWorldEngine(
     const localHour=worldHour(language,initial.scene);
     const hourForCrowd=settings.time==='night'?22:settings.time==='day'?15:localHour;
     const quietHours=hourForCrowd<6||hourForCrowd>=19;
-    pedestrians.forEach((pedestrian,i)=>{pedestrian.actor.root.visible=!quietHours||i<Math.max(1,Math.ceil(pedestrians.length/2));if(pedestrian.actor.root.visible)pedestrian.update(dt,walkTime,reduced,[position,companionPosition]);});
+    const vehicles=south?.hazards().filter(p=>p.vehicle)||[];
+    pedestrians.forEach((pedestrian,i)=>{
+      const root=pedestrian.actor.root;
+      const occupied=car&&!root.visible&&(containsCar(car,root.position,.75)||vehicles.some(v=>containsCar(v,root.position,.8)));
+      root.visible=!occupied&&(!quietHours||i<Math.max(1,Math.ceil(pedestrians.length/2)));
+      if(root.visible)pedestrian.update(dt,walkTime,reduced,[position,companionPosition],car,vehicles);
+    });
     environment.userData.updateWorldCity?.(dt,walkTime,reduced);
     environment.userData.updateWorldDistrict?.(dt,walkTime,reduced);
     customers.forEach(c=>c.update(dt,walkTime,reduced,[position,companionPosition]));
     life.update(dt,walkTime,{...settings,localHour,reduced,fps,position,companion:companionPosition});
     const wet=life.root.userData.weather==='rain';
-    south?.update(dt,walkTime,reduced,car,position,wet,quietHours,travel);
+    south?.update(dt,walkTime,reduced,car,position,wet,quietHours,travel,streetPeople(),clearDrive);
     meshes.updateWeather(dt,reduced,wet);
-    host.dataset.weather=life.root.userData.weather;host.dataset.customers=String(customers.length);host.dataset.traffic=String(south?2:life.root.userData.traffic);
+    host.dataset.weather=life.root.userData.weather;host.dataset.customers=String(customers.length);host.dataset.traffic=String(south?south.count:life.root.userData.traffic);
     for (const [npcIndex,npc] of npcs.entries()) {
       if(settings.talking&&Math.hypot(npc.root.position.x-settings.talking.x,npc.root.position.z-settings.talking.z)<.1){
         const target=Math.atan2(position.x-npc.root.position.x,position.z-npc.root.position.z);
@@ -543,7 +555,7 @@ export async function createWorldEngine(
     cameraYaw+=turn*(reduced?1:1-Math.exp(-dt/.07));
     cameraPitch+=(pitch-cameraPitch)*(reduced?1:1-Math.exp(-dt/.07));
     const night=quietHours;
-    if(south){
+    if(south&&!osaka){
       const nearAsahi=position.z<174;
       // The legacy scene is behind the learner as they head to the south side.
       // Keep it when looking back; avoid drawing its many pooled skinned rigs.
