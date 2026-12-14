@@ -95,6 +95,14 @@ export function makeJapanSkyline(osaka) {
  });
  trunks.computeBoundingSphere();crowns.computeBoundingSphere();root.add(trunks,crowns);
  geometries.push(trunkGeo,leafGeo);materials.push(trunkMat,leafMat);
+ // Matte ground under the distant blocks keeps sky from showing through at
+ // street height. It is lower than every playable surface, including water.
+ const groundGeometry=new THREE.PlaneGeometry(530,530);
+ const groundMaterial=new THREE.MeshStandardMaterial({color:osaka?0x626761:0x676968,roughness:1});
+ const ground=new THREE.Mesh(groundGeometry,groundMaterial);
+ ground.rotation.x=-Math.PI/2;ground.position.set(0,-.24,osaka?0:64);
+ ground.name='Japanese skyline · terrain backing';root.add(ground);
+ geometries.push(groundGeometry);materials.push(groundMaterial);
  return {root,dispose(){root.removeFromParent();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());atlas.dispose();}};
 }
 
