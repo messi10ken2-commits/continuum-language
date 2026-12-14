@@ -42,11 +42,25 @@ function makeAtlas() {
  const atlas=new THREE.CanvasTexture(canvas);atlas.colorSpace=THREE.SRGBColorSpace;
  atlas.anisotropy=2;return atlas;
 }
+// Leaf canopies have three irregular lobes to avoid an even row of spheres.
+export function japanSkylineTreePositions(osaka) {
+ const trees=[];
+ if(osaka) {
+  for(const x of [-43,43]) for(const z of [-34,-21,-8,8,21,34])
+   trees.push([x+(z%3)*.47,z]);
+ } else {
+  for(const side of [-1,1]) for(let i=0;i<13;i++)
+   trees.push([side*(92+(i%3)*1.6),47+i*11.6]);
+  for(const x of [-72,-52,-30,-13,13,30,52,72])
+   trees.push([x,212+(Math.abs(x)%4)*.5]);
+ }
+ return trees;
+}
 export function makeJapanSkyline(osaka) {
  const root=new THREE.Group();root.name='Japanese skyline · background only';
  const blocks=japanSkylinePlan(osaka), atlas=makeAtlas();
  const material=new THREE.MeshStandardMaterial({map:atlas,color:0xe2e6e4,roughness:.91,metalness:0});
- const matrix=new THREE.Matrix4(), geometries=[];
+ const matrix=new THREE.Matrix4(), geometries=[], materials=[material];
  const set=(mesh,i,x,y,z,w,h,d)=>{matrix.makeScale(w,h,d);matrix.setPosition(x,y,z);mesh.setMatrixAt(i,matrix);};
  for(let family=0;family<4;family++){
   const lots=blocks.filter(b=>b.family===family), roofs=lots.filter(b=>b.roof);
@@ -62,6 +76,25 @@ export function makeJapanSkyline(osaka) {
   roofs.forEach((b,i)=>set(mesh,lots.length+i,b.x+b.width*.16,b.height+.65,b.z,b.width*.42,1.5,b.length*.33));
   mesh.computeBoundingSphere();root.add(mesh);
  }
- return {root,dispose(){root.removeFromParent();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();});geometries.forEach(g=>g.dispose());material.dispose();atlas.dispose();}};
+ const trees=japanSkylineTreePositions(osaka);
+ const trunkGeo=new THREE.CylinderGeometry(.72,1,1,5), leafGeo=new THREE.IcosahedronGeometry(1,0);
+ const trunkMat=new THREE.MeshStandardMaterial({color:0x625447,roughness:.92});
+ const leafMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.88});
+ const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,trees.length);
+ const crowns=new THREE.InstancedMesh(leafGeo,leafMat,trees.length*3);
+ const leafPalette=[0x4b6135,0x556b3a,0x597448,0x41553a].map(c=>new THREE.Color(c));
+ trees.forEach(([x,z],i)=>{
+  const h=3.5+(i*7%9)*.24;
+  set(trunks,i,x,h*.47,z,.16,h,.16);
+  for(let j=0;j<3;j++){
+   const a=(j*2.094+i*.88),r=.97+(i+j*3)%5*.13;
+   set(crowns,i*3+j,x+Math.cos(a)*.72,h+Math.sin(a)*.59,z+Math.sin(a)*.83,
+       r*1.36,r*1.14,r*1.19);
+   crowns.setColorAt(i*3+j,leafPalette[(i+j)%leafPalette.length]);
+  }
+ });
+ trunks.computeBoundingSphere();crowns.computeBoundingSphere();root.add(trunks,crowns);
+ geometries.push(trunkGeo,leafGeo);materials.push(trunkMat,leafMat);
+ return {root,dispose(){root.removeFromParent();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());atlas.dispose();}};
 }
 
