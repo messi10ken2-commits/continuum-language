@@ -1,5 +1,5 @@
 import {occupiedGlass,shopPane} from './continuum-world-bays.mjs';
-import {machiyaBayGeometry} from './tokyo-blender-assets.mjs';
+import {machiyaBayGeometry,riverRoofGeometry} from './tokyo-blender-assets.mjs';
 import {makeBackgroundBuilding} from './continuum-world-background-buildings.mjs';
 import * as THREE from 'three';
 import {shopBuilding} from './continuum-world-scenes.mjs';
@@ -17,11 +17,18 @@ export function makeOsakaWorld(meshes){
  // A riverside restaurant row at the end of the sightline. Keep its entire
  // footprint outside the playable bank; the street signs remain in front.
  const coping=surface('metal',2,0x445254);
+ const riverRoof=riverRoofGeometry(THREE).clone();
+ riverRoof.deleteAttribute('color');
+ const rp=riverRoof.getAttribute('position'),uv=new Float32Array(rp.count*2);
+ for(let i=0;i<rp.count;i++){uv[2*i]=rp.getX(i)+.5;uv[2*i+1]=rp.getZ(i)+.5;}
+ riverRoof.setAttribute('uv',new THREE.BufferAttribute(uv,2));
  for(const [i,x] of [-22.4,-13.4,-4.4].entries()){
   const height=[16,10,13][i],z=-26.5-i*.5;
   const front=new THREE.Group();root.add(front);front.position.set(x,0,z);
   shape(front,'box',coping,[0,height/2,-3],[8.82,height,6]);
-  shape(front,'box',coping,[0,height+.08,-3],[9,.16,6.5]);
+  const roof=meshes.custom(front,riverRoof,coping);
+  roof.userData.worldBatch=true;roof.receiveShadow=true;
+  roof.position.set(0,height,-3);roof.scale.set(9,[.68,.36,1.01][i],6.5);
   for(let level=0;level<Math.floor(height/3);level++){
    const y=1.7+3*level;
    shape(front,'box',coping,[0,y-1.03,.1],[8.9,.12,.48]);
@@ -43,7 +50,7 @@ export function makeOsakaWorld(meshes){
  }
  for(const end of[-1,1])shape(root,'box',special('osaka-distant-water',{color:0x246573,roughness:.24,metalness:.45}),[0,-.18,end*49],[8,.08,42]);
  for(const side of [-1,1])shape(root,'box',surface('paving',24,0x8a9189),[side*17,-.01,0],[26,.14,58]);
- const water=special('osaka-water',{color:0x246573,roughness:.24,metalness:.45});
+ const water=special('osaka-water',{color:0x385e62,roughness:.29,metalness:.40});
  shape(root,'box',water,[0,-.18,0],[8,.08,56]);
  for(const side of [-1,1]){
   for(const z of [-16,16])shape(root,'box',surface('concrete',10,0x6e7772),[side*4.1,-.04,z],[.2,.42,24]);
