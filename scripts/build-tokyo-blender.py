@@ -259,6 +259,15 @@ def architecture(k):
     use('lit')
     box(1.703,peak-.054,-1.872,.135,.108,.128,0xff5b35)
 
+def river_roof():
+    # Hipped zinc roof seen across the canal. Four planes share one compact mesh.
+    global model
+    model='lane.river-roof'
+    solid([
+        [(-.5,0,-.5),(.5,0,-.5),(.5,0,.5),(-.5,0,.5)],
+        [(-.31,1,-.075),(.31,1,-.075),(.31,1,.075),(-.31,1,.075)],
+    ],0xffffff)
+
 def machiya():
     # A timber bay for canal-facing Osaka shops, assembled around a clear pane.
     global model
@@ -324,6 +333,7 @@ def bake(key, data):
 car()
 for kind in range(3): architecture(kind)
 machiya()
+river_roof()
 meshdata={key:bake(key,data) for key,data in sorted(models.items())}
 output='// Blender bake; regenerate with scripts/build-tokyo-blender.py. Original Continuum meshes.\n'
 output+='export const tokyoMeshes = {\n'

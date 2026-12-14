@@ -98,16 +98,19 @@ export function makeShibuya(m,makePerson){
      pivot.updateMatrix();return pivot.matrix.clone();
    });
    const close=[];
+   const finishes=[0xffffff,0xd8c6af,0xabc4d5,0xb4b6bb].map(c=>new T.Color(c));
+   const finish=i=>finishes[((Math.imul(lots[i].x|0,37)^Math.imul(lots[i].z|0,83))>>>0)%finishes.length];
    tower.children.forEach(mesh=>{
      const instanced=new T.InstancedMesh(mesh.geometry,mesh.material,lots.length);
-     matrices.forEach((matrix,i)=>instanced.setMatrixAt(i,matrix));instanced.computeBoundingSphere();
+     matrices.forEach((matrix,i)=>{instanced.setMatrixAt(i,matrix);instanced.setColorAt(i,mesh.name.endsWith('.lit')?finishes[0]:finish(i));});instanced.computeBoundingSphere();
+     instanced.userData.uncolored=mesh.name.endsWith('.lit');
      instanced.receiveShadow=true;resources.add(instanced);root.add(instanced);close.push(instanced);
    });
    const lowGeometry=new T.BoxGeometry(12,[38,21,55][variant],10);
    lowGeometry.translate(0,[19,10.5,27.5][variant],0);
    const far=new T.InstancedMesh(lowGeometry,m.material([0x81949e,0x8a8079,0x677c8b][variant]),lots.length);
    resources.add(lowGeometry);resources.add(far);root.add(far);
-   batches.push({lots,matrices,close,far});
+   batches.push({lots,matrices,close,far,finish,neutral:finishes[0]});
  }
  // Restrained neon, lit at the source with narrow broken wet-road glints.
  const colors=[0x72deed,0xf76b8f,0xffc26f];
@@ -126,12 +129,7 @@ export function makeShibuya(m,makePerson){
      const highlight=m.special('shibuya-glow-'+n%3,{color:colors[n%3],emissive:colors[n%3],emissiveIntensity:1.08,roughness:.2,transparent:true,opacity:.47,depthWrite:false});
      for(let j=0;j<11;j++)box(highlight,s*(4.35+.08*(j%3)),.039,z-2+j*.46,.12+(j*7%11)*.15,.003,.07+(j*13%5)*.027,rainGlints);
    }
-   // Repeated skyline silhouettes close the edge, without blocking the route.
-   for(let i=0;i<14;i++){
-     const h=16+((i*17+3*s+40)%39);
-     box(i%2?0x6a7983:0x8c9494,s*94,h*.5,41+i*13,12,h,12);
-     if(i<8)box(i%2?0x727f87:0x828888,s*(6+i*12),h*.5,214,11.9,h,12);
-   }
+   // Distant silhouettes are provided by the textured Japanese skyline layer.
    for(let i=0;i<9;i++){
      const x=s*9.38,z=42+i*18;
      if(streets.some(c=>Math.abs(z-c)<8))continue;
@@ -200,17 +198,20 @@ export function makeShibuya(m,makePerson){
      const cell=Math.floor(player.x/6)+100*Math.floor(player.z/6);
      if(lodCell!==cell){
        lodCell=cell;
-       for(const {lots,matrices,close,far} of batches){
+       for(const {lots,matrices,close,far,finish,neutral} of batches){
          let count=0,distant=0;
          for(let i=0;i<lots.length;i++){
            const lot=lots[i];
            if(Math.hypot(lot.x-player.x,lot.z-player.z)<(m.physical?83:63)){
-             for(const mesh of close)mesh.setMatrixAt(count,matrices[i]);
+             for(const mesh of close){
+               mesh.setMatrixAt(count,matrices[i]);
+               mesh.setColorAt(count,mesh.userData.uncolored?neutral:finish(i));
+             }
              count++;
            }else far.setMatrixAt(distant++,matrices[i]);
          }
          far.count=distant;
-         for(const mesh of close)mesh.count=count;
+         for(const mesh of close){mesh.count=count;mesh.instanceColor.needsUpdate=true;}
          for(const mesh of [...close,far]){mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();}
        }
      }
