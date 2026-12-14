@@ -1,3 +1,4 @@
+import {hasTokyoDrive, tokyoBounds, tokyoObstacles, makeDrive} from './continuum-world-drive.mjs';
 import {stationBoarding,worldRailRoutes} from './continuum-world-transit.mjs';
 import {expansionLocations,expansionScenes,worldDistricts,districtForScene,outdoorForLocation} from './continuum-world-districts.mjs';
 export {worldDistricts,districtForScene,outdoorForLocation} from './continuum-world-districts.mjs';
@@ -105,7 +106,7 @@ export const worldLocations = [
 ];
 worldLocations.push(...expansionLocations);
 export const locationsForScene=scene=>worldLocations.filter(l=>(l.district||'tokyo')===districtForScene(scene));
-export const isOutdoorScene=scene=>worldDistricts.some(d=>d.scene===scene);
+export const isOutdoorScene=scene=>scene===tokyoNavigation||worldDistricts.some(d=>d.scene===scene);
 const outdoorBuildings = worldLocations
   .filter(l=>(l.district||'tokyo')==='tokyo'&&l.id!=='tokyo_park'&&l.model!==false)
   .map(l=>({x:l.x,z:l.z,width:l.rotation?l.depth:l.width,depth:l.rotation?l.width:l.depth}));
@@ -141,6 +142,12 @@ export const worldScenes = {
     ],
   },
 };
+// Kept out of the scene ID table: no new API district or unlock surface.
+export const tokyoNavigation = {
+  bounds: tokyoBounds, spawn: worldScenes.outdoors.spawn,
+  obstacles: [...worldScenes.outdoors.obstacles, ...tokyoObstacles],
+};
+export const worldNavigation = (language,scene) => hasTokyoDrive(language,scene)?tokyoNavigation:scene;
 export function worldAvailable({
   user,
   language,
@@ -178,7 +185,7 @@ export function worldCompanionSpawn(scene, position) {
   );
 }
 export function isWorldWalkable(scene, position, radius = PLAYER_RADIUS) {
-  const definition = worldScenes[scene];
+  const definition = scene===tokyoNavigation ? tokyoNavigation : worldScenes[scene];
   if (
     !definition ||
     !Number.isFinite(position?.x) ||
@@ -374,13 +381,14 @@ export function worldDestinationPoint(id) {
   return { x: point.x, z: point.z };
 }
 export const worldStorageKey = (userId,language="ja") => "continuumWorld:"+(language==="ja"?"tokyo":language)+":v1:"+userId;
-export function restoreWorldState(value) {
+export function restoreWorldState(value, language) {
   const state = value && typeof value === "object" ? value : {},
     scene = Object.hasOwn(worldScenes, state.scene) ? state.scene : "outdoors";
   return {
     version: WORLD_VERSION,
     scene,
-    position: isWorldWalkable(scene, state.position)
+    ...(hasTokyoDrive(language,scene) && state.parkedCar ? {parkedCar: makeDrive(state.parkedCar)} : {}),
+    position: isWorldWalkable(worldNavigation(language,scene), state.position)
       ? { x: state.position.x, z: state.position.z }
       : { ...worldScenes[scene].spawn },
     yaw: Number.isFinite(state.yaw) ? state.yaw % (Math.PI * 2) : 0,
@@ -400,8 +408,13 @@ export function restoreWorldState(value) {
 
 // Visible walkable surfaces use metre heights; actors and contact shadows follow.
 export function worldFloorHeight(scene, {x,z}) {
+  if(scene===tokyoNavigation){
+    if(z>=34)return .025;
+    scene='outdoors';
+  }
   if(scene === 'osaka')return .06;
   if(scene !== 'outdoors') return 0;
+
   if(Math.abs(x)<=11 && z>=-28 && z<=-13) return .063;
   if((x>=-29 && x<=-7 || x>=7 && x<=29) && Math.abs(z)<=4) return .055;
   if(x>=15.5 && x<=18.5 && z>=7.5 && z<=24.5) return .07;

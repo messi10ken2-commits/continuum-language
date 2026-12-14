@@ -739,7 +739,7 @@ export function makeOutdoorWorld(meshes) {
   for (let i = 0; i < 23; i++) {
     const side = i % 2 ? -1 : 1,
       x = side * (42 + random() * 20),
-      z = -62 + random() * 116,
+      z = -62 + random() * 92,
       w = 7 + random() * 8,
       h = 17 + random() * 34;
     makeBackgroundBuilding(meshes,root,{x,z,width:w,depth:8,height:h,color:[0xa6b0b3,0xb7b8b4,0x8e9a9f][i%3]});
