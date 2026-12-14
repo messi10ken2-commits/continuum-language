@@ -1,7 +1,10 @@
 // A fictional Tokyo neighbourhood, not a map or a recreation of a game.
 import * as T from 'three';
-import {createTokyoHatch,createTokyoTower} from './tokyo-blender-assets.mjs';
-import {tokyoLots,streets,avenues,roads,containsCar} from './continuum-world-drive.mjs';
+import {makeFleet} from './continuum-world-fleet.mjs';
+import {createTokyoTower} from './tokyo-blender-assets.mjs';
+import {tokyoLots,streets,avenues,roads,containsCar,evadeCar} from './continuum-world-drive.mjs';
+
+import {occupiedGlass,glazeTower} from './continuum-world-bays.mjs';
 
 function makeTenantAtlas(m){
  const mat=m.canvasMaterial('shibuya-tenant-atlas',(ctx,size)=>{
@@ -68,12 +71,13 @@ export function makeShibuya(m,makePerson){
    box(white,x,.033,z,2.6,.01,.105);
    for(const s of [-1,1])box(yellow,x,.028,z+s*(z===120?8.3:6.3),4.98,.014,.31);
  }
- const sign=makeTenantAtlas(m);
+ const sign=makeTenantAtlas(m),glass=occupiedGlass(m);
  const register=group=>group.traverse(obj=>{if(obj.userData.tokyoAsset){resources.add(obj.geometry);resources.add(obj.material);}});
  // One batch per mesh per design, reusing Blender geometry. Background towers
  // have no independent materials/shadows or per-frame matrix updates.
  for(let variant=0;variant<3;variant++){
    const tower=createTokyoTower(T,variant),lots=tokyoLots.filter(l=>l.variant===variant);
+   glazeTower(tower.children.find(mesh=>mesh.name.endsWith('.glass')),variant,glass);
    register(tower);
    const matrices=lots.map(({x,z,turn},i)=>{
      const pivot=new T.Group();pivot.position.set(x,.015,z);pivot.rotation.y=turn;
@@ -179,13 +183,7 @@ export function makeShibuya(m,makePerson){
    Object.assign(lamp.userData,{worldLamp:true,worldLampDistance:7,worldLampIntensity:13});root.add(lamp);
  }
  m.batch(staticArt);m.batch(rainGlints);rainGlints.visible=false;
- const car=createTokyoHatch(T);register(car);root.add(car);car.name='Tokyo city rental';
- m.contact(car,0,0,2.65,5).position.y=.015;
- const traffic=[[-64,67,1,'#547e9b'],[64,166,-1,'#d1b375']].map(([x,z,dir,paint])=>{
-   const node=createTokyoHatch(T,paint);register(node);root.add(node);node.position.set(x+dir*2,.025,z);node.rotation.y=dir>0?Math.PI:0;
-   m.contact(node,0,0,2.6,4.9).position.y=.015;
-   return {node,dir};
- });
+ const fleet=makeFleet(m);root.add(fleet.root);
  const walkers=[
    [-9,-9,9,9],[-9,9,9,-9],[-8,-38,-8,-15],[8,15,8,42],[-53,-8,-16,-8],[18,8,49,8],
  ].slice(0,m.physical?6:4).map(([x0,z0,x1,z1],i)=>{
@@ -196,8 +194,9 @@ export function makeShibuya(m,makePerson){
  });
  return {
    root,actors:walkers.map(w=>w.actor),
-   hazards:()=>[...walkers.map(w=>w.actor.root.position),...traffic.map(({node})=>({x:node.position.x,z:node.position.z,radius:2.25}))],
-   update(dt,time,reduced,driver,player,wet,night,travel){
+   count:fleet.count,
+   hazards:()=>[...walkers.map(w=>w.actor.root.position),...fleet.hazards()],
+   update(dt,time,reduced,driver,player,wet,night,travel,people,clear){
      const cell=Math.floor(player.x/6)+100*Math.floor(player.z/6);
      if(lodCell!==cell){
        lodCell=cell;
@@ -215,38 +214,30 @@ export function makeShibuya(m,makePerson){
          for(const mesh of [...close,far]){mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();}
        }
      }
-     car.position.set(driver.x,.025,driver.z);car.rotation.y=driver.yaw;
-     for(const w of car.userData.wheels)w.rotation.x-=travel/.318;
+     const vehicles=fleet.hazards();
      rainGlints.visible=wet&&night;
      for(const [i,p] of walkers.entries()){
        const loc=p.actor.root.position;
        p.actor.root.visible=Math.hypot(loc.x-player.x,loc.z-player.z)<(m.physical?69:48);
        if(!p.actor.root.visible)continue;
+       const dodge=!reduced&&evadeCar(loc,driver,dt,q=>clear(q,.38)&&!vehicles.some(v=>containsCar(v,q,.8)));
+       if(dodge){
+         p.actor.root.rotation.y=Math.atan2(dodge.x-loc.x,dodge.z-loc.z);
+         loc.set(dodge.x,.025,dodge.z);p.actor.animate(time+i,3.8,reduced);continue;
+       }
        const dx=p.to.x-loc.x,dz=p.to.z-loc.z,length=Math.hypot(dx,dz);
        if(length<.05){[p.to,p.from]=[p.from,p.to];p.hold=1+i%3;continue;}
        p.hold=Math.max(0,p.hold-dt);
        let step=p.hold||reduced?0:Math.min(length,(1.03+.12*(i%3))*dt);
        const next={x:loc.x+dx/length*step,z:loc.z+dz/length*step};
-       if(containsCar(driver,next,.92)||Math.hypot(next.x-player.x,next.z-player.z)<1.12)step=0;
+       if(!clear(next,.35)||vehicles.some(v=>containsCar(v,next,.8))||containsCar(driver,next,.92)||Math.hypot(next.x-player.x,next.z-player.z)<1.12)step=0;
        if(step)loc.set(next.x,.025,next.z);
        const delta=Math.atan2(dx,dz)-p.actor.root.rotation.y;
        p.actor.root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(reduced?1:1-Math.exp(-dt*4));
        p.actor.animate(time+i,step/Math.max(dt,.0001),reduced);
      }
-     for(const {node,dir} of traffic){
-       const p=node.position,step=reduced?0:dt*dir*5.8;
-       const next={x:p.x,z:p.z+step};
-       if(next.z>=61&&next.z<=179&&!containsCar(driver,next,2.6)&&Math.hypot(next.x-player.x,next.z-player.z)>3.1){
-         p.z+=step;
-         for(const wheel of node.userData.wheels)wheel.rotation.x-=Math.abs(step)/.318;
-       }
-       // Recycle distant traffic only clear of both ends of the road.
-       if((dir>0?next.z>179:next.z<61)&&Math.hypot(p.x-player.x,p.z-player.z)>45){
-         const z=dir>0?61:179;
-         if(Math.hypot(p.x-player.x,z-player.z)>45&&!containsCar(driver,{x:p.x,z},3))p.z=z;
-       }
-     }
+     fleet.update(dt,time,reduced,driver,player,wet,night,travel,[...people,...walkers.map(w=>w.actor.root.position)]);
    },
-   dispose(){resources.forEach(r=>r.dispose());resources.clear();root.removeFromParent();},
+   dispose(){fleet.dispose();resources.forEach(r=>r.dispose());resources.clear();root.removeFromParent();},
  };
 }

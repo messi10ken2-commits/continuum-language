@@ -65,8 +65,14 @@ export function makeDotonboriLandmarks(root,meshes){
  // Small signs stay in their own facade bands, separate from shop name signs.
  shape(root,'box',0x47585b,[-11.5,5.3,-24],[.1,10.6,.12]);
  shape(root,'box',0x47585b,[-8.8,10.75,-24],[5.6,.09,.15]);
+ for(const x of [-10.8,-6.8])box(metal,[x,10.42,-24.13],[.085,.72,.08]);
+ box(metal,[-8.8,10,-24.12],[5.18,1,.16]);
  sign(root,'くいだおれの街',[-8.8,10,-24],5,'#943b30');
- for(const x of[13.5,18.5])shape(root,'box',0x47585b,[x,10.8,-21],[.09,3.8,.12]);
+ for(const x of[13.5,18.5]){
+  box(metal,[x,11.32,-21],[.12,2.76,.12]);
+  box(metal,[x,10.01,-19.6],[.12,.12,3]);
+  box(metal,[x,12.3,-21.12],[.07,.8,.08]);
+ }
  shape(root,'box',0x47585b,[16,12.7,-21],[5.2,.09,.15]);
  sign(root,'道頓堀',[16,12,-21],4.5,'#a34b2d');
 }

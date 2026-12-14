@@ -1,4 +1,4 @@
-import {roads, scramble} from './continuum-world-drive.mjs';
+import {roads, scramble, hasJapanDrive} from './continuum-world-drive.mjs';
 import {worldCatalog} from './continuum-world-catalog.mjs';
 import {worldRequestFor} from './continuum-world-request.mjs';
 import {worldRailRoutes} from './continuum-world-transit.mjs';
@@ -128,10 +128,10 @@ function WorldMinimap({ snapshot, language }) {
       ctx.fillStyle='#879598';
       for(const r of roads)ctx.fillRect(px(r.x-r.width/2),pz(r.z-r.depth/2),r.width*w/(bounds.maxX-bounds.minX),r.depth*h/(bounds.maxZ-bounds.minZ));
       ctx.fillStyle='#f6edcf';ctx.fillRect(px(scramble.x)-3,pz(scramble.z)-3,6,6);
-      if(snapshot.parkedCar&&!snapshot.driving){
+    }
+    if(snapshot.parkedCar&&!snapshot.driving){
         ctx.fillStyle='#a12434';
         ctx.fillRect(px(snapshot.parkedCar.x)-3,pz(snapshot.parkedCar.z)-3,6,6);
-      }
     }
     ctx.fillStyle = "#7f9691";
     for (const o of map.obstacles) {
@@ -463,7 +463,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
     if(place&&!placeUnlocked(place)||districtForScene(settings.scene)!=='tokyo'&&!district?.unlocked){setDestination('tokyo_cafe');transition('outdoors',worldScenes.outdoors.spawn);}
   },[worldProfile,settings.scene]);
   const interaction = snapshot.driving ? null : worldInteraction(snapshot.scene, snapshot.position);
-  const rideAction = language==='ja'&&snapshot.scene==='outdoors'&&(snapshot.driving||(!interaction&&snapshot.canRide));
+  const rideAction = hasJapanDrive(language,snapshot.scene)&&(snapshot.driving||(!interaction&&snapshot.canRide));
   const lastRideTap=useRef(-Infinity);
   const toggleRide=()=>{
     if(!ready||paused||!rideAction||performance.now()-lastRideTap.current<300)return;
@@ -697,7 +697,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
               />
               <div className="cw-action-panel">
                 <p id="cw-action-target" className="cw-action-target">
-                  {rideAction ? <span dir="ltr"><span lang="ja">渋谷中央通り</span>{snapshot.driving&&<> · <bdi>{speedFormat.format(snapshot.kmh)}</bdi></>}</span> : actionType === "talk" ? <span lang={language}>{targetLocation?.npc.name} · {targetLocation?.npc.role}</span> : t(targetLocation?.title)}
+                  {rideAction ? <span dir="ltr"><span lang="ja">{snapshot.scene==='osaka'?'戎橋':'渋谷中央通り'}</span>{snapshot.driving&&<> · <bdi>{speedFormat.format(snapshot.kmh)}</bdi></>}</span> : actionType === "talk" ? <span lang={language}>{targetLocation?.npc.name} · {targetLocation?.npc.role}</span> : t(targetLocation?.title)}
                 </p>
                 <button
                   type="button"

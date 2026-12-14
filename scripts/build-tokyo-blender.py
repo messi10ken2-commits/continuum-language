@@ -180,6 +180,16 @@ def architecture(k):
     box(0,2.812,4.704,10.44,.034,.051,accent)
     for s in [-1,1]:
         box(s*3.341,2.58,4.182,3.656,.079,.031,0xffdfac)
+    # Ground-level rain channels, warm brass sills and gridded mechanical louvers.
+    use('stone')
+    for side in [-1,1]:
+        box(side*3.32,.29,4.29,4.04,.165,.23,line)
+        box(side*3.32,.387,4.29,4.06,.027,.26,0xc4a680)
+    if k:
+        for side in [-1,1]:
+            box(side*5.696,1.26,-2.4,.09,1.78,2.34,line)
+            for j in range(3 if k==2 else 5):
+                box(side*5.78,.55+(.59 if k==2 else .31)*j,-2.4,.1,.12,2.22,metal)
     # Curtain wall tiers; output is three meshes per building, regardless of floor count.
     floors = [9,4,14][k]
     wh = (peak-7.0)/floors
@@ -206,7 +216,7 @@ def architecture(k):
             use('lit')
             for x in [-3.285,-1.088,1.088,3.285]:
                 if (int((x+4)*17)+i*7+k)%3:
-                    box(x,lo+1.58,d+.014,1.82,1.54,.025,0xffd3a2 if (i+k)%2 else 0xb1d4df)
+                    box(x,lo+2.66,d+.014,1.82,.064,.025,0xffd3a2 if (i+k)%2 else 0xb1d4df)
         if i in [2,6,10]:
             use('lit')
             box(0,lo+.204,d+.235,7.78,.071,.015,accent)
@@ -248,6 +258,26 @@ def architecture(k):
     box(1.703,peak-.539,-1.872,.075,1.044,.071,metal)
     use('lit')
     box(1.703,peak-.054,-1.872,.135,.108,.128,0xff5b35)
+
+def machiya():
+    # A timber bay for canal-facing Osaka shops, assembled around a clear pane.
+    global model
+    model='lane.machiya'
+    for side in [-1,1]:
+        box(side*1.013,0,.138,.109,1.91,.198,0x452e28)
+        for i in range(3):
+            box(side*(.67+i*.106),0,.19,.048,1.87,.091,0x955b39)
+        box(side*.875,.94,.202,.116,.134,.378,0x6a4836)
+    for y in [-.9,.59,.92]:
+        box(0,y,.138,2.13,.078,.18,0x573932)
+    for i in range(-4,5):
+        box(.14*i,.76,.127,.027,.265,.076,0xaa7952)
+    # Copper-clad projecting eave with drip edge and recessed strip lamp.
+    box(0,1.034,.196,2.4,.106,.426,0x2d4045)
+    box(0,.981,.396,2.4,.068,.052,0x899d91)
+    box(0,.957,.281,1.548,.027,.046,0xffd092)
+    for i in range(-6,7):
+        box(i*.18,1.096,.196,.022,.022,.426,0x54706b)
 
 def bake(key, data):
     verts, faces, colours = data
@@ -293,6 +323,7 @@ def bake(key, data):
 
 car()
 for kind in range(3): architecture(kind)
+machiya()
 meshdata={key:bake(key,data) for key,data in sorted(models.items())}
 output='// Blender bake; regenerate with scripts/build-tokyo-blender.py. Original Continuum meshes.\n'
 output+='export const tokyoMeshes = {\n'

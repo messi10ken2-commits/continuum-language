@@ -1,3 +1,5 @@
+import {occupiedGlass,shopPane} from './continuum-world-bays.mjs';
+import {machiyaBayGeometry} from './tokyo-blender-assets.mjs';
 import {makeBackgroundBuilding} from './continuum-world-background-buildings.mjs';
 import * as THREE from 'three';
 import {shopBuilding} from './continuum-world-scenes.mjs';
@@ -10,6 +12,29 @@ import {makeStreetTree} from './continuum-world-street-art.mjs';
 export function makeOsakaWorld(meshes){
  const root=new THREE.Group(),{shape,surface,sign,special}=meshes;
  root.name='Osaka · Akari Canal';
+ const glass=occupiedGlass(meshes),bay=machiyaBayGeometry(THREE);
+ const timber=special('osaka-timber-bays',{vertexColors:true,roughness:.67});
+ // A riverside restaurant row at the end of the sightline. Keep its entire
+ // footprint outside the playable bank; the street signs remain in front.
+ const coping=surface('metal',2,0x445254);
+ for(const [i,x] of [-22.4,-13.4,-4.4].entries()){
+  const height=[16,10,13][i],z=-26.5-i*.5;
+  const front=new THREE.Group();root.add(front);front.position.set(x,0,z);
+  shape(front,'box',coping,[0,height/2,-3],[8.82,height,6]);
+  shape(front,'box',coping,[0,height+.08,-3],[9,.16,6.5]);
+  for(let level=0;level<Math.floor(height/3);level++){
+   const y=1.7+3*level;
+   shape(front,'box',coping,[0,y-1.03,.1],[8.9,.12,.48]);
+   for(let j=0;j<3;j++){
+    const dx=(j-1)*2.8;
+    shopPane(meshes,front,dx,y,(i+j+level)%8,glass,level?1+(level+i)%7:0);
+    // Far bank uses silhouette-only eaves; reserve timber joinery for the walkable shops.
+    if(level===0)shape(front,'box',coping,[dx,y+1,.21],[2.4,.12,.45]);
+   }
+  }
+  for(const dx of [-3.9,3.9])shape(front,'box',coping,[dx,height*.5,.2],[.14,height,.24]);
+  front.traverse(o=>{if(o.isMesh)o.castShadow=false;});
+ }
  // The canal continues into a distant urban backdrop, beyond the playable banks.
  shape(root,'box',surface('paving',24,0x8a9189),[0,-.22,0],[98,.14,170]);
  for(const end of[-1,1])for(let i=0;i<7;i++){
@@ -27,6 +52,24 @@ export function makeOsakaWorld(meshes){
    shape(root,'box',0x354f53,[side*4.35,1.1,z],[.05,.06,5.8]);
   }
  }
+ // Ripples catch localized, broken neon reflections between the river banks.
+ const wake=new THREE.BufferGeometry(),points=[],hues=[];
+ for(const side of [-1,1]){
+  const tint=new THREE.Color(side<0?0xf69060:0x70dbea);
+  for(const anchor of [-17,-11,12,18])for(let j=0;j<17;j++){
+   const k=Math.sin(23*j+anchor);
+   const x=side*(3.74-j*.16),z=anchor+k*.34;
+   const dx=(.077+k*.024)/2,dz=(.25+.87*(1-j/17)+k*.16)/2;
+   for(const [u,v] of [[-1,-1],[-1,1],[1,1],[-1,-1],[1,1],[1,-1]]){
+    points.push(x+u*dx,-.132,z+v*dz);hues.push(tint.r,tint.g,tint.b);
+   }
+  }
+ }
+ wake.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+ wake.setAttribute('color',new THREE.Float32BufferAttribute(hues,3));
+ wake.computeVertexNormals();
+ const reflection=special('akari-wake',{vertexColors:true,transparent:true,opacity:.48,depthWrite:false});
+ const strip=meshes.custom(root,wake,reflection);strip.castShadow=strip.receiveShadow=false;
  // Walkable bridge matches the gap in the canal collision volumes.
  shape(root,'box',surface('tile',6,0xc8bba2),[0,-.04,0],[8,.2,8]);
  for(const z of [-3.9,3.9]){
@@ -43,7 +86,8 @@ export function makeOsakaWorld(meshes){
   // elevations actual window bays, cornices and utility equipment too.
   const side=p.x<0?1:-1,g=new THREE.Group();g.position.set(p.x+side*p.width/2,0,p.z);g.rotation.y=side*Math.PI/2;root.add(g);
   for(const y of [2,5.6])for(const x of [-3,0,3]){
-   shape(g,'box',0x485f63,[x,y,.025],[2,1.8,.05]);
+   shopPane(meshes,g,x,y,(x+3+(y>3?1:0))%8,glass);
+   const trim=meshes.custom(g,bay,timber);trim.position.set(x,y,0);trim.castShadow=false;
    for(const dx of [-1,0,1])shape(g,'box',0xa2a495,[x+dx,y,.09],[.045,1.85,.06]);
    shape(g,'box',0xb3b3a1,[x,y-1,.15],[2.2,.1,.35]);
   }
