@@ -96,7 +96,7 @@ try{
      }return null;
     };
     const order=arrange(q.answer);assert.ok(order,lesson.id+': cannot reconstruct '+q.answer);
-    for(const tile of order)await evaluate(`document.querySelectorAll('.word-builder-tiles button')[${tile}].click()`);
+    for(const tile of order)await evaluate(`document.querySelector('.word-builder-tiles button[data-token-index="${tile}"]').click()`);
    }else if(q.type==='text')await evaluate(`(()=>{const input=document.getElementById('written-answer');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,${JSON.stringify(q.answer)});input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
    else await evaluate(`document.querySelectorAll('.answers .answer-with-audio > button')[${q.answer}].click()`);
    await evaluate("document.querySelector('.question-card > .primary').click()");await wait("!!document.querySelector('.feedback')");assert.equal(await evaluate("!!document.querySelector('.feedback.good')"),true,lesson.id+': answer '+index);

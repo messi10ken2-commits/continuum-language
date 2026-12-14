@@ -54,7 +54,7 @@ try {
      for (const token of tokens) {
       const position = question.tokens.findIndex((value, i) => value === token && !selected.has(i));
       selected.add(position);
-      await page.locator('.standard-lesson-pane .word-builder-tiles button').nth(position).click();
+      await page.locator(`.standard-lesson-pane .word-builder-tiles button[data-token-index="${position}"]`).click();
      }
     } else if (question.type === 'text') await page.locator('#written-answer').fill(question.answer);
     else await page.locator('.standard-lesson-pane .answers .answer-with-audio>button').nth(question.answer).click();
@@ -78,7 +78,7 @@ try {
      for (const token of tokens) {
       const position = activity.tokens.findIndex((value, i) => value === token && !selected.has(i));
       selected.add(position);
-      await page.locator('.light-lesson-pane .word-builder-tiles button').nth(position).click();
+      await page.locator(`.light-lesson-pane .word-builder-tiles button[data-token-index="${position}"]`).click();
      }
     } else await page.locator('.light-game-choices>button').nth(activity.options.indexOf(activity.meaning)).click();
     await page.locator('.light-game-footer>.primary').click();

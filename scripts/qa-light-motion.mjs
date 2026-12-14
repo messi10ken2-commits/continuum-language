@@ -134,7 +134,7 @@ try{
     const index=activity.tokens.findIndex((value,index)=>value===token&&!used.has(index));
     assert.ok(index>=0);
     used.add(index);
-    await page.locator('#lesson .word-builder-tiles button').nth(index).click();
+    await page.locator(`#lesson .word-builder-tiles button[data-token-index="${index}"]`).click();
    }
   }else{
    await page.locator('#lesson .light-game-choices button').nth(activity.options.indexOf(activity.meaning)).click();

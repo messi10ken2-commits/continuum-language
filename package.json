@@ -44,6 +44,7 @@
     "ios:check": "node scripts/check-native-project.mjs",
     "test:native": "node --test native-*.test.mjs",
     "ios:update": "bash scripts/update-iphone.sh",
+    "ios:archive": "node scripts/prepare-app-store-release.mjs",
     "ios:verify-bundle": "node scripts/check-native-bundle.mjs",
     "test:qa:shard": "node scripts/run-regression-shard.mjs",
     "release:security": "node scripts/audit-release-security.mjs",
