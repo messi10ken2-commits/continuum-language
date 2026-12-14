@@ -28,7 +28,7 @@ try{
  for(let i=0;i<6;i++){
   await wait(`document.querySelector('.practice-top')?.textContent.includes(${JSON.stringify((i+1)+'/6')})`);
   const q=premiumCourses[0].questions[i];
-  if(q.type==='reorder'){for(const idx of q.tokens.map((_,j)=>j).reverse())await evaluate(`document.querySelectorAll('.word-builder-tiles button')[${idx}].click()`);}
+  if(q.type==='reorder'){for(const idx of q.tokens.map((_,j)=>j).reverse())await evaluate(`document.querySelector('.word-builder-tiles button[data-token-index="${idx}"]').click()`);}
   else if(typeof q.answer==='string')await evaluate(`(()=>{const el=document.querySelector('#written-answer');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(q.answer)});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
   else await evaluate(`document.querySelectorAll('.answers .answer-with-audio>button')[${q.answer}].click()`);
   await click('.question-card','Check answer');await wait("!!document.querySelector('.feedback')");await click('.question-card',i===5?'Finish & save':'Continue');

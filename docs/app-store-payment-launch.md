@@ -42,10 +42,11 @@ Account Holder must complete the Paid Apps Agreement, tax and banking requiremen
 
 Native transactions remain unfinished until server verification succeeds. Pending/unfinished transactions retry on launch, foreground, network recovery and StoreKit updates. Restore always requires server account ownership. A client success response cannot grant access.
 
-## iOS Premium release candidate checklist (14 December 2026, MYT)
+## iOS Premium release candidate checklist (15 December 2026, MYT)
 
 - [x] Account Holder reports confirming subscription cancellation on a TestFlight build in Apple Sandbox. Purchase, unlock, restore and staging TEST delivery were exercised earlier. This does not identify the current TestFlight build number or establish that cancellation was independently observed by the server. A TEST delivery proves reachability, not a subscription state change.
-- [ ] For the canceled Sandbox subscription, confirm auto-renew off while Premium remains accessible until the recorded period end; after expiry, confirm Premium no longer grants access for that same test account. Where available, record the corresponding signed V2 renewal-status/expiry reconciliation without recording receipts, account tokens, or learner data in this document. No production transaction is implied.
+- [x] Ken confirmed on TestFlight that expired membership returns to Free, and subsequently confirmed repurchase/unlock and Restore Purchases after reinstall (15 December 2026, MYT). These are Account Holder device-test confirmations; no production paid receipt, notification-event identity or exact build number is inferred.
+- [ ] Final Production-backed candidate: expiry, repurchase and restore were confirmed for the tested Staging-backed app. Repeat the brief purchase/restore check on the final Production-backed signed candidate with the explicitly designated Sandbox review/test learner.
 - [ ] Archive the final signed, production-bundle Release candidate. In Organizer upload using **App Store Connect**, not **TestFlight Internal Only**. A build flagged Internal can only be used for internal TestFlight, not App Review. Verify the candidate build number and retest that same build in TestFlight.
 - [ ] In App Store Connect verify the agreement/tax/banking state, intended territories, and both products' localization, price/intro offer, review screenshot and Ready for Review status. Add the iOS version, Continuum Premium group, and monthly and yearly products to the **same first submission draft**. Fill in App Review Information and use manual release if public release should remain separately controlled. Do not submit from this checklist.
 - [ ] Verify a dedicated review learner can sign in and exercise StoreKit Sandbox purchase and restore with the signed candidate while ordinary users cannot make live purchases prematurely. Allowlisting a user selects Sandbox verification; it does not by itself override a disabled purchase flag. An accessible review flow is a separate readiness check. Keep live purchase gates off during preparation; do not share private keys or demo credentials in Git.
@@ -108,3 +109,20 @@ Then open the main App scheme, select the approved paid Developer team and corre
 - https://developer.apple.com/documentation/storekit/product
 - https://docs.stripe.com/connect/marketplace/tasks/accept-payment/separate-charges-and-transfers
 - https://docs.stripe.com/connect/connect-cross-border-payouts
+
+
+## Final release preparation (15 December 2026, MYT)
+
+The next candidate includes genuine display-only word-tile shuffling for Light, Standard and their shared Premium/classroom player. Existing token indexes and grading remain unchanged so saved selections still resolve correctly. The earlier reviewed Portuguese direction explanations are included as well. A frontend update is required for the tile change; a server-only deployment cannot update an installed native bundle.
+
+The repository defaults to the development bundle. Verify the Bundle ID in App Store Connect app 6845623714; the Account Holder previously supplied `com.continuum.language` and team `K243P9W6JJ`. Do not treat the default `.dev` project as a distribution identity. Supply the next **unused** build number: 11 is the last build number explicitly recorded in this conversation, not a live App Store Connect inventory.
+
+From an updated, clean `main` checkout on the signing Mac, inspect the plan first (12 below is only an example if 11 remains the latest uploaded build):
+
+```sh
+npm run ios:archive -- --bundle-id=com.continuum.language --team=K243P9W6JJ --build=12 --dry-run
+```
+
+Remove `--dry-run` after checking the actual app record and build number. The helper builds against Production, preserves the source project's personal signing settings by archiving a disposable copy, and checks the archive's app ID, build number, bundled assets, source revision and local StoreKit flag. It opens the verified archive in Organizer and writes a non-secret JSON receipt beside it. It does **not** upload, submit for review, change billing gates or enable push/link capabilities. Choose the normal App Store Connect upload route.
+
+Before submitting, complete the existing App Review draft with live App Store metadata: the exact candidate build, monthly/yearly products plus group in the first submission, screenshots from that candidate, privacy/age/territory answers, and a working dedicated review learner eligible for Sandbox verification on Production. Store demo credentials only in App Store Connect's review fields, never Git. Use manual release to keep publication separately controlled.
