@@ -91,7 +91,7 @@ export async function createWorldEngine(
   const navigation=worldNavigation(language,initial.scene);
   const osaka=initial.scene==='osaka', clearDrive=driveSurface(navigation);
   const car=hasJapanDrive(language,initial.scene)?makeDrive(initial.parkedCar,clearDrive,osaka?osakaBay:undefined):null;
-  let environment, south, japanSkyline;
+  let environment, south, japanSkyline, japanDayShade;
   try {
     environment = language!=='ja' ? indoor?(await import('./continuum-world-city-interiors.mjs')).makeCityInterior(meshes,language,initial.scene):(await import('./continuum-world-international-scenes.mjs')).makeInternationalCity(meshes,language,initial.scene) : indoor
       ? (await preloadWorldInterior()).makeWorldInterior(
@@ -100,8 +100,13 @@ export async function createWorldEngine(
         )
       : initial.scene==='osaka' ? (await import('./continuum-world-osaka.mjs')).makeOsakaWorld(meshes) : makeOutdoorWorld(meshes);
     if(language==='ja'&&!indoor){
-      const {makeJapanSkyline}=await import('./continuum-world-japan-skyline.mjs');
-      if(!signal.aborted)japanSkyline=makeJapanSkyline(osaka);
+      const [{makeJapanSkyline},{createJapanDayShade}]=await Promise.all([
+        import('./continuum-world-japan-skyline.mjs'),import('./continuum-world-japan-daylight.mjs')
+      ]);
+      if(!signal.aborted){
+        japanSkyline=makeJapanSkyline(osaka);
+        japanDayShade=createJapanDayShade(osaka);
+      }
     }
     if(car&&osaka){
       const {makeFleet}=await import('./continuum-world-fleet.mjs');
@@ -111,19 +116,20 @@ export async function createWorldEngine(
       if(!signal.aborted)south=makeShibuya(meshes,makeWorldPerson);
     }
   } catch (error) {
-    japanSkyline?.dispose();
+    japanSkyline?.dispose(); japanDayShade?.dispose();
     if(!session){renderer.dispose();canvas.remove();}
     meshes.dispose();
     throw error;
   }
   if (signal.aborted) {
-    japanSkyline?.dispose();
+    japanSkyline?.dispose(); japanDayShade?.dispose();
     if(!session){renderer.dispose();canvas.remove();}
     meshes.dispose();
     return null;
   }
   scene.add(environment);
   if(japanSkyline)scene.add(japanSkyline.root);
+  if(japanDayShade)scene.add(japanDayShade.mesh);
   if(south)scene.add(south.root);
   host.dataset.worldVehicle=environment.userData.vehicleModel||'';
   host.dataset.worldDesign=environment.userData.cityDesign||"japan-original";
@@ -575,10 +581,11 @@ export async function createWorldEngine(
     if (backdrops) scene.background = night ? backdrops.night : backdrops.day;
     else scene.background.set(sky);
     scene.fog.color.set(japanSkyline&&!night?0xb6c8d2:sky);
-    scene.environmentIntensity = night && !indoor ? 0.15 : indoor ? (convenienceStore ? .65 : .4) : .7;
-    hemisphere.intensity = night && !indoor ? 0.95 : indoor ? (convenienceStore ? 1.9 : 1.35) : 1.2;
-    sun.intensity = night && !indoor ? 0.25 : indoor ? (convenienceStore ? 1.1 : 1.6) : 3.1;
-    sun.color.set(night && !indoor ? 0xb9cfff : 0xffefce);
+    const japanDay=!!japanDayShade&&!night;
+    scene.environmentIntensity = night && !indoor ? 0.15 : indoor ? (convenienceStore ? .65 : .4) : japanDay ? .61 : .7;
+    hemisphere.intensity = night && !indoor ? 0.95 : indoor ? (convenienceStore ? 1.9 : 1.35) : japanDay ? 1.03 : 1.2;
+    sun.intensity = night && !indoor ? 0.25 : indoor ? (convenienceStore ? 1.1 : 1.6) : japanDay ? 3.29 : 3.1;
+    sun.color.set(night && !indoor ? 0xb9cfff : japanDay ? 0xfff0d7 : 0xffefce);
     renderer.toneMappingExposure =
       night && !indoor ? 1.2 : indoor ? 1.05 : 0.94;
     if (lightingKey !== String(night)) {
@@ -768,7 +775,7 @@ export async function createWorldEngine(
       people.dispose();
       life.dispose();
       south?.dispose();
-      japanSkyline?.dispose();
+      japanSkyline?.dispose(); japanDayShade?.dispose();
       meshes.dispose();
       scene.clear();
       marker.geometry.dispose();
