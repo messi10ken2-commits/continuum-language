@@ -1,3 +1,4 @@
+import {directionExplanationCopy} from './direction-explanation-copy.mjs';
 import {classPaymentCopy} from './class-payment-copy.mjs';
 import {appInterfaceCopy} from './app-interface-copy.mjs';
 import {worldAdminCopy} from './world-admin-copy.mjs';
@@ -296,3 +297,6 @@ for(const [source,values] of Object.entries(worldAdminCopy))for(const [locale,va
 for(const [source,values] of Object.entries(appInterfaceCopy))for(const [locale,value] of Object.entries(values))reviewedInterfaceCopy[locale][source]=value;
 
 for(const [source,translations] of Object.entries(classPaymentCopy))for(const [locale,value] of Object.entries(translations))(reviewedInterfaceCopy[locale]??={})[source]=value;
+
+// Exact reviewed explanations take precedence over generated translation caches.
+for(const [source,values] of Object.entries(directionExplanationCopy))for(const [locale,value] of Object.entries(values))reviewedInterfaceCopy[locale][source]=value;
