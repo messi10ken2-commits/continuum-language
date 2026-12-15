@@ -144,7 +144,7 @@ function DrivePedal({ engine, host, label, disabled }) {
     }}
     onKeyUp={event => { if (event.key === " " || event.key === "Enter") release(); }}
     onBlur={() => release()}>
-    {label}<kbd aria-hidden="true">Shift</kbd>
+    {label}<kbd aria-hidden="true">{t("Shift key")}</kbd>
   </button>;
 }
 function WorldMinimap({ snapshot, language }) {
