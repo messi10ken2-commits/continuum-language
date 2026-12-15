@@ -66,8 +66,15 @@ export function installTactileInterface(doc){
   for(const element of states.keys())restore(element);states.clear();
   doc.querySelectorAll('[data-ui-pressed],[data-ui-touch]').forEach(restore);
  };
+ const motionChange=()=>{
+  if(frame!==null)view.cancelAnimationFrame(frame);frame=null;last=null;
+  for(const element of states.keys())restore(element);states.clear();
+  // Changing accessibility preferences must not swallow a current press.
+  for(const {element} of pointers.values())setPressed(element,true);
+  if(keyboard)setPressed(keyboard,true);
+ };
  const events={pointerdown:down,pointermove:move,pointerup:up,pointercancel:up,keydown,keyup,focusout,visibilitychange:reset};
  for(const [name,fn] of Object.entries(events))doc.addEventListener(name,fn,{capture:true,passive:true});
- view.addEventListener('blur',reset);view.addEventListener('pagehide',reset);reduced.addEventListener('change',reset);
- return ()=>{reset();for(const [name,fn] of Object.entries(events))doc.removeEventListener(name,fn,true);view.removeEventListener('blur',reset);view.removeEventListener('pagehide',reset);reduced.removeEventListener('change',reset);};
+ view.addEventListener('blur',reset);view.addEventListener('pagehide',reset);reduced.addEventListener('change',motionChange);
+ return ()=>{reset();for(const [name,fn] of Object.entries(events))doc.removeEventListener(name,fn,true);view.removeEventListener('blur',reset);view.removeEventListener('pagehide',reset);reduced.removeEventListener('change',motionChange);};
 }
