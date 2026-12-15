@@ -1,5 +1,5 @@
 import {hasCityDrive, cityBay, makeDrive, advanceDrive, dismount, containsCar, canEnterCar} from './continuum-world-drive.mjs';
-import {clearCameraFraction} from './continuum-world-camera.mjs';
+import {bodyFieldOfView,clearCameraFraction,makeBodyRig,worldCameraMode} from './continuum-world-camera.mjs';
 import {citySoundField} from './continuum-world-soundfield.mjs';
 import {makeStreetLife} from './continuum-world-dailylife.mjs';
 import {registerCityGround} from './continuum-world-ground.mjs';
@@ -262,6 +262,8 @@ export async function createWorldEngine(
     cameraYaw = initial.yaw, cameraPitch = pitch, followSpeed = 0, joyWeight = 0,
     companionPosition = worldCompanionSpawn(navigation, position);
   let nearHead=false,nearCompanion=false;
+  let cameraMode='follow',bodyPitch=.06,followFov=camera.fov;
+  const bodyRig=makeBodyRig();
   if (!isWorldWalkable(navigation, companionPosition))
     companionPosition = { ...position };
   let disposed = false,
@@ -311,7 +313,12 @@ export async function createWorldEngine(
     host.dataset.position = JSON.stringify(position);
     host.dataset.yaw = String(yaw);
     host.dataset.heldKeys = String(keys.size);
-    host.dataset.pitch = String(pitch);
+    host.dataset.pitch = String(cameraMode==='body'?bodyPitch:pitch);
+    host.dataset.cameraMode=cameraMode;
+    host.dataset.cameraFov=String(camera.fov);
+    host.dataset.cameraX=String(camera.position.x);
+    host.dataset.cameraZ=String(camera.position.z);
+    host.dataset.playerVisible=String(player.root.visible);
     host.dataset.cameraY = String(camera.position.y);
     host.dataset.cameraDistance = String(camera.position.distanceTo(cameraTarget));
     host.dataset.fps = String(fps);
@@ -371,7 +378,8 @@ export async function createWorldEngine(
     renderer.setPixelRatio(ratio);
     renderer.setSize(Math.max(1, box.width), Math.max(1, box.height), false);
     camera.aspect = box.width / Math.max(1, box.height);
-    camera.fov = indoor ? (box.width < 700 ? 69 : 60) : (box.width < 700 ? 63 : 55);
+    followFov = indoor ? (box.width < 700 ? 69 : 60) : (box.width < 700 ? 63 : 55);
+    camera.fov=cameraMode==='body'?bodyFieldOfView(camera.aspect):followFov;
     camera.updateProjectionMatrix();
   };
   const observer = new ResizeObserver(resize);
@@ -413,10 +421,9 @@ export async function createWorldEngine(
   const pointermove = (event) => {
     if (!dragging || dragging.id !== event.pointerId) return;
     yaw -= (event.clientX - dragging.x) * 0.006;
-    pitch = Math.max(
-      -.45,
-      Math.min(0.85, pitch + (event.clientY - dragging.y) * 0.004),
-    );
+    const dy=(event.clientY-dragging.y)*.004;
+    if(cameraMode==='body')bodyPitch=Math.max(-1.16,Math.min(1.12,bodyPitch+dy));
+    else pitch=Math.max(-.45,Math.min(.85,pitch+dy));
     dragging = { id: event.pointerId, x: event.clientX, y: event.clientY };
   };
   const pointerup = (event) => {
@@ -592,7 +599,17 @@ export async function createWorldEngine(
     }
     const turn=Math.atan2(Math.sin(yaw-cameraYaw),Math.cos(yaw-cameraYaw));
     cameraYaw+=turn*(reduced?1:1-Math.exp(-dt/.07));
-    cameraPitch+=(pitch-cameraPitch)*(reduced?1:1-Math.exp(-dt/.07));
+    const mode=worldCameraMode(settings,car?.driving);
+    const body=mode==='body',changeLens=body!==(cameraMode==='body');
+    if(changeLens){
+      bodyRig.reset();
+      nearHead=nearCompanion=false;
+      camera.fov=body?bodyFieldOfView(camera.aspect):followFov;
+      camera.updateProjectionMatrix();
+    }
+    cameraMode=mode;
+    const vertical=body?bodyPitch:pitch;
+    cameraPitch+=(vertical-cameraPitch)*(reduced||changeLens?1:1-Math.exp(-dt/.07));
     const night=quietHours;
     if(south){
       const nearAsahi=position.z<174;
@@ -674,58 +691,68 @@ export async function createWorldEngine(
         destination.z,
       );
     }
-    // Lift the look target for upward views while keeping the camera above paving.
-    const lookLift=Math.max(0,.05-cameraPitch)*(indoor?5.8:4.6);
-    const footHeight=worldFloorHeight(navigation,position);
-    cameraTarget.set(position.x,footHeight+1.25+lookLift,position.z);
-    const distanceCamera = car?.driving ? 7.55 : indoor ? 5.8 : 4.6;
-    if(car?.driving)cameraTarget.y=footHeight+1.42;
-    desiredCamera.set(
-      position.x + Math.sin(cameraYaw) * distanceCamera,
-      footHeight+(car?.driving?3.86:1.25+Math.sin(Math.max(.05,cameraPitch))*distanceCamera),
-      position.z + Math.cos(cameraYaw) * distanceCamera,
-    );
-    // Detailed rooms have a ceiling. Keep the boom inside even at maximum tilt.
-    if (indoor) desiredCamera.y = Math.min(3.35, desiredCamera.y);
-    // Shorten the camera boom before it crosses a wall, then keep it in the walkable volume.
-    const arm=worldCameraBoom(navigation,cameraTarget,desiredCamera,.18);
-    desiredCamera.set(arm.x,indoor?Math.min(3.35,arm.y):arm.y,arm.z);
-    const talking=settings.talking;
-    if(talking){
-      const npcPoint={x:talking.x,z:talking.z};
-      const dx=position.x-npcPoint.x,dz=position.z-npcPoint.z,length=Math.max(.01,Math.hypot(dx,dz));
-      cameraTarget.set(npcPoint.x,worldFloorHeight(navigation,npcPoint)+(camera.aspect>1.5?1.85:1.3),npcPoint.z);
-      // Stay on the learner's side of the counter and inside the room.
-      const candidate={x:position.x+dx/length*.35,z:position.z+dz/length*.35};
-      const safe=clearWorldCameraSegment(navigation,position,candidate,.18)?candidate:position;
-      desiredCamera.set(safe.x,worldFloorHeight(navigation,position)+1.65,safe.z);
-      player.root.visible=false;marker.visible=beacon.visible=false;
-    }else player.root.visible=!car?.driving;
-    companion.visible=!car?.driving;
+    const footHeight=worldFloorHeight(navigation,position),talking=settings.talking;
     host.dataset.conversationCamera=String(!!talking);
-    if(!reduced&&draws>0){
-      const candidate=cameraCandidate.copy(camera.position).lerp(desiredCamera,1-Math.exp(-dt/(talking ? .1 : .055)));
-      // Damping must never drag the boom through a wall after a sharp turn.
-      if(clearWorldCameraSegment(navigation,position,candidate,.18))camera.position.copy(candidate);
-      else camera.position.copy(desiredCamera);
-    }else camera.position.copy(desiredCamera);
-    if(reduced||!draws)easedAim.copy(cameraTarget);
-    else easedAim.lerp(cameraTarget,1-Math.exp(-dt/(talking ? .095:.045)));
-    if(south&&!talking){
-      // Apply the hard limit *after* damping. Moving vehicles leave the path
-      // naturally, and the regular camera smoothing eases the arm back out.
-      const fraction=clearCameraFraction(cameraTarget,camera.position,south.hazards(),car);
-      if(fraction<1){
-        camera.position.lerp(cameraTarget,1-fraction);
-        easedAim.copy(cameraTarget);
+    if(body){
+      // A direct cut avoids sweeping the near plane through hair/backpack.
+      // Only the render pose changes: movement, collision and actions stay on
+      // the existing player point. Dialogue still owns its fixed camera.
+      bodyRig.pose(camera.position,cameraTarget,position,footHeight,cameraYaw,cameraPitch,speed,dt,reduced);
+      easedAim.copy(cameraTarget);
+      player.root.visible=false;
+      nearCompanion=Math.hypot(position.x-companionPosition.x,position.z-companionPosition.z)<(nearCompanion?.83:.68);
+      companion.visible=!nearCompanion;
+    }else{
+      // Lift the look target for upward views while keeping the camera above paving.
+      const lookLift=Math.max(0,.05-cameraPitch)*(indoor?5.8:4.6);
+      cameraTarget.set(position.x,footHeight+1.25+lookLift,position.z);
+      const distanceCamera = car?.driving ? 7.55 : indoor ? 5.8 : 4.6;
+      if(car?.driving)cameraTarget.y=footHeight+1.42;
+      desiredCamera.set(
+        position.x + Math.sin(cameraYaw) * distanceCamera,
+        footHeight+(car?.driving?3.86:1.25+Math.sin(Math.max(.05,cameraPitch))*distanceCamera),
+        position.z + Math.cos(cameraYaw) * distanceCamera,
+      );
+      // Detailed rooms have a ceiling. Keep the boom inside even at maximum tilt.
+      if (indoor) desiredCamera.y = Math.min(3.35, desiredCamera.y);
+      // Shorten the camera boom before it crosses a wall, then keep it in the walkable volume.
+      const arm=worldCameraBoom(navigation,cameraTarget,desiredCamera,.18);
+      desiredCamera.set(arm.x,indoor?Math.min(3.35,arm.y):arm.y,arm.z);
+      if(talking){
+        const npcPoint={x:talking.x,z:talking.z};
+        const dx=position.x-npcPoint.x,dz=position.z-npcPoint.z,length=Math.max(.01,Math.hypot(dx,dz));
+        cameraTarget.set(npcPoint.x,worldFloorHeight(navigation,npcPoint)+(camera.aspect>1.5?1.85:1.3),npcPoint.z);
+        // Stay on the learner's side of the counter and inside the room.
+        const candidate={x:position.x+dx/length*.35,z:position.z+dz/length*.35};
+        const safe=clearWorldCameraSegment(navigation,position,candidate,.18)?candidate:position;
+        desiredCamera.set(safe.x,worldFloorHeight(navigation,position)+1.65,safe.z);
+        player.root.visible=false;marker.visible=beacon.visible=false;
+      }else player.root.visible=!car?.driving;
+      companion.visible=!car?.driving;
+      if(!reduced&&draws>0&&!changeLens){
+        const candidate=cameraCandidate.copy(camera.position).lerp(desiredCamera,1-Math.exp(-dt/(talking ? .1 : .055)));
+        // Damping must never drag the boom through a wall after a sharp turn.
+        if(clearWorldCameraSegment(navigation,position,candidate,.18))camera.position.copy(candidate);
+        else camera.position.copy(desiredCamera);
+      }else camera.position.copy(desiredCamera);
+      if(reduced||!draws||changeLens)easedAim.copy(cameraTarget);
+      else easedAim.lerp(cameraTarget,1-Math.exp(-dt/(talking ? .095:.045)));
+      if(south&&!talking){
+        // Apply the hard limit *after* damping. Moving vehicles leave the path
+        // naturally, and the regular camera smoothing eases the arm back out.
+        const fraction=clearCameraFraction(cameraTarget,camera.position,south.hazards(),car);
+        if(fraction<1){
+          camera.position.lerp(cameraTarget,1-fraction);
+          easedAim.copy(cameraTarget);
+        }
+        // A closed boom against a quay, rail or wall can cut into the avatar.
+        // Hysteresis avoids the backpack flashing at the transition to eye view.
+        const close=(p,d)=>Math.hypot(camera.position.x-p.x,camera.position.z-p.z)<d;
+        nearHead=close(position,nearHead?1.15:.96);
+        nearCompanion=close(companionPosition,nearCompanion?.83:.68);
+        player.root.visible=!car?.driving&&!nearHead;
+        companion.visible=!car?.driving&&!nearCompanion;
       }
-      // A closed boom against a quay, rail or wall can cut into the avatar.
-      // Hysteresis avoids the backpack flashing at the transition to eye view.
-      const close=(p,d)=>Math.hypot(camera.position.x-p.x,camera.position.z-p.z)<d;
-      nearHead=close(position,nearHead?1.15:.96);
-      nearCompanion=close(companionPosition,nearCompanion?.83:.68);
-      player.root.visible=!car?.driving&&!nearHead;
-      companion.visible=!car?.driving&&!nearCompanion;
     }
     camera.lookAt(easedAim);
     const locals=streetLife?streetPeople():null,traffic=south?.hazards();

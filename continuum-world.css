@@ -234,3 +234,23 @@
 .cw-world .cw-actions .cw-accelerator:active { background:#ffbe43; box-shadow:inset 0 3px 6px #6d39004d; }
 .cw-accelerator kbd { font-size:11px; border:1px solid currentColor; padding:2px 4px; border-radius:4px; }
 @media (pointer:coarse), (max-width:600px) { .cw-accelerator kbd { display:none; } }
+
+/* A persistent 44 px viewfinder keeps the switch off the stick/route map. */
+.cw-world .cw-view-toggle {
+  min-width:44px; min-height:44px; padding:5px 10px; flex-shrink:0;
+}
+.cw-world .cw-view-toggle[aria-pressed=true] {
+  background:#bdebd5; border-color:#edfff5; color:#133e36;
+}
+.cw-world .cw-header .cw-viewfinder {
+  position:relative; display:grid; place-items:center; inline-size:28px; block-size:28px;
+  font:700 11px/1 ui-sans-serif,system-ui,sans-serif; letter-spacing:-.03em;
+}
+.cw-world .cw-viewfinder svg { position:absolute; inset:0; }
+.cw-world .cw-view-toggle kbd {
+  border:1px solid currentColor; border-radius:4px; padding:2px 4px; font:600 11px/1.1 ui-monospace,monospace;
+}
+@media(max-width:1050px), (pointer:coarse) {
+  .cw-world .cw-header .cw-view-toggle { width:44px; padding:6px; flex:0 0 44px; }
+  .cw-world .cw-view-toggle :is(.cw-view-name,kbd) { display:none; }
+}

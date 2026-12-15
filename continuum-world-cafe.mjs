@@ -110,6 +110,7 @@ export function makeCafeInterior(meshes) {
 export function dressCafeExterior(meshes,root,{width,depth}) {
   const {shape,sign,surface}=meshes,face=depth/2;
   const oak=surface('wood',3,0x97764f),dark=0x302c26,cream=0xeee7d1;
+  previewCoffeeBar(meshes,root,oak,dark,cream);
   shape(root,'box',dark,[0,3.73,face+.27],[width-.4,1.12,.16]);
   shape(root,'box',0xd6b54a,[0,3.14,face+.28],[width-.4,.075,.18]);
   sign(root,'KOMOREBI COFFEE',[0,3.78,face+.38],5.8,'#302c26','#f6edd7');
@@ -124,5 +125,56 @@ export function dressCafeExterior(meshes,root,{width,depth}) {
     }
     shape(root,'box',cream,[x,2.55,face+.08],[3.4,.7,.025]);
     sign(root,side<0?'ブレンド 350円 ・ モーニング':'サンドイッチ ・ ケーキ',[x,2.55,face+.12],3.2,'#eee7d1','#40382d',{height:.6});
+  }
+}
+
+// At the door the walker's eye looks straight through the clear central
+// glazing. Continue the indoor bar in its actual orientation, without loading
+// a second playable room, any additional texture, lights or animated actors.
+function previewCoffeeBar(meshes,root,oak,dark,cream){
+  const {shape,sign}=meshes;
+  const room=new THREE.Group();
+  room.name='Komorebi · street sightline';root.add(room);
+  const solid=(tone,x,y,z,w,h,d)=>shape(room,'box',tone,[x,y,z],[w,h,d]);
+  const brass=0xd6b54a,steel=meshes.surface('metal',1,0x536068);
+  // Half a metre taller than the tabletop: the actual counter opening, oak
+  // flutes, low dessert vitrine and metal espresso housing cast the parallax.
+  solid(oak,0,.088,0,13.9,.038,11.86);
+  solid(dark,0,.55,-3.6,8,.89,1.4);
+  for(let i=-20;i<=20;i++)solid(oak,i*.192,.54,-2.878,.091,.81,.034);
+  solid(dark,0,1.04,-3.6,8.12,.08,1.52);
+  solid(oak,0,1.006,-5.62,11,1.8,.43);
+  solid(cream,0,1.927,-5.62,11,.042,.53);
+  for(const i of [-1,0,1]){
+    const x=i*3.47;
+    solid(dark,x,2.49,-5.73,3.38,.64,.08);
+    for(const y of [2.32,2.42,2.52])for(const dx of [-.71,.71])
+      solid(cream,x+dx,y,-5.681,1.02+Math.sin((x+dx)*y*36)*.21,.026,.01);
+    solid(brass,x,2.683,-5.681,2.71,.04,.012);
+  }
+  sign(room,'KOMOREBI COFFEE',[0,3.108,-5.71],3.48,'#302c26','#f6edd7');
+  solid(steel,-2.57,1.36,-3.68,1.1,.56,.55);
+  solid(cream,-2.57,1.538,-3.38,1.08,.135,.062);
+  for(let i=0;i<4;i++)solid(cream,-2.88+i*.196,1.708,-3.68,.134,.136,.15);
+  solid(dark,-.73,1.27,-3.15,.47,.38,.08);
+  solid(brass,-.73,1.23,-3.095,.29,.038,.044);
+  solid(steel,2.21,1.34,-3.53,2.09,.52,.45);
+  for(let j=0;j<2;j++){
+    solid(cream,2.21,1.124+j*.205,-3.18,2.12,.044,.34);
+    for(let i=0;i<6;i++)solid((i+j)%2?oak:cream,1.4+i*.32,1.215+j*.205,-3.24,.204,.134,.18);
+  }
+  for(const side of [-1,1]){
+    for(const z of [-.9,1.55]){
+      const x=4.6*side;
+      solid(dark,x,.408,z,1.63,.601,.42);
+      solid(oak,x,.756,z,3.37,.095,1.02);
+      for(const offset of [-.75,.75])solid(cream,x+offset,.857,z,.12,.107,.12);
+    }
+    for(const z of [-1.94,1.72,4.12]){
+      const x=side*2.1;
+      solid(dark,x,3.05,z,.026,.77,.026);
+      solid(dark,x,2.655,z,.43,.20,.42);
+      solid(cream,x,2.54,z,.49,.041,.49);
+    }
   }
 }

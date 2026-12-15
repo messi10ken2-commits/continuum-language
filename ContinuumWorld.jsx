@@ -7,7 +7,7 @@ import {worldStock,worldEvents,worldBrowsePoint} from './continuum-world-experie
 import {worldRequest} from './continuum-world-request.mjs';
 import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, Settings, CarFront, DoorOpen, MessageCircle, LogOut, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, Settings, CarFront, DoorOpen, MessageCircle, LogOut, Scan, Volume2, VolumeX } from "lucide-react";
 import { interfaceLanguage, t } from "./interface-runtime.mjs";
 import { isAppHidden } from "./native-platform.mjs";
 import { idleWorldStick, worldStickAt } from "./continuum-world-stick.mjs";
@@ -256,6 +256,9 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
     }
   }
   const [settings, setSettings] = useState(initial.current),
+    // Session-only so a new visit always opens with the original view. Keep
+    // the choice through interiors, travel, List and WebGL context recovery.
+    [bodyCamera,setBodyCamera]=useState(false),
     [snapshot, setSnapshot] = useState(initial.current),
     [panel, setPanel] = useState(""),
     [list, setList] = useState(false),
@@ -289,7 +292,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
     panelRef = useRef(null),
     returnFocus = useRef(null),
     resources=useRef(null),creation=useRef(Promise.resolve()),transitionFrame=useRef(null),transitionTimer=useRef(null);
-  options.current = { ...settings,language, celebrateUntil:joyUntil.current, destination, talking: worldProfile?.enabled ? dialogue : null };
+  options.current = { ...settings,bodyCamera,language, celebrateUntil:joyUntil.current, destination, talking: worldProfile?.enabled ? dialogue : null };
   useEffect(() => {
     // Keep the fullscreen exploration's keyboard and screen-reader focus in its UI.
     const previous = [];
@@ -569,7 +572,19 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
     setPanel("");
     setDialogue(null);
   };
+  const canChangeCamera=ready&&!paused&&!failure&&!boarding&&!snapshot.driving;
+  const switchCamera=()=>{
+    if(!canChangeCamera)return;
+    setBodyCamera(value=>!value);
+    host.current?.focus({preventScroll:true});
+  };
   const keyboard = (event) => {
+    if(event.target===host.current&&event.key.toLowerCase()==='v'&&!event.isComposing&&
+       !event.metaKey&&!event.ctrlKey&&!event.altKey&&canChangeCamera){
+      event.preventDefault();
+      if(!event.repeat)switchCamera();
+      return;
+    }
     if(railTrip){if(event.key==="Escape"){event.preventDefault();finishJourney();}return;}
     if (event.key === "Escape") {
       event.preventDefault();
@@ -625,6 +640,15 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
           <ArrowLeft size={20} aria-hidden="true" />
           <span className="cw-header-button-label">{t("Back to Practice Studio")}</span>
         </button>
+        {!list&&!snapshot.driving&&(
+          <button type="button" className="cw-view-toggle" disabled={!canChangeCamera}
+            aria-label={t("First-person view")} aria-pressed={bodyCamera} aria-keyshortcuts="V"
+            title={t("First-person view")+" (V)"} onClick={switchCamera}>
+            <span aria-hidden="true" className="cw-viewfinder" dir="ltr"><Scan size={28}/>1P</span>
+            <span aria-hidden="true" className="cw-view-name">{t("First-person view")}</span>
+            <kbd aria-hidden="true">V</kbd>
+          </button>
+        )}
         <div>
           <h1>{t("Continuum World")}</h1>
           <span>

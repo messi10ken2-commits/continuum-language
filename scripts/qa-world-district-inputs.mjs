@@ -2,6 +2,7 @@
 // calls: successful mission history below is a fixture, NOT a paywall test.
 // Pair with qa-continuum-world-entry and the free-preview API test.
 import assert from 'node:assert/strict';
+import {cameraFixture,checkCamera} from './qa-world-district-camera.mjs';
 import {mkdir,writeFile,stat,symlink} from 'node:fs/promises';
 import {build,preview} from 'vite';
 import {chromium} from 'playwright';
@@ -28,7 +29,7 @@ setInterfaceLanguage('en',{persist:false});
 const key=worldStorageKey(user.id,language);
 if(!localStorage.getItem(key)){
  const start={scene,position:worldScenes[scene].spawn,yaw:0,quality:s.get('quality'),weather:'clear',
-    sound:false,music:false,time:'day',reduced:false};
+    sound:false,music:false,time:'day',reduced:false,...JSON.parse(s.get('fixture')||'{}')};
  localStorage.setItem(key,JSON.stringify(start));
 }
 createRoot(document.getElementById('root')).render(<World language={language} user={user} onBack={()=>{}}/>);
@@ -56,9 +57,15 @@ function mockAccount(language){
 async function run(language,scene,width) {
  const nav=worldNavigation(language,scene),district=nav.plan.district;
  if(!selected(district,process.env.QA_CITIES))return;
+ const kind=process.env.QA_CAMERA,fixture=cameraFixture(kind,district);
+ if(fixture===false)return;
  const mobile=width<700, viewport={width,height:mobile?844:830};
  const context=await browser.newContext({viewport,hasTouch:mobile});
  const page=await context.newPage(),errors=[],profile=mockAccount(language);
+ if(kind==='cafe'){
+   // Exercise the visit UI without making any conversation-provider requests.
+   profile.settings.aiConsent=true;profile.available=false;
+ }
  const files=district+'-'+width;
  page.setDefaultTimeout(60000);
  page.on('pageerror',e=>errors.push(e.message));
@@ -87,6 +94,7 @@ async function run(language,scene,width) {
  try{
    const t0=performance.now();
    const query=new URLSearchParams({lang:language,scene,quality:process.env.QA_QUALITY||'low'});
+   if(fixture)query.set('fixture',JSON.stringify(fixture));
    await page.goto(base+'?'+query);await ready();
    const first=await state(),readyMs=Math.round(performance.now()-t0);
    assert.equal(first.worldPlan,district);
@@ -98,9 +106,22 @@ async function run(language,scene,width) {
    const map=await page.locator('.cw-minimap').evaluate(c=>c.toDataURL());
    assert.ok(map.length>1000,'blank minimap');
    const key=width+':'+map;assert.ok(!maps.has(key),'identical city maps');maps.add(key);
+   const camera=kind?await checkCamera({kind,page,mobile,first,nav,state,host,save,touch,middle,gesture,ready}):null;
+   if(fixture){
+      assert.deepEqual(errors,[]);
+      const data={district,width,scene,kind,readyMs,camera};
+      results.push(data);console.log(JSON.stringify(data));
+      await writeFile(new URL('results.json',root),JSON.stringify(results,null,2));return;
+   }
    await page.locator('[data-vehicle=parked]').waitFor();await save('-arrival');
    await gesture();await page.locator('[data-vehicle=driving]').waitFor();
+   if(camera)await page.waitForFunction(()=>document.querySelector('.cw-renderer').dataset.cameraMode==='chase');
    const entered=await state(),from=JSON.parse(entered.position);
+   if(camera){
+     assert.equal(entered.cameraMode,'chase');
+     assert.equal(entered.heldKeys,'0');
+     assert.equal(entered.cameraFov,first.cameraFov);
+   }
    assert.equal(entered.driving,'true');
    if(mobile){
      const pad=await middle('.cw-stick',1),pedal=await middle('.cw-accelerator',2);
@@ -121,7 +142,12 @@ async function run(language,scene,width) {
    const stopped=await state(),park=JSON.parse(stopped.position);
    await save('-driving');await gesture();
    await page.waitForFunction(()=>document.querySelector('.cw-renderer').dataset.driving==='false');
+   if(camera)await page.waitForFunction(()=>document.querySelector('.cw-renderer').dataset.cameraMode==='body');
    const after=await state(),exit=JSON.parse(after.position);
+   if(camera){
+     assert.equal(after.cameraMode,'body');assert.equal(after.playerVisible,'false');
+     assert.equal(after.heldKeys,'0');assert.equal(after.driveSpeed,'0');
+   }
    assert.ok(isWorldWalkable(nav,exit)&&Math.hypot(exit.x-park.x,exit.z-park.z)>1.1,'exit on navigable ground');
    if(process.env.QA_RELOAD){
      await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
@@ -129,9 +155,10 @@ async function run(language,scene,width) {
      const again=await state(),restored=JSON.parse(again.position);
      assert.ok(Math.hypot(restored.x-exit.x,restored.z-exit.z)<.2,'exit location persists');
      assert.equal(again.driving,'false');
+     if(camera)assert.equal(again.cameraMode,'follow');
    }
    assert.deepEqual(errors,[]);
-   const data={district,width,scene,readyMs,elapsedMs:Math.round(performance.now()-t0),
+   const data={district,width,scene,readyMs,...(camera?{camera}:{}),elapsedMs:Math.round(performance.now()-t0),
       triangles:Number(first.triangles),drawCalls:Number(first.drawCalls),streetLife:first.streetLife,
       heapBytes:await page.evaluate(()=>performance.memory?.usedJSHeapSize||null),
       from,speed:Number(rolling.driveSpeed),park,exit,frames:Number(after.worldFrames)};

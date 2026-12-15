@@ -26,3 +26,37 @@ export function clearCameraFraction(from,to,traffic,parked=null) {
   if(parked&&!parked.driving)check(parked);
   return result;
 }
+
+// Keep a straight perspective projection on both a narrow phone and a wide
+// desktop. At 16:9 this is 98° across; in portrait cap the *vertical* angle
+// rather than stretching a full landscape field through the phone.
+export function bodyFieldOfView(aspect) {
+  const landscape=2*Math.atan(Math.tan(49*Math.PI/180)/Math.max(.01,aspect))*180/Math.PI;
+  return Math.min(84,landscape);
+}
+
+export function worldCameraMode(settings,driving) {
+  if(settings.talking)return 'conversation';
+  if(driving)return 'chase';
+  return settings.bodyCamera===true?'body':'follow';
+}
+
+// Body height follows the walkable point, never a reaching shoe, the orbit's
+// swept arm or the GLB's head. No horizontal inertia, roll, FOV kick or noise.
+// The only gait is a 6 mm vertical shift per stride; it stops with the player.
+export function makeBodyRig() {
+  let floor,phase=0;
+  return {
+    reset(){floor=undefined;phase=0;},
+    pose(eye,target,position,ground,yaw,pitch,speed,dt,reduced){
+      if(floor===undefined||reduced)floor=ground;
+      else floor=ground+Math.min(.065,Math.max(-.065,(floor-ground)*Math.exp(-dt/.055)));
+      const moving=!reduced&&speed>.05;
+      if(moving)phase=(phase+dt*speed*2*Math.PI/1.68)%(2*Math.PI);
+      const sway=moving?.006*Math.sin(phase)*Math.min(1,speed/1.4):0;
+      const y=floor+1.58+sway,h=Math.cos(pitch);
+      eye.set(position.x,y,position.z);
+      target.set(position.x-Math.sin(yaw)*h,y-Math.sin(pitch),position.z-Math.cos(yaw)*h);
+    },
+  };
+}

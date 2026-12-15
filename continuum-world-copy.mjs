@@ -1,5 +1,6 @@
 // Reviewed offline interface copy. Japanese NPC dialogue remains learning content.
 const rows = [
+  ["First-person view","一人称視点","Vista en primera persona","Visão em primeira pessoa","第一人称视角","Vue à la première personne","1인칭 시점","Sudut pandang orang pertama","Вид от первого лица","منظور الشخص الأول"],
   ["Shift key","Shiftキー","Tecla Shift","Tecla Shift","Shift 键","Touche Shift","Shift 키","Tombol Shift","Клавиша Shift","مفتاح Shift"],
   ["Hold to accelerate","長押しで加速","Mantén para acelerar","Segure para acelerar","按住加速","Maintenir pour accélérer","길게 눌러 가속","Tahan untuk melaju","Удерживайте для разгона","اضغط مطولًا للتسارع"],
   ["Drive car","車に乗る","Conducir","Dirigir","上车","Conduire","차에 타기","Naik mobil","Сесть в машину","ركوب السيارة"],
