@@ -1,3 +1,4 @@
+import {roomFloor} from './continuum-world-japan-room-light.mjs';
 import {finishRoom,streetView} from './continuum-world-room-finish.mjs';
 import {shopProductFactory,dressShopStock} from './continuum-world-shop-products.mjs';
 import * as THREE from 'three';
@@ -9,7 +10,7 @@ export function makeCafeInterior(meshes) {
   const oak=surface('wood',[5,2],0xc5a477),walnut=surface('wood',[3,2],0x6c4930),cream=surface('concrete',3,0xf0e5cd),steel=surface('metal',2,0xa9aaa4);
   const black=0x292b29,ivory=0xece6d7,brass=0x99835b;
   const glass=special('cafe-clear-glass',{color:0xc2d8d9,transparent:true,opacity:.17,roughness:.12,depthWrite:false});
-  shape(root,'box',surface('tile',8,0xb4ab98),[0,-.1,0],[14,.2,12]);
+  shape(root,'box',roomFloor(meshes,'cafe'),[0,-.1,0],[14,.2,12]);
   shape(root,'box',cream,[0,1.9,-6],[14,3.8,.18]);
   shape(root,'box',0xe4dacc,[0,3.78,0],[14,.15,12]);
   const view=streetView(meshes);

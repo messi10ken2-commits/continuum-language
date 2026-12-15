@@ -224,3 +224,13 @@
 
 .cw-world .cw-actions .cw-interact{color:#fff}
 .cw-world .cw-actions .cw-interact:disabled{color:#fff;background:#435f55;border-color:#839f94}
+
+.cw-world .cw-actions .cw-accelerator {
+  width:100%; min-height:50px; padding:8px; touch-action:none;
+  user-select:none; -webkit-touch-callout:none; font-weight:750;
+  background:#ffe08b; border:1px solid #fff1be; color:#172734;
+  display:flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap;
+}
+.cw-world .cw-actions .cw-accelerator:active { background:#ffbe43; box-shadow:inset 0 3px 6px #6d39004d; }
+.cw-accelerator kbd { font-size:11px; border:1px solid currentColor; padding:2px 4px; border-radius:4px; }
+@media (pointer:coarse), (max-width:600px) { .cw-accelerator kbd { display:none; } }

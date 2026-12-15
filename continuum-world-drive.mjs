@@ -102,9 +102,11 @@ export function makeDrive(saved,clear,bay=homeBay) {
 export function advanceDrive(car, input, seconds, hazards=[],clear) {
   const dt=Math.max(0,Math.min(.1,seconds)), throttle=clamp(-input.z),steer=clamp(input.x);
   car.cooldown=Math.max(0,(car.cooldown||0)-dt);
-  const limit=throttle<0?3.2:onTokyoRoad(car.x,car.z)?10:5;
-  const target=throttle*limit;
-  const rate=(target*car.speed<0||Math.abs(target)<Math.abs(car.speed))?9:5;
+  // The pedal drives forward independently of the steering stick. Reverse always wins.
+  const pedal=input.accelerate && throttle>=0;
+  const limit=throttle<0?3.2:onTokyoRoad(car.x,car.z)?(pedal?15:10):(pedal?8:5);
+  const target=pedal?limit:throttle*limit;
+  const rate=(target*car.speed<0||Math.abs(target)<Math.abs(car.speed))?9:pedal?8:5;
   car.speed+=Math.sign(target-car.speed)*Math.min(Math.abs(target-car.speed),dt*rate);
   if(Math.abs(car.speed)<.001)car.speed=0;
   const distance=car.speed*dt,n=Math.max(1,Math.ceil(Math.abs(distance)/.14)),step=distance/n;

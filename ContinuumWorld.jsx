@@ -110,6 +110,43 @@ function WorldStick({ input, onFocus, active }) {
     </div>
   );
 }
+function DrivePedal({ engine, host, label, disabled }) {
+  const owner = useRef(null);
+  const release = useCallback((event) => {
+    if (event?.pointerId != null && owner.current !== event.pointerId) return;
+    owner.current = null;
+    engine.current?.setAccelerator(false);
+  }, [engine]);
+  useEffect(() => {
+    if (disabled) release();
+    window.addEventListener("blur", release);
+    return () => {
+      window.removeEventListener("blur", release);
+      release();
+    };
+  }, [disabled, release]);
+  return <button type="button" className="cw-accelerator" disabled={disabled}
+    aria-keyshortcuts="Shift" onContextMenu={event => event.preventDefault()}
+    onPointerDown={event => {
+      if (event.button !== 0 || owner.current !== null || isAppHidden()) return;
+      event.preventDefault();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      owner.current = event.pointerId;
+      host.current?.focus({preventScroll:true});
+      engine.current?.setAccelerator(true);
+    }}
+    onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}
+    onKeyDown={event => {
+      if (event.key === " " || event.key === "Enter") {
+        event.preventDefault();
+        if (!event.repeat) engine.current?.setAccelerator(true);
+      }
+    }}
+    onKeyUp={event => { if (event.key === " " || event.key === "Enter") release(); }}
+    onBlur={() => release()}>
+    {label}<kbd aria-hidden="true">{t("Shift key")}</kbd>
+  </button>;
+}
 function WorldMinimap({ snapshot, language }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -710,6 +747,8 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
                   {rideAction ? <CarFront size={20} aria-hidden="true" /> : ["enter","board"].includes(actionType) ? <DoorOpen size={20} aria-hidden="true" /> : <MessageCircle size={20} aria-hidden="true" />}
                   {rideAction?t(snapshot.driving?snapshot.kmh?"Stop car":"Exit car":"Drive car"):t(actionLabel)}
                 </button>
+                {rideAction && snapshot.driving && <DrivePedal engine={engine} host={host}
+                  label={t("Hold to accelerate")} disabled={!ready || paused || !!failure} />}
                 <p id="cw-interaction-hint" className="cw-interaction-hint" role="status">
                   {rideAction ? (snapshot.driving?t("Forward to drive, back to reverse. Steer left or right."):null) : travelError || (!actionReady && t(!placeUnlocked(targetLocation)||actionType==="board"?"Complete the preceding mission first":indoorLocation ? "Approach the counter to talk." : "Move closer to enter or talk."))}
                 </p>

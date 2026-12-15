@@ -2,7 +2,7 @@
 
 Madrid's former semicircular shop arches rose into the shop fascia. Retail signs now occupy a consistent 3.475–4.125 m band on a physical backing. Castilian arches terminate below 3.0 m and Victorian awnings below that band. The regression test checks every modeled EN/ES/PT shop in both districts, including rotated facades. Barcelona's market sign has its own high mounting band.
 
-Tokyo Tower is an original open steel lattice model in the northern Tokyo vista, with orange/white members, main and top observatories, antenna and night illumination. The compressed composition uses the official 150/250/333 deck-to-height proportions: https://www.tokyotower.co.jp/index.html . It is scenery outside the existing playable bounds, rather than a new enterable attraction. Lower central skyline blocks and their room lights use the same height limit.
+The fictional Asahi Spire (あさひ光塔) is an open copper and steel diagrid in the northern Tokyo vista. The waist opens into a glazed lantern topped with paired unequal fins. It remains a non-enterable skyline anchor outside the walking boundary.
 
 Standard Auto quality now uses the existing scanned normal/roughness maps and one 1024² cached static building shadow map. Low retains its previous lower-cost materials/shadow policy; resolution adaptation and the existing renderer/model pool remain. Two static scene-owned sky panoramas provide a horizon gradient, subtle clouds and restrained night stars. New procedural masonry joints, occupied upper windows and transparent recessed retail displays add depth without external requests. Existing interiors receive the material and lighting changes too.
 
