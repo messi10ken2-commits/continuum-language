@@ -139,3 +139,19 @@ test('Osaka traffic makes a continuous turn at both ends and waits for people',(
   assert.ok(west&&east);
   fleet.dispose();
 });
+
+test('pedal ramps above cruise, eases off and yields to reverse on both surfaces',()=>{
+  for (const [x,z,cruise,top] of [[0,45,10,15],[24,1,5,8]]) {
+    const car={x,z,yaw:Math.PI,speed:0};
+    const step=input=>advanceDrive(car,input,.1,[],()=>true);
+    for(let i=0;i<20;i++)step({...release,accelerate:true});
+    assert.equal(car.speed,top);
+    step(straight); assert.ok(car.speed<top && car.speed>cruise);
+    for(let i=0;i<10;i++)step(straight);
+    assert.equal(car.speed,cruise);
+    for(let i=0;i<20;i++)step({...reverse,accelerate:true});
+    assert.equal(car.speed,-3.2);
+    for(let i=0;i<5;i++)step(release);
+    assert.equal(car.speed,0);
+  }
+});
