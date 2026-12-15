@@ -41,6 +41,8 @@
 .app.app-polished.continuum-ui :is(input[type=checkbox],input[type=radio]) {accent-color:var(--ui-primary)}
 /* A single translucent functional layer above the scrolling content. */
 .app.app-polished.continuum-ui .continuum-header {position:sticky;top:0;max-width:none;min-height:4.25rem;padding-block:.625rem;background:var(--ui-material);border:0;box-shadow:0 1px 0 #1d1d1f0c;backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%)}
+/* Lessons already own a sticky progress toolbar. Keep a single floating layer. */
+.app.app-polished.continuum-ui.ui-lesson .continuum-header {position:relative}
 .continuum-ui .continuum-wordmark {font-family:var(--app-font)}
 .continuum-ui .continuum-wordmark>b {font-size:1.25rem;font-weight:650;letter-spacing:-.035em}
 .app.app-polished.continuum-ui .continuum-header :is(.journey-layout-picker select,.continuum-account) {min-height:2.75rem;background:#e9e9ee;border:0;border-radius:.75rem;font-size:.8125rem;color:var(--ui-ink)}
