@@ -62,7 +62,7 @@ export function makeOsakaWorld(meshes){
  // Ripples catch localized, broken neon reflections between the river banks.
  const wake=new THREE.BufferGeometry(),points=[],hues=[];
  for(const side of [-1,1]){
-  const tint=new THREE.Color(side<0?0xf69060:0x70dbea);
+  const tint=new THREE.Color(side<0?0xffb481:0x70dbea);
   for(const anchor of [-17,-11,12,18])for(let j=0;j<17;j++){
    const k=Math.sin(23*j+anchor);
    const x=side*(3.74-j*.16),z=anchor+k*.34;
@@ -87,6 +87,12 @@ export function makeOsakaWorld(meshes){
  // Shared bank/deck top=.06; neither an overlapping paving slab nor a
  // retaining kerb crosses the bridge opening.
  for(const x of [-4.6,4.6])shape(root,'box',0x7f8981,[x,.015,0],[1,.07,7.7]);
+ // Small re-laid pavement bands at the bridge mouths.
+ const repaired=surface('concrete',10,0x6e7772);
+ for(const side of [-1,1]){
+   for(const [offset,z,w,d] of [[5.5,-2.8,.47,1.85],[6.13,2.14,.31,1.35],[7.1,-.7,.6,.9]])
+     shape(root,'box',repaired,[side*offset,.062,z],[w,.004,d]);
+ }
  for(const p of expansionLocations.filter(l=>l.district==='osaka')){
   shopBuilding(meshes,root,p);
   // The canal sees the side elevations, not only the front door. Give those

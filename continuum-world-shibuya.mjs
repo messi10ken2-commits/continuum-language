@@ -44,12 +44,23 @@ export function makeShibuya(m,makePerson){
    const horizontal=r.width>r.depth;
    box(horizontal?m.surface('asphalt',[36,4],0xc2c9d0):asphalt,r.x,horizontal?.017:.014,r.z,r.width,.014,r.depth);
  }
+ // Partly abraded paint along the two tire tracks. Leave unbroken strips
+ // between the tracks and batch the repairs with the regular stripes.
+ const stripe=(arm,i,major,side)=>{
+   const length=major?3.1:1.65, x=i*.82, z=major?7.9:5.5;
+   if(!major||![2,4].includes(Math.abs(i)))return box(white,x,.031,z,.43,.012,length,arm);
+   const wear=.5+.4*Math.sin(i*17+side*4),gap=.045+.11*wear;
+   const first=length*(.3+.32*wear),last=length-first-gap;
+   box(white,x,.031,z-(length-first)/2,.43,.012,first,arm);
+   box(white,x,.031,z+(length-last)/2,.43,.012,last,arm);
+   box(white,x+Math.sign(i)*.128,.031,z-length/2+first+gap/2,.14,.012,gap,arm);
+ };
  // Zebra crossings and twin diagonal paths through the principal intersection.
  for(const x of avenues)for(const z of streets){
    const major=x===0&&z===120;
    for(const turn of [0,Math.PI/2,Math.PI,Math.PI*1.5]){
      const arm=new T.Group();arm.position.set(x,0,z);arm.rotation.y=turn;staticArt.add(arm);
-     for(let i=-5;i<=5;i++)box(white,i*.82,.031,major?7.9:5.5,.43,.012,major?3.1:1.65,arm);
+     for(let i=-5;i<=5;i++)stripe(arm,i,major,turn);
    }
    if(major)for(const angle of [Math.PI/4,-Math.PI/4]){
      const arm=new T.Group();arm.position.set(x,0,z);arm.rotation.y=angle;staticArt.add(arm);

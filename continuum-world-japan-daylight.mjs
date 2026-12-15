@@ -29,16 +29,17 @@ function clip(poly,axis,edge,sign){
  return out;
 }
 
-// Direction matches the world sun at (-25,36,18). Shorter effective
+// Direction matches the world sun at (-25,23,18) in Tokyo and (-25,27,18) in Osaka. Shorter effective
 // heights avoid piling shadows from three closely spaced stylized towers.
 export function japanShadeFootprints(osaka){
+ const sunY=osaka?27:23;
  const lots=osaka?[-1,1].flatMap(side=>[-17,-5,16].map(z=>({
   x:side*15,z,width:8,depth:7,height:9,bank:side
  }))):tokyoLots.filter(p=>Math.abs(p.x)!==29).map(p=>({...p,height:[18,13,24][p.variant]}));
  return lots.map(p=>{
   const points=[];
   for(const dx of [-p.width/2,p.width/2])for(const dz of [-p.depth/2,p.depth/2])
-   for(const h of [0,p.height])points.push({x:p.x+dx+h*25/36,z:p.z+dz-h*18/36});
+   for(const h of [0,p.height])points.push({x:p.x+dx+h*25/sunY,z:p.z+dz-h*18/sunY});
   return {bank:p.bank,points:hull(points)};
  });
 }
@@ -47,7 +48,7 @@ export function japanShadeFootprints(osaka){
 export function createJapanDayShade(osaka){
  const positions=[],colors=[];
  const vertex=(p,a)=>{positions.push(p.x,.053,p.z);colors.push(1,1,1,a);};
- const alpha=osaka?.125:.19;
+ const alpha=osaka?.125:.215;
  for(const {bank,points} of japanShadeFootprints(osaka)){
   const mx=points.reduce((n,p)=>n+p.x,0)/points.length,mz=points.reduce((n,p)=>n+p.z,0)/points.length;
   const outer=points.map(({x,z})=>({x:x+(x-mx)*.065,z:z+(z-mz)*.065}));
