@@ -20,8 +20,8 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 test('Curb-to-curb clearance on every road circuit, including mirrors and corner overhang',()=>{
   for(const nav of cities)for(const direction of [1,-1]){
     const plan=nav.plan,route=compileRoadLoop(plan,direction),clear=driveSurface(nav);
-    const width=direction<0?1.94:plan.district==='lisboa'?2.66:2.88;
-    const depth=direction<0?4.26:7.5;
+    const width=direction<0?1.94:plan.district==='lisboa'?2.54:2.88;
+    const depth=direction<0?4.26:plan.district==='lisboa'?8.385:7.5;
     assert.equal(route.side,['tokyo','osaka','london'].includes(plan.district)?-1:1);
     assert.ok(route.length>250);
     const seam=route.at(route.length-.001),next=route.at(.001);
@@ -30,6 +30,8 @@ test('Curb-to-curb clearance on every road circuit, including mirrors and corner
     for(const stop of route.stops){
       assert.ok(isWorldWalkable(nav,stop));
       assert.ok(streetDistance(plan,stop.x,stop.z)>.7);
+      const gap=dist(stop,{x:stop.laneX,z:stop.laneZ})-1.18-1.19;
+      assert.ok(gap>.34&&gap<1,'boarding gap at '+plan.district);
       assert.ok(!plan.bridges.some(b=>inFootprint(b,stop.x,stop.z,.8)));
       assert.ok(dist(route.at(stop.d),{x:stop.laneX,z:stop.laneZ})<.001);
     }
@@ -93,6 +95,21 @@ test('Lisboa quay: feet, spawn and companion follow each tread walking both ways
   }
 });
 
+test('Lisboa: return treads close both exposed ends including diagonal corner entries',()=>{
+  const nav=worldNavigation('pt','osaka');
+  for(const x of [-17,17])for(const side of [-1,1])for(const end of [-1,0,1]){
+    const at=d=>({x:x+side*(5.5+d),z:24+end*(1.5+d)});
+    let p=at(1.02);
+    for(const [d,y] of [[1.02,.06],[.54,.22],[.18,.38],[-.14,.54],[.18,.38],[.54,.22],[1.02,.06]]){
+      const next=at(d);
+      assert.ok(clearWorldSegment(nav,p,next,.42),'quay approach blocked');
+      p=moveWorldActor(nav,p,{x:next.x-p.x,z:next.z-p.z});
+      assert.ok(dist(next,p)<.0001);
+      assert.ok(Math.abs(worldFloorHeight(nav,p)-y)<.0001,'missing return step at '+JSON.stringify(p));
+    }
+  }
+});
+
 test('Ground resolves rotated batched floors but not seats or moving meshes',()=>{
   const plan={},group=new THREE.Group();
   group.position.set(8,0,2);group.rotation.y=Math.PI/2;
@@ -152,6 +169,15 @@ test('Live fleets complete at least two circuits, serve every stop and never pop
     const fleet=makeFleet(meshes,label==='osaka',null,plan,(x,z)=>worldFloorHeight(nav,{x,z}));
     const bus=fleet.root.getObjectByName(fleet.vehicleModel);
     const service=fleet.hazards()[0];
+    const route=compileRoadLoop(plan),trucks=[];
+    if(label==='lisboa'){
+      const rails=fleet.root.getObjectByName('Tram rails').geometry.attributes.position;
+      const gauge=Math.hypot(rails.getX(1)-rails.getX(rails.count/2),rails.getZ(1)-rails.getZ(rails.count/2));
+      assert.ok(Math.abs(gauge-.9)<.00001);
+      assert.equal(service.length,8.385);
+      bus.traverse(o=>{if(o.name==='Elétrico axle')trucks.push(o);});
+      assert.equal(trucks.length,2);
+    }
     assert.equal(service.kind,label==='lisboa'?'tram':'bus');
     const player=nav.spawn,driver={...plan.park,driving:false},served=new Set();
     let before=fleet.hazards();
@@ -165,6 +191,14 @@ test('Live fleets complete at least two circuits, serve every stop and never pop
       const next=fleet.hazards(),vehicle=next[0];
       assert.ok(bus.visible&&dist(bus.position,vehicle)<.0001,label);
       assert.ok([...materials].every(m=>m.opacity>0),label);
+      if(trucks.length&&vehicle.curve>0){
+        bus.updateMatrixWorld(true);
+        for(const [i,axle] of trucks.entries()){
+          const expected=route.at(vehicle.d+(i?1:-1)*1.115);
+          const actual=axle.getWorldPosition(new THREE.Vector3());
+          assert.ok(dist(expected,actual)<.002,'axle stays on the rail centre in bends');
+        }
+      }
       if(vehicle.dwell>0){
         const stop=fleet.stops.find(s=>Math.abs(s.d-vehicle.d)<.001);
         assert.ok(stop&&vehicle.speed===0,label);

@@ -57,7 +57,9 @@ export const barcelonaCourt={
  // The market is an open-sided hall, not a building-sized box collider.
  marketAisles:[-29,-22,-15],
  get marketPosts(){return this.marketAisles.flatMap(x=>sides.map(s=>zone(x+s*3.3,25.2,.37,.4)));},
- get marketCounters(){return this.marketAisles.map(x=>zone(x,26.24,5.34,.91));},
+ // Split the middle stand so the tiled plaza has a direct walk-in aisle.
+ get marketCounters(){return this.marketAisles.flatMap(x=>x===-22?
+  sides.map(side=>zone(x+side*1.77,26.24,1.8,.91)):[zone(x,26.24,5.34,.91)]);},
  marketGlass:zone(-22,33.42,20.9,.56),
  // Keep the diagonal from the entry spawn to the driver's door clear.
  benches:sides.flatMap(s=>[-19,-7,s<0?13.25:7,19].map(z=>zone(s*6,z,1.02,2.7))),
@@ -183,6 +185,8 @@ function paintBays(c,n,bcn,night){
  }
  const labels=bcn?['FORN DE PA','TALLER','CAFÈ','LLIBRERIA','FLORS','CELLER','FRUITA','TEIXITS']:
   ['LIBRERÍA','PANADERÍA','TEATRO','GALERÍA','FRUTERÍA','CAFÉ','FLORES','TABERNA'];
+ const fascias=bcn?['#59392a','#254036','#214c4a','#5a343b','#644524','#31413a','#486248','#304354']:
+  ['#2d4254','#77432c','#602f2c','#504740','#4a5c38','#593633','#314941','#683328'];
  for(let j=0;j<8;j++){
   c.save();c.translate(j*128,816);
   if(!night){
@@ -197,9 +201,32 @@ function paintBays(c,n,bcn,night){
     const x=25+30*k;
     r('#302c2a',x+4,48,1,16+k%2*8);r(night?'#fff3bc':'#ffcf7b',x,64+k%2*8,10,5);
    }
-   for(let k=0;k<13;k++) {
-    const h=8+(7*k+j)%17;
-    r(['#754229','#bd9360','#6e6b56','#76452c','#41484b'][(k+j)%5],17+k*7.4,139-h,6.7,h);
+   // Shop goods belong to the sign above the glass, including after dark.
+   const label=labels[j];
+   if(/FLOR|FRUIT|FRUT/.test(label)){
+    for(let k=0;k<18;k++){
+     const bx=17+k%9*10,by=140-Math.floor(k/9)*14;
+     r('#80644a',bx,by-9,10,9);
+     r(['#a44338','#d2aa51','#8f5138','#658049'][(k+j)%4],bx+1,by-13,8,7);
+     if(/FLOR/.test(label))r('#375635',bx+4,by-7,2,6);
+    }
+   }else if(/LLIBR|LIBR/.test(label)){
+    for(let shelf=0;shelf<2;shelf++)for(let k=0;k<18;k++){
+     const h=8+(7*k+j)%14;
+     r(['#754229','#bd9360','#6e6b56','#76452c','#41484b'][(k+j)%5],17+k*5.2,139-h-23*shelf,4.7,h);
+    }
+    r('#422e21',15,116,98,3);
+   }else if(/TEATRO|GALERÍA|TEIXITS|TALLER/.test(label)){
+    for(const bx of[21,54,87]){
+     r('#bc9c74',bx,100,19,34);r(bx===54?'#355268':'#824839',bx+2,102,15,22);
+     r('#4e3e37',bx+3,128,13,2);
+    }
+   }else{
+    for(let k=0;k<11;k++){
+     const h=8+(7*k+j)%12,bx=18+k*8.35;
+     r(['#755030','#af8052','#606a52','#72432b','#455143'][(k+j)%5],bx,139-h,6.3,h);
+     r('#7d8267',bx+1.5,132-h,3,7);r('#d2be96',bx+1,134,5,3);
+    }
    }
    r(night?'#150e0c':'#332826',15,139,98,5);
    r(night?'#362a23':'#937152',15,149,98,19);
@@ -207,7 +234,8 @@ function paintBays(c,n,bcn,night){
    r('#171b1d',14,86,100,5);
    r('#d4e2e42a',17,62,21,113);r('#e9ece22a',50,106,26,2);
   }
-  r(night?'#161615':bcn?'#294840':'#6d3930',6,8,116,33);
+  r(night?'#161615':fascias[j],6,8,116,33);
+  if(!night)for(const y of[11,37])r('#ffebc95e',10,y,108,1);
   c.font='bold 15px serif';c.fillStyle=night?'#ffcf77':'#fff4d5';c.textAlign='center';
   c.fillText(labels[j],64,29,106);
   if(!night){r('#130e0873',6,41,116,7);r(trim,0,0,128,6);}
@@ -410,6 +438,12 @@ export function addLocalFeatures({meshes:m,root,THREE:T,plan,district}){
     for(let k=-2;k<=2;k++)box(tower,iron,k*.81,h+2.5,2.32,.38,3.52,.18);
     const marquee=box(g,shade,0,4.79,d/2+.35,w-.35,1.47,1.1);
     marquee.name='Callao marquee';
+    // A continuous ticket lobby across all four bays hides the default
+    // unrelated tenant signs beneath the cinema's projecting canopy.
+    box(g,shade,0,3.257,d/2+.066,w-.09,.65,.072);
+    const entry=m.sign(g,'TAQUILLA     ·     ENTRADA     ·     SALAS     ·     SALIDA',
+     [0,3.257,d/2+.114],w-.16,'#502325','#ffefc3',{height:.613});
+    entry.name='Callao box office';
     for(const y of [4.06,5.53])box(g,trim,0,y,d/2+.47,w-.19,.09,1.19);
     m.sign(g,'CINE  ·  CALLAO',[0,4.82,d/2+.94],w-.48,'#602f2c','#fce1ab',{height:1.32});
    }else{
@@ -466,9 +500,20 @@ export function addLocalFeatures({meshes:m,root,THREE:T,plan,district}){
  }
  for(const [i,[x,z]] of [...patioTrees,...grove].entries())patioTree(x,z,107+i);
 
- // A palm-lined, fully open stone promenade through the red arch. The leaf
- // blades are corrugated, bent planes: thin, two-sided, no transparent quads.
- const leaves=[0x435633,0x617444].map((color,i)=>m.special('passeig-leaves-'+i,{color,side:T.DoubleSide,roughness:.94}));
+ // A small cutout separates the pinnae of each curved palm leaf. It replaces
+ // hundreds of narrow triangles per crown, with no transparent sorting.
+ const leafPaint=m.canvasMaterial('passeig-leaves-0',c=>{
+  c.canvas.width=128;c.canvas.height=256;
+  c.fillStyle='#75713b';c.fillRect(62,0,4,256);
+  for(const side of sides)for(let j=0;j<27;j++){
+   const y=j*8.85,w=side*(61-((j*7+side)%9));
+   c.beginPath();c.moveTo(64,y);c.lineTo(64+w*.6,y+6);
+   c.lineTo(64+w,y+13+j*.15);c.lineTo(64+w*.48,y+11);
+   c.lineTo(64,y+9);c.closePath();
+   c.fillStyle=['#637041','#738046','#515f36','#7a8443'][j%4];c.fill();
+  }
+ },{side:T.DoubleSide,roughness:.94,alphaTest:.42});
+ const leaves=[leafPaint,m.special('passeig-leaves-1',{color:0xccdaaa,map:leafPaint.map,side:T.DoubleSide,roughness:.94,alphaTest:.42})];
  const frond=new T.PlaneGeometry(1,1,2,5),p=frond.attributes.position;
  for(let i=0;i<p.count;i++){
   const t=.5-p.getY(i),u=p.getX(i)*2;

@@ -34,11 +34,22 @@ function readParts(encoded) {
   let pos=0;
   const word=()=>raw.charCodeAt(pos++) | (raw.charCodeAt(pos++) << 8);
   const coord=()=>((word()<<16)>>16)*.001;
-  return [0,1,2].map(()=>{
+  return [0,1,2].map(part=>{
     const vertices=word(), triangles=word();
     const p=Float32Array.from({length:vertices*3},coord);
     const i=Array.from({length:triangles*3},word);
-    return template(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(p,3)).setIndex(i));
+    const shape=template(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(p,3)).setIndex(i));
+    // Soft occlusion under the chin, brows and hairline. Tint only model
+    // vertices; nothing is sampled from a camera, image or external service.
+    shape.tone=new Float32Array(vertices);
+    for(let j=0;j<vertices;j++){
+      const x=Math.abs(p[j*3]),y=p[j*3+1],z=p[j*3+2];
+      const brow=z>.044&&x<.064&&x>.013&&Math.abs(y-.006)<.016;
+      const cheek=z>.049&&x>.031&&y<-.019&&y>-.039;
+      shape.tone[j]=part===0?(y>.058||z<-.052&&y>-.035?.32:
+        y<-.102?.69:brow?.65:cheek?.92:.99):part===1?.81+.15*Math.sin(x*439+y*89):.72;
+    }
+    return shape;
   });
 }
 
@@ -53,18 +64,18 @@ export function streetPrimitives() {
     cylinder:rings(8,[[0,1],[1,1]]),
     pole:rings(5,[[0,1],[1,1]]),
     canopy:rings(10,[[0,1],[.31,.92],[.77,.55],[1,.026]]),
-    jacket:rings(9,[[0,.91,.86],[.18,.89,.96],[.36,.83,.87],[.68,.98,1.04,.045],[.86,1,.94],[.96,.89,.69],[1,.46,.53]]),
-    knit:rings(7,[[0,.95,.9],[.34,.84,.92],[.76,1,1],[.92,.96,.83],[1,.52,.65]]),
-    waist:rings(8,[[0,.74,.78],[.28,.98,1],[.69,1,1],[1,.94,.9]]),
-    thigh:rings(7,[[0,.9],[.15,1],[.63,.85],[.9,.71],[1,.72]]),
-    shin:rings(7,[[0,1],[.17,.98],[.32,1.01],[.78,.76],[.94,.85],[1,.74]]),
-    arm:rings(6,[[0,.78],[.14,1],[.41,.97],[.86,.82],[1,.72]]),
-    forearm:rings(6,[[0,.88],[.26,1],[.89,.66],[1,.65]]),
-    sleeve:rings(6,[[0,.94],[.24,1],[.85,.91],[1,.88]]),
+    jacket:rings(12,[[0,1.091,1.16],[.049,1.086,1.14],[.16,1.022,1.054],[.38,.87,.92],[.56,.924,.978,.03],[.74,1,1,.029],[.866,1.036,.949],[.932,.94,.81],[.974,.749,.658],[1,.414,.482]]),
+    knit:rings(8,[[0,1.063,1.038],[.239,.988,.996],[.44,.91,.93],[.76,1,1],[.9,1,.861],[1,.529,.576]]),
+    waist:rings(8,[[0,.78,.74],[.32,.91,.83],[.69,.998,.93],[1,.913,.923]]),
+    thigh:rings(8,[[0,.59],[.166,.85],[.51,.938],[.8,.797],[.94,.738],[1,.726]]),
+    shin:rings(8,[[0,.902],[.12,.998],[.293,1.064],[.64,.873],[.79,.814],[.918,.88],[.974,.819],[1,.829]]),
+    arm:rings(8,[[0,.599],[.086,.942],[.22,1.026],[.46,.965],[.752,.875],[.971,.827],[1,.774]]),
+    forearm:rings(7,[[0,.85],[.21,1.13],[.41,1.036],[.89,.66],[1,.65]]),
+    sleeve:rings(7,[[0,.87],[.118,1.007],[.234,.983],[.63,.822],[.85,.821],[.938,.76],[1,.752]]),
     boot:rings(7,[[0,.98,1],[.26,1,1],[.55,.96,.86,-.07],[.9,.81,.63,-.23],[1,.71,.47,-.32]]),
     sole:rings(7,[[0,.93,.98],[1,1,1]]),
     bag:rings(7,[[0,.77,.78],[.09,.96,.98],[.71,1,1],[.93,.93,.94],[1,.65,.74]]),
-    fastTorso:rings(6,[[0,.82,.95],[.78,1,1],[1,.46,.62]]),
+    fastTorso:rings(6,[[0,1,1],[.78,1,1],[1,.46,.62]]),
     fastLimb:rings(5,[[0,1],[1,.78]]),
     head:rings(6,[[-.113,.64,.59,.05],[-.048,1,.95],[.028,.99,1],[.092,.68,.8]]),
     hair:rings(6,[[-.019,.9,.78,-.21],[.047,1,1],[.096,.79,.86],[.126,.41,.47]]),
@@ -113,7 +124,7 @@ export function streetBatch(name, maxVertices, physical, dynamic=true) {
   // Local orthonormal frame plus independent radii. Use inverse scale on
   // normals to retain the specular and diffuse shape of very thin cuffs.
   function put(shape,color,px,py,pz,sx,sy,sz,xx,xy,xz,yx,yy,yz,zx,zy,zz) {
-    const base=vertex, {p,n,i}=shape, [r,g,b]=pigment(color);
+    const base=vertex, {p,n,i,tone}=shape, [r,g,b]=pigment(color);
     vertex+=p.length/3;
     if(vertex>maxVertices||index+i.length>indices.length)throw Error('Street life geometry budget exceeded');
     const ox=x+size*(px*cos+pz*sin),oy=y+size*py,oz=z+size*(pz*cos-px*sin);
@@ -130,7 +141,8 @@ export function streetBatch(name, maxVertices, physical, dynamic=true) {
       normals[j]=(u*ax+v*bx+w*cx)*m;
       normals[j+1]=(u*ay+v*by+w*cy)*m;
       normals[j+2]=(u*az+v*bz+w*cz)*m;
-      colors[j]=r;colors[j+1]=g;colors[j+2]=b;
+      const shade=tone?tone[k/3]:1;
+      colors[j]=r*shade;colors[j+1]=g*shade;colors[j+2]=b*shade;
     }
     for(let k=0;k<i.length;k++)indices[index++]=base+i[k];
   }

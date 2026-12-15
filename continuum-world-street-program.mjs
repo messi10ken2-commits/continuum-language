@@ -104,6 +104,10 @@ function localScenes({district:id,stand,walk,pair,seat,photo,meeting}) {
     case 'tokyo':
       // Shibuya rendezvous, commuters and the lantern alley.
       // https://www.gotokyo.org/en/story/walks-and-tours/shibuya/index.html
+      // The two diagonal stripes join the same corners as the four
+      // perpendicular zebras. All six routes share a protected walk phase.
+      walk('commute',-7.5,113.5,7.5,126.5,'all',true);
+      walk('stroll',7.5,113.5,-7.5,126.5,'all',true);
       walk('shopping',21.7,69.2,21.77,106.3);
       walk('stroll',22.65,105.23,22.78,73.79);
       pair(21.09,88.52,21.13,89.61);
@@ -127,13 +131,20 @@ function localScenes({district:id,stand,walk,pair,seat,photo,meeting}) {
       photo(2.09,110.89,0,161);
       pair(5.71,136.34,5.73,137.44);
       stand('snack',-5.63,94.11,1.57);
+      pair(-44.08,90.09,-43.61,91.19);
+      stand('browse',-39.97,92.85,1.56);
+      stand('shopping',-40.2,86.46,1.28,'day');
       walk('shopping',-42,74,-42,100.2);
       walk('shopping',-42.1,130,-42.1,152);
       break;
     case 'new-york':
       // Madison Square walk, lunch tables and a view down the wedge.
       // https://www.nyc.gov/html/dot/downloads/pdf/flatiron-major-concession-ulurp-land-use-app-feb2026.pdf#page=9
-      photo(11,105,14,120);
+      photo(15.7,83.7,10.2,117.3);
+      seat('read',12-.83,80,Math.PI/2,.526,'day');
+      seat('cup',18+.83,80,-Math.PI/2,.526,'cafe');
+      seat('talk',18-.83,80,Math.PI/2,.526,'cafe');
+      seat('cup',13+.83,64,-Math.PI/2,.526,'cafe');
       walk('jog',10.21,68.71,52,68.72,'day');
       walk('commute',51.24,71.02,10.51,71.03);
       walk('stroll',20.5,73.3,46.97,73.33);
@@ -200,7 +211,7 @@ function localScenes({district:id,stand,walk,pair,seat,photo,meeting}) {
       stand('cup',24,167.57,.13);
       stand('read',-13.17,143.1,1.36,'day');
       walk('commute',-6.18,148.38,-6.2,135.43);
-      walk('stroll',-18.87,21.38,-18.81,25.97);
+      walk('stroll',-18.87,21.38,-18.81,24.43);
       break;
   }
 }
@@ -211,7 +222,7 @@ export function createStreetProgram({plan,navigation,stops=[],sidewalkPairs}) {
   const walkable=(p,r=radius)=>isWorldWalkable(navigation,p,r);
   const ground=p=>worldFloorHeight(navigation,p);
   const free=(p,r=.86)=>!actors.some(q=>distance(p,q)<r);
-  const visibleCore=plan.scene==='outdoors';
+  const visibleCore=['tokyo','new-york','sao-paulo','madrid'].includes(district);
   // Some original lamps and planters were non-colliding scenery. Keep the
   // additional pedestrians clear even before a player or car comes close.
   const details=visibleCore?
@@ -251,9 +262,11 @@ export function createStreetProgram({plan,navigation,stops=[],sidewalkPairs}) {
     const n={...p,links:[],key:nodes.length};
     nodes.push(n);return n;
   }
+  const signalAt=(a,b)=>district==='tokyo'&&Math.hypot((a.x+b.x)*.5,(a.z+b.z)*.5-120)<14;
   function link(a,b,crossing=false){
     if(a===b||a.links.some(e=>e.to===b))return;
-    a.links.push({to:b,crossing});b.links.push({to:a,crossing});
+    const signal=crossing&&signalAt(a,b);
+    a.links.push({to:b,crossing,signal});b.links.push({to:a,crossing,signal});
   }
   function route(role,a,b,schedule,crossing,origin){
     if(!clearWorldSegment(navigation,a,b,radius))return;
@@ -327,17 +340,18 @@ export function createStreetProgram({plan,navigation,stops=[],sidewalkPairs}) {
   // chooses the LOD. Re-entering a street cannot reset or clone its walkers.
   for(const route of spines){
     const {a,b,crossing,origin,role,schedule}=route;
-    if(origin==='zebra'&&random()<.19)continue;
+    const signal=crossing&&signalAt(a,b);
+    if(origin==='zebra'&&!signal&&random()<.19)continue;
     const length=distance(a,b);
-    const count=length>31&&!crossing?2:1;
+    const count=(length>31&&!crossing)||(signal&&length>18)?2:1;
     for(let i=0;i<count;i++){
       const reverse=count===2?i===1:random()<.5;
       const from=reverse?b:a,to=reverse?a:b;
       const t=crossing?0:(random()*.62+.19);
       const p=lerp(from,to,t);
-      if(!free(p,1.18)||!clear(p))continue;
+      if(!free(p,signal?.89:1.18)||!clear(p))continue;
       const actor=spawn({role,...p,yaw:angle(p.x,p.z,to.x,to.z),schedule,origin,
-        motion:{from,to,crossing,waiting:crossing}});
+        motion:{from,to,crossing,signal,waiting:crossing}});
       actor.hold=crossing?random()*5:0;
     }
   }

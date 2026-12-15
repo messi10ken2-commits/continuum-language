@@ -55,7 +55,7 @@ function streetFurniture(m,root,plan,profile){
       Object.assign(spot.userData,{worldLamp:true,worldLampDistance:19,worldLampIntensity:100});
       base.add(spot);
     }else{
-      const height=4.25+2.15*rng(),extent=.76+1.2*rng(),density=m.physical?60:28;
+      const height=5.6+1.95*rng(),extent=1.01+1.24*rng(),density=m.physical?60:28;
       m.shape(base,'box',rainIron,[0,.006,0],[.85,.014,.88]).castShadow=false;
       m.shape(base,'branch',bark,[0,height*.4,0],[.155,height*.8,.155]);
       for(let n=0;n<5;n++){
@@ -67,8 +67,14 @@ function streetFurniture(m,root,plan,profile){
         const angle=6.28*rng(),dy=2*rng()-1;
         const r=extent*Math.sqrt(rng()*(1-dy*dy));
         const leaf=m.shape(base,'plane',foliage,
-          [Math.sin(angle)*r,height+dy*1.52,Math.cos(angle)*r],[1.86+rng(),1.49+rng(),1]);
+          [Math.sin(angle)*r,height+dy*1.54,Math.cos(angle)*r],[1.86+rng(),1.49+rng(),1]);
         leaf.rotation.set((rng()-.5)*2.45,angle,(rng()-.5)*1.05);
+        // Trim roadside crowns for the top deck: +Z is the facing edge,
+        // and the trunk is .55m behind the curb. Keep low leaves at the rear.
+        leaf.updateMatrix();
+        const e=leaf.matrix.elements;
+        const overhang=leaf.position.z+(Math.abs(e[2])+Math.abs(e[6]))*.5;
+        if(overhang>.42)leaf.position.y=Math.max(leaf.position.y,(plan.district==='lisboa'?6.82:4.65)+(Math.abs(e[1])+Math.abs(e[5]))*.5);
         leaf.castShadow=n%3===0;
       }
     }

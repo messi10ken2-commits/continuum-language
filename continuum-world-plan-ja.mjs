@@ -29,6 +29,9 @@ const tokyoBlocks=[
  lot('yokocho-stalls',25.25,90.5,3.15,33,7.8,-Math.PI/2),
 ];
 const signalPads=[-6.67,6.67].flatMap(x=>[109.6,130.4].map(z=>rect(x,z,.34,.34)));
+// Roadside drink machines now stand behind the pair of 4.12/4.35 m kerbs.
+// The front faces the passing walker, not the wall of the property behind.
+export const tokyoVending=[-27,27].map(x=>rect(x,4.96,.94,.82));
 const tokyo={
  roads:[
   road('jinnan',12,tokyoSpine),road('dogenzaka',10,dogenzaka),
@@ -41,7 +44,7 @@ const tokyo={
  ],
  loop:[[0,57],...dogenzaka,...eastLoop.slice(1,-1)],
  landmarks:tokyoBlocks.slice(0,3).map((b,i)=>({...b,id:['dogenzaka-corner','shibuya-north','shibuya-south'][i]})),
- blocks:tokyoBlocks,exclusions:signalPads,
+ blocks:tokyoBlocks,exclusions:[...signalPads,...tokyoVending],
  // Reserve an unobstructed yokocho alongside the high street and the
  // span above the east underpass. The lane is walkable, not a walled-off lot.
  noBuild:[rect(22,89,7,60),rect(35,120,16,21),rect(2,120,31,21)],
@@ -504,6 +507,7 @@ function marketCanopy(a,root,z){
   box(g,iron,0,5.77,side*11.88,7.68,.27,.24);
   box(g,iron,0,6.35,side*11.94,4.85,1.15,.18);
   sign(g,z<110?10:12,0,6.35,side*12.05,4.69,1.07,side<0?Math.PI:0);
+  sign(g,side<0?3:11,0,6.35,side*11.83,4.69,1.07,side<0?0:Math.PI);
  }
 }
 
@@ -603,11 +607,15 @@ function scrambleSignals(a,root){
    form(face,'detail',along?ns[key]:ew[key],x,5.59,.146,.172,.172,.062);
    box(face,iron,x,5.79,.231,.396,.042,.27);
   }
-  // Plates point toward the approaching viewer; never show mirrored text.
+  // Motorists can read the junction plate from either approach. Keep the
+  // traffic lenses directional but give their rear shell a galvanised spine.
+  box(face,light,0,5.59,-.143,1.36,.095,.052);
+  for(const u of [-1,1])box(face,light,u*.49,5.59,-.156,.066,.37,.056);
   if(along){
    const board=group(g,'crossing-plate',arm[0]*.42,0,yaw);
    box(board,iron,0,6.56,0,3.18,.97,.135);
    sign(board,0,0,6.56,.081,3.1,.89);
+   sign(board,0,0,6.56,-.081,3.1,.89,Math.PI);
    for(const u of [-1,1])box(board,light,u*1.07,6.05,0,.057,.21,.08);
   }
   const f=group(g,'foot-signal',-sx*.13,-sz*.28,Math.atan2(-sx,-sz));

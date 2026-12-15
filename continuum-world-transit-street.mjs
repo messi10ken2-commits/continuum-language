@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {tramScale,railOffset} from './continuum-world-lisboa-tram.mjs';
 
 // Mark the actual boarding spaces without dropping a new pole, shelter or
 // collision volume in a pedestrian path. No fabric, lettering or map downloads.
@@ -7,6 +8,7 @@ export function makeTransitStreet(m,root,route,tram,plan){
   group.name='Boarding strips and transit fixtures';root.add(group);
   const yellow=m.special('boarding-ochre',{color:0xe6b54d,roughness:.88});
   const light=m.special('boarding-stone',{color:0xe9dfc3,roughness:.84});
+  const door=tram?2.87:2.14,endcap=tram?4.24:3.78;
   for(const stop of route.stops){
     const side=stop.side==='right'?1:-1;
     const g=new T.Group();
@@ -15,13 +17,13 @@ export function makeTransitStreet(m,root,route,tram,plan){
       const box=m.shape(g,'box',mat,[side*x,y,z],[w,h,d]);box.castShadow=false;
     };
     // Waiting line, tactile boarding pads and short dashed bay ends.
-    marker(yellow,-1.05,.078,0,.148,.004,7.8);
-    for(const z of [-2.14,2.14]){
+    marker(yellow,-1.05,.078,0, .148,.004,2*endcap+.24);
+    for(const z of [-door,door]){
       marker(light,-.57,.078,z,.78,.004,1.38);
       for(let i=-3;i<=3;i++)marker(yellow,-.57,.082,z+i*.161,.72,.004,.082);
     }
     for(const end of [-1,1])for(let i=0;i<4;i++){
-      marker(yellow,-1.92-i*.45,.031,3.78*end,.31,.004,.116);
+      marker(yellow,-1.92-i*.45,.031,endcap*end,.31,.004,.116);
     }
   }
   if(tram)tramway(m,group,route,plan);
@@ -53,8 +55,8 @@ function tramway(m,root,route,plan){
     const strip=m.custom(root,geometry,material);
     strip.name=name;strip.castShadow=false;strip.userData.worldBatch=false;
   }
-  sweep('Tram flangeways',dark,.031,.151,[-.70,.70]);
-  sweep('Tram rails',metal,.035,.058,[-.70,.70]);
+  sweep('Tram flangeways',dark,.031,.151,[-railOffset,railOffset]);
+  sweep('Tram rails',metal,.035,tramScale.head,[-railOffset,railOffset]);
   sweep('Overhead contact wire',dark,5.953,.035,[0],true);
   sweep('Underside of contact wire',dark,5.954,.028,[0]);
   if(!plan)return;

@@ -30,10 +30,10 @@ export function makeStreetLife(options){
   const near=[],contacts=[];
   let disposed=false;
   const stats={district,total:actors.length,active:0,rendered:0,detail:0,mid:0,triangles:0,draws:0};
-  function update(dt,_time,state){
+  function update(dt,time,state){
     if(disposed)return;
     const {camera,reduced,hour=15,position={x:0,z:0}}=state;
-    const elapsed=advance(dt,state);
+    const elapsed=advance(dt,state,time);
     plaza?.update(marketOpen(hour));
     if(camera?.isPerspectiveCamera){
       camera.updateMatrixWorld();
@@ -46,7 +46,17 @@ export function makeStreetLife(options){
       if(!p.active)continue;
       stats.active++;
       const d2=(p.x-position.x)**2+(p.z-position.z)**2;
-      if(d2<58*58)contacts.push(p);
+      if(d2<58*58||state.vehicles?.some(v=>v.vehicle&&(p.x-v.x)**2+(p.z-v.z)**2<24*24)){
+        p.contact??={x:p.x,z:p.z,radius:p.radius};
+        p.contact.x=p.x;p.contact.z=p.z;p.contact.pace=p.motion?.signal?Math.max(1.67,p.pace):p.pace;
+        if(p.motion?.crossing&&!p.motion.retreat&&!(p.motion.blocked>0)&&p.speed>=.25&&!p.evading){
+          p.contact.motion??={crossing:true,to:{}};
+          p.contact.motion.waiting=p.motion.waiting;
+          p.contact.motion.to.x=p.motion.to.x;
+          p.contact.motion.to.z=p.motion.to.z;
+        }else p.contact.motion=null;
+        contacts.push(p.contact);
+      }
       if(d2>(light?55:71)**2)continue;
       if(camera?.isPerspectiveCamera&&d2>16){
         volume.center.set(p.x,p.y+.92,p.z);
@@ -60,12 +70,12 @@ export function makeStreetLife(options){
     for(const p of near){
       const count=stats.rendered;
       const used=bodies.triangles+count*48+(plaza?.triangles||0);
-      if(count>=capacity||used>maxTris-440||bodies.vertices>=maxVertices-1700)break;
-      const detail=stats.detail<(light?6:9)&&p.distanceSq<(light?9.3:12)**2&&used<maxTris-2500;
+      if(count>=capacity||used>maxTris-440||bodies.vertices>=maxVertices-2400)break;
+      const detail=stats.detail<(light?6:9)&&p.distanceSq<(light?9.3:12)**2&&used<maxTris-3200;
       const mid=!detail&&stats.mid<(light?13:22)&&p.distanceSq<(light?23:28)**2&&used<maxTris-1030;
       if(detail)stats.detail++;
       if(mid)stats.mid++;
-      drawResident(bodies,p,elapsed,detail?2:mid?1:0,reduced);
+      drawResident(bodies,p,elapsed,detail?2:mid?1:0,reduced,ground);
       shadows.add(p);
       stats.rendered++;
     }

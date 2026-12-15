@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {makeLisboaTram} from './continuum-world-lisboa-tram.mjs';
 
 // Fictional services. Liveries and destination blinds belong to their own
 // district, so they remain legible without a brand logo or a floating HUD.
@@ -10,25 +11,25 @@ const liveries={
   madrid:     [0x286d9b,0xc6e5ef,'46 · GRAN VÍA'],
   barcelona:  [0xe0dfdf,0xb73129,'V19 · EIXAMPLE'],
   'sao-paulo':[0xced8d7,0x227a70,'875 · PAULISTA'],
-  lisboa:     [0xd8aa35,0x6b4835,'28 · CENTRO'],
+  lisboa:     [0xe6b421,0x6b4835,'28 · CENTRO'],
 };
 
 export function makeCityVehicle(meshes,city){
   const root=new THREE.Group(),double=city.id==='london',tram=city.id==='lisboa';
   const [color,stripe,title]=liveries[city.id];
   const boarding=['tokyo','osaka','london'].includes(city.id)?1:-1; // +Z nose, +X left
-  root.name=double?'London double decker':tram?'Lisboa electric tram':city.id+' · local bus';
+  root.name=double?'London double decker':city.id+' · local bus';
   root.userData.movingActor=true;
   const b=(m,p,s,parent=root)=>meshes.shape(parent,'box',m,p,s);
   const paint=meshes.special('local-vehicle-paint-'+city.id,{color,roughness:.32,metalness:.31});
   const cream=meshes.special('local-vehicle-cream',{color:0xe6decc,roughness:.5});
   const dark=meshes.special('local-vehicle-cabin',{color:0x293735,roughness:.85});
   const glass=meshes.special('local-vehicle-glass',{color:0x85a7b1,transparent:true,opacity:.36,depthWrite:false,roughness:.14,metalness:.3});
-  const trim=meshes.surface('metal',2,0x777f7b),seat=tram?0x896142:0x455770;
+  const trim=meshes.surface('metal',2,0x777f7b),seat=0x455770;
   const frontLamp=meshes.special('service-headlamp',{color:0xf6efcf,emissive:0xffe1ad,emissiveIntensity:.15});
   frontLamp.userData.tokyoNight={day:.15,night:1.3};
-  const height=double?4.10:tram?3.09:2.94;
-  const roofPaint=tram?cream:paint;
+  if(tram)return makeLisboaTram(meshes,{paint,cream,dark,glass,trim,frontLamp,title});
+  const height=double?4.10:2.94;
   b(dark,[0,.425,0],[2.25,.15,6.7]);
   b(paint,[0,.89,0],[2.29,.806,6.96]);
   b(dark,[0,1.31,0],[2.36,.08,6.97]);
@@ -43,7 +44,7 @@ export function makeCityVehicle(meshes,city){
   };
   for(const side of [-1,1]){
     for(const z of [-3.46,-2.23,-.99,.25,1.49,2.73,3.46]){
-      if(!(side===boarding&&z===2.73))b(tram?cream:dark,[side*1.16,1.94,z],[.085,1.3,.074]);
+      if(!(side===boarding&&z===2.73))b(dark,[side*1.16,1.94,z],[.085,1.3,.074]);
       if(double)b(paint,[side*1.16,3.45,z],[.085,1.05,.074]);
     }
     for(const [i,z] of [-2.845,-1.61,-.37,.87,2.11,3.095].entries()){
@@ -62,15 +63,14 @@ export function makeCityVehicle(meshes,city){
     }
     b(stripe,[side*1.157,.90,0],[.036,.32,6.94]);
     b(trim,[side*1.162,.63,0],[.043,.043,6.93]);
-    b(roofPaint,[side*1.16,2.64,0],[.12,.22,7]);
+    b(paint,[side*1.16,2.64,0],[.12,.22,7]);
     for(const z of [-3.18,-1.29,.25,3.14])b(0xe5a54a,[side*1.19,.61,z],[.035,.068,.15]);
     if(double){b(paint,[side*1.16,2.86,0],[.12,.23,7]);b(paint,[side*1.16,4.015,0],[.12,.14,7]);}
-    if(tram)for(let i=0;i<16;i++)b(stripe,[side*1.177,1.126,-3.26+i*.42],[.024,.13,.027]);
   }
   for(const end of [-1,1]){
     b(paint,[0,.895,end*3.48],[2.35,.89,.16]);
     b(glass,[0,1.94,end*3.49],[2.23,1.18,.035]);
-    b(roofPaint,[0,2.66,end*3.49],[2.37,.29,.12]);
+    b(paint,[0,2.66,end*3.49],[2.37,.29,.12]);
     b(trim,[0,.55,end*3.6],[2.25,.13,.13]);b(dark,[0,.95,end*3.575],[.70,.26,.025]);
     b(cream,[0,.945,end*3.598],[.50,.135,.016]);
     for(const x of [-.83,.83]){
@@ -81,22 +81,15 @@ export function makeCityVehicle(meshes,city){
     if(double){b(glass,[0,3.45,end*3.49],[2.22,.91,.035]);b(paint,[0,2.87,end*3.49],[2.36,.22,.13]);}
   }
   const roof=meshes.custom(root,new THREE.CylinderGeometry(1.19,1.19,7.05,20,1,false,-Math.PI/2,Math.PI)
-      .rotateX(-Math.PI/2).scale(1,.2,1),roofPaint);
+      .rotateX(-Math.PI/2).scale(1,.2,1),paint);
   roof.position.y=height-.08;
-  b(roofPaint,[0,height-.08,0],[2.38,.13,7.05]);
-  if(!tram&&!double){
+  b(paint,[0,height-.08,0],[2.38,.13,7.05]);
+  if(!double){
     b(trim,[0,height+.17,-.45],[1.62,.28,3.42]);
     for(let i=0;i<9;i++)b(dark,[0,height+.317,-1.87+i*.32],[1.33,.025,.069]);
   }
-  if(tram){
-    const pole=b(trim,[0,4.4,-.55],[.055,3.3,.055]);pole.rotation.x=.38;
-    b(trim,[0,5.93,.063],[.79,.052,.06]);
-    for(const x of [-.6,.6])b(0x8d6945,[x,.76,3.6],[.8,.09,.3]);
-    b(cream,[0,1.94,3.51],[.054,1.16,.04]);
-  }else{
-    for(const x of [-1.29,1.29]){
-      b(trim,[x,2.45,3.45],[.30,.05,.06]);b(dark,[x,2.276,3.50],[.16,.36,.08]);
-    }
+  for(const x of [-1.29,1.29]){
+    b(trim,[x,2.45,3.45],[.30,.05,.06]);b(dark,[x,2.276,3.50],[.16,.36,.08]);
   }
   for(const x of [-.55,.55]){
     const blade=b(dark,[x,1.58,3.525],[.81,.032,.028]);blade.rotation.z=.19;

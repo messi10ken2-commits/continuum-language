@@ -63,6 +63,40 @@ export function makeOsakaWorld(meshes){
    for(let i=0;i<8;i++)shape(root,'box',0x354f53,[side*4.25,.55,direction*(4+i*3)],[.08,1.1,.08]);
   }
  }
+ // Continue the canal off the north edge of the walkable district. From
+ // Ebisu both retaining walls used to end in mid-air below the panel. Set
+ // the distant bridge in a clear cross-street between the two restaurant
+ // rows, with four stone landings and no building on the water.
+ const distant=new THREE.Group();distant.name='North reach · outside promenade';
+ root.add(distant);
+ const pier=surface('concrete',10,0x6e7772),rail=surface('fabric',2,0x963e30);
+ const b=(mat,x,y,z,w,h,d)=>shape(distant,'box',mat,[x,y,z],[w,h,d],mat===0xffd8a3);
+ const cross=-42;
+ b(pier,0,-.34,cross,12,.34,5);
+ for(const s of [-1,1]){
+  b(pier,s*4.15,-.83,-62.5,.3,1.35,75);
+  for(const side of [-1,1]){
+   const z=cross+side*2.42;
+   b(pier,s*4.42,-.67,z,.81,1.6,.61);
+   b(coping,s*4.42,.89,z,.13,2.07,.13);
+   b(0xffd8a3,s*4.42,2.08,z,.44,.55,.39);
+   b(coping,s*4.42,2.41,z,.62,.13,.52);
+  }
+  for(const y of [.15,.94])b(rail,0,y,cross+s*2.34,9,.14,.13);
+  for(let i=-5;i<=5;i++)b(rail,i*.8,.39,cross+s*2.34,.092,1.19,.091);
+  // Recessed west and east banks frame a real opening, not a wall across it.
+  for(const [i,z] of [-47,-74].entries()){
+   const floors=i?(s<0?7:10):(s<0?4:6),x=s*(8.6+i*1.6);
+   const hall=new THREE.Group();hall.position.set(x,-.15,z);distant.add(hall);
+   shape(hall,'box',i?pier:coping,[0,1.48*floors,-3.4],[7.8,2.96*floors,6.8]);
+   for(let j=0;j<floors;j++){
+    shape(hall,'box',coping,[0,j*2.96+.36,.125],[7.86,.16,.39]);
+    for(let k=-1;k<=1;k++)
+     shopPane(meshes,hall,k*2.47,j*2.96+1.74,(i+j+k+3)%8,glass,j?1+(j+i)%7:0);
+   }
+  }
+ }
+ distant.traverse(o=>{if(o.material===coping)o.castShadow=false;});
  // Ripples catch localized, broken neon reflections between the river banks.
  const wake=new THREE.BufferGeometry(),points=[],hues=[];
  for(const side of [-1,1]){

@@ -72,6 +72,7 @@ export function makeDistrictLandmarks(root,meshes,city){
     for(let i=0;i<3;i++){
      const px=x+side*(.45+i*.88);
      b(green,[px,7.1,25.27],[.075,1.3,.09]);
+     if(x===-22&&i===0)continue; // main public passage below the centre arch
      b(0x9a6544,[px,.91,26.24],[.84,.64,.83]);
      b([0xc48e39,0x77954d,0xb55235][i],[px,1.31,26.24],[.76,.17,.67]);
     }
@@ -107,7 +108,9 @@ export function makeDistrictLandmarks(root,meshes,city){
   for(const x of[-4.8,4.8]){b(stone,[x,.5,65.5],[2.8,1,3.7]);b(archBrick,[x,6,63.78],[.6,11,.3]);c.ball(stone,[x,10.9,63.6],[.65,.65,.1]);for(const z of[64.2,66.8]){c.c(archBrick,[x,15.2,z],[.65,2,.65]);c.c(stone,[x,16.3,z],[.85,.25,.85]);cone(archBrick,[x,17.2,z],[.8,1.6,.8]);}}
   for(let x=-4;x<=4;x+=1)c.ball(stone,[x,12.7,63.7],[.32,.23,.08]);
   const archTitle=meshes.sign(root,'BARCELONA',[0,11.4,63.7],5.7,'#985e45','#faf4e5',{height:.7});archTitle.rotation.y=Math.PI;
+  const medianStart=root.children.length;
   kiosk(c,'FLORS · RAMBLA',0,-11,0x497d65);
+  for(const part of root.children.slice(medianStart))part.position.y+=.36;
  }else if(city.id==='lisboa'){
   // Praça do Comércio: yellow arcades and an open triumphal arch in the vista.
   for(const x of[-14,14]){named(b(0xd6ad50,[x,6,-44],[18,12,7]),'comercio-frontage');b(stone,[x,3.6,-40.4],[18,.5,.6]);for(let dx=-7;dx<=7;dx+=3.5){window(x+dx,8,-40.44,1.3,2.5);window(x+dx,2,-40.44,2.3,3);arch(x+dx,3,-40.28,1.15,stone);}}

@@ -62,6 +62,12 @@ export function makeThames(root,meshes,THREE,craft){
  const slate=meshes.surface('metal',4,0x455562);
  const green=meshes.surface('metal',2,0x557e73);
  const blue=meshes.surface('metal',3,0x4699bd);
+ // The painted steel stays dark. Thin cold light strips pick out the span
+ // and suspension runs after dusk, not over the whole face of each tower.
+ const ice=meshes.special('thames-architectural-strip',{color:0x9dbcc5,emissive:0x7eccff,emissiveIntensity:0,roughness:.42});
+ ice.userData.tokyoNight={day:0,night:1.22};
+ const flood=meshes.special('thames-architectural-wash',{color:0x568398,emissive:0x2d84cb,emissiveIntensity:0,roughness:.6});
+ flood.userData.tokyoNight={day:0,night:.67};
  const trim=meshes.surface('concrete',3,0xe3dbc3);
  const lining=meshes.surface('concrete',4,0x988e79);
  const gold=0xc4a25c;
@@ -196,7 +202,11 @@ export function makeThames(root,meshes,THREE,craft){
    box(bridge,iron,x,.28,0,.16,.32,deck.depth);
    box(bridge,paint,x,.45,0,.19,.05,deck.depth);
    box(bridge,iron,x,1.23,0,.14,.13,deck.depth);
-   box(bridge,tower?paint:gold,x,1.302,0,.16,.024,deck.depth);
+   box(bridge,tower?ice:gold,x,1.302,0,.16,.024,deck.depth);
+   if(tower){
+    box(bridge,flood,x+side*.121,.27,0,.066,.28,deck.depth);
+    box(bridge,ice,x+side*.106,.038,0,.079,.064,deck.depth);
+   }
    for(let i=0;i<=32;i++){
     const zz=-span+i*deck.depth/32;
     box(bridge,iron,x,.86,zz,.1,.82,.086);
@@ -241,6 +251,7 @@ export function makeThames(root,meshes,THREE,craft){
      }
     }
     for(const y of [1.9,4.2,8.8,13.4,15.45,17.4])box(pier,trim,0,y,0,3.44,.25,5.18);
+    for(const y of [1.76,13.26,17.26])box(pier,ice,0,y,0,3.46,.058,5.19);
     for(const dx of [-1.2,1.2])for(const dz of [-2,2]){
      box(pier,trim,dx,9.5,dz,.65,18.8,.69);
      box(pier,lining,dx,18.45,dz,.83,.18,.87);
@@ -259,12 +270,22 @@ export function makeThames(root,meshes,THREE,craft){
     const roof=meshes.custom(pier,new THREE.ConeGeometry(2.48,4.76,4).rotateY(Math.PI/4),slate);
     roof.position.set(0,19.87,0);roof.scale.z=1.42;
     box(pier,gold,0,22.32,0,.1,.92,.1);
+    box(pier,glow,0,22.8,0,.119,.148,.119);
     // Backstays terminate in the outer suspension shoes, not adjacent shops.
     const end=(u)=>[side*7.69,1.45+13.4*(1-u)**2,dir*(10.8+u*8.2)];
     for(let k=0;k<9;k++){
      const a=end(k/9),b=end((k+1)/9);
      strut(bridge,blue,a,b,.27);
-     if(k>2)strut(bridge,blue,a,[a[0],.42,a[2]],.074);
+     strut(bridge,ice,[a[0]+side*.144,a[1],a[2]],[b[0]+side*.144,b[1],b[2]],.087);
+     if(k>2){
+      // Short riveted outriggers connect the hangers to the deck edge.
+      // The chain runs outboard, so stopping a hanger at rail height
+      // leaves a 73 cm gap visible from the Queen's Walk.
+      strut(bridge,blue,a,[a[0],.21,a[2]],.074);
+      strut(bridge,blue,[a[0],.21,a[2]],[side*6.985,.21,a[2]],.16);
+      strut(bridge,blue,[a[0],.21,a[2]],[side*6.985,-.169,a[2]],.084);
+      box(bridge,edgings,a[0],.24,a[2],.19,.18,.18);
+     }
     }
    }
   }
@@ -317,11 +338,14 @@ export function makeThames(root,meshes,THREE,craft){
   for(const sign of [-1,1]){
    const x=sign*7.72;
    box(bridge,blue,x,13.5,0,1.03,.34,17.1);
-   box(bridge,paint,x,15.03,0,1.07,.18,17.1);
+   box(bridge,ice,x,15.03,0,1.07,.145,17.1);
+   box(bridge,flood,x,14.15,0,.81,1.16,17.1);
+   box(bridge,ice,x+sign*.529,13.51,0,.083,.09,17.1);
    for(let i=0;i<14;i++){
     const z0=-8.45+i*1.208;
-    strut(bridge,blue,[x,13.54,z0],[x,14.97,z0+1.208],.11);
-    strut(bridge,blue,[x,14.97,z0],[x,13.54,z0+1.208],.11);
+    const edge=x+.455*sign;
+    strut(bridge,blue,[edge,13.54,z0],[edge,14.97,z0+1.208],.11);
+    strut(bridge,blue,[edge,14.97,z0],[edge,13.54,z0+1.208],.11);
    }
   }
  }
@@ -406,7 +430,10 @@ export function makeThames(root,meshes,THREE,craft){
   for(let i=-3;i<=4;i++)box(boat,glass,i*1.03,1.97,s*1.326,.9,.83,.08);
   for(let i=-5;i<=5;i++)box(boat,metal,i*1.1,1.45,s*1.5,.035,.66,.036);
   box(boat,metal,0,1.78,s*1.5,11,.051,.051);
-  strut(river,metal,[-4+s*5.2,waterY+1.14,121.8],[-4+s*6.77,.38,123.8],.048);
+  const mooring=-4+s*6.77;
+  strut(river,metal,[-4+s*5.2,waterY+1.14,121.8],[mooring,.35,123.8],.048);
+  cylinder(river,metal,mooring,.28,123.8,.063,.2);
+  box(river,metal,mooring,.38,123.8,.29,.051,.093);
  }
  box(boat,paint,.46,2.61,0,9.5,.16,2.9);
  box(boat,paint,-2.8,3.12,0,2,1.04,2.41);

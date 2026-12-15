@@ -13,13 +13,23 @@ const regions={ja,en,es,pt};
 export const playableDistricts=Object.freeze({
   ja:['tokyo','osaka'], en:['new-york','london'], es:['madrid','barcelona'], pt:['sao-paulo','lisboa'],
 });
+// Match each original district's authored street or promenade, exactly up
+// to its junction with the expansion. An axis on the map is not permission
+// to drive through a pedestrian square or a station platform.
+function arrivalWays(district,secondary) {
+  if(district==='osaka')return [{id:'ebisu',width:7.5,points:[[-25,0],[25,0]]}];
+  if(secondary)return [{id:'arrival',width:8,points:[[0,4],[0,34]]}];
+  if(district==='madrid')return [{id:'paseo',width:8,points:[[0,-11],[0,34]],pedestrian:true}];
+  return [{id:'forecourt',width:8,points:[[0,district==='tokyo'?-13:-12],[0,34]]},
+          {id:'main-cross',width:8,points:[[-36,0],[36,0]]}];
+}
 const cache=new Map();
 export function cityPlan(language,scene){
   if(!Object.hasOwn(playableDistricts,language) || (scene!=='outdoors'&&scene!=='osaka'))return null;
   const district=playableDistricts[language][scene==='outdoors'?0:1];
   if(!cache.has(district)){
     const source=regions[language].plans[district];
-    cache.set(district,compileCity(source,{district,language,scene,
+    cache.set(district,compileCity({...source,arrivalWays:arrivalWays(district,scene==='osaka')},{district,language,scene,
       park:cityBay(language,scene),plazas:plazaFootprints(district)}));
   }
   return cache.get(district);

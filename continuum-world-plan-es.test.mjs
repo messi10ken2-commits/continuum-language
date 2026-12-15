@@ -51,7 +51,13 @@ test('Barcelona: actual mosaic seats, planters and arch supports leave the parke
   }
   for(const pot of barcelonaCourt.pots)assert.ok(!isWorldWalkable(nav,pot));
   const stands=root.children.filter(o=>o.name==='mercat-counter');
-  assert.equal(stands.length,3);
+  assert.equal(stands.length,4);
+  const aisle=moveWorldActor(nav,{x:-22,z:22},{x:0,z:8});
+  close(aisle.z,30);
+  close(moveWorldActor(nav,aisle,{x:-9,z:0}).x,-31);
+  close(moveWorldActor(nav,aisle,{x:13,z:0}).x,-9);
+  const glass=moveWorldActor(nav,aisle,{x:0,z:6});
+  assert.ok(glass.z>32&&glass.z<33.2,'the glazed back wall cannot be walked through');
   for(const [i,stand] of stands.entries()){
    close(stand.position.x,barcelonaCourt.marketCounters[i].x);
    close(stand.position.z,barcelonaCourt.marketCounters[i].z);

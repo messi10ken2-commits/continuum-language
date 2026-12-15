@@ -1,4 +1,5 @@
 import {hasCityDrive, cityBay, makeDrive, advanceDrive, dismount, containsCar, canEnterCar} from './continuum-world-drive.mjs';
+import {clearCameraFraction} from './continuum-world-camera.mjs';
 import {makeStreetLife} from './continuum-world-dailylife.mjs';
 import {registerCityGround} from './continuum-world-ground.mjs';
 import {worldNavigation} from './continuum-world-model.mjs';
@@ -253,6 +254,7 @@ export async function createWorldEngine(
     pitch = indoor ? .2 : .1,
     cameraYaw = initial.yaw, cameraPitch = pitch, followSpeed = 0, joyWeight = 0,
     companionPosition = worldCompanionSpawn(navigation, position);
+  let nearHead=false,nearCompanion=false;
   if (!isWorldWalkable(navigation, companionPosition))
     companionPosition = { ...position };
   let disposed = false,
@@ -701,6 +703,22 @@ export async function createWorldEngine(
     }else camera.position.copy(desiredCamera);
     if(reduced||!draws)easedAim.copy(cameraTarget);
     else easedAim.lerp(cameraTarget,1-Math.exp(-dt/(talking ? .095:.045)));
+    if(south&&!talking){
+      // Apply the hard limit *after* damping. Moving vehicles leave the path
+      // naturally, and the regular camera smoothing eases the arm back out.
+      const fraction=clearCameraFraction(cameraTarget,camera.position,south.hazards(),car);
+      if(fraction<1){
+        camera.position.lerp(cameraTarget,1-fraction);
+        easedAim.copy(cameraTarget);
+      }
+      // A closed boom against a quay, rail or wall can cut into the avatar.
+      // Hysteresis avoids the backpack flashing at the transition to eye view.
+      const close=(p,d)=>Math.hypot(camera.position.x-p.x,camera.position.z-p.z)<d;
+      nearHead=close(position,nearHead?1.15:.96);
+      nearCompanion=close(companionPosition,nearCompanion?.83:.68);
+      player.root.visible=!car?.driving&&!nearHead;
+      companion.visible=!car?.driving&&!nearCompanion;
+    }
     camera.lookAt(easedAim);
     if(streetLife){
       streetLife.update(dt,walkTime,{position,companion:companionPosition,car,

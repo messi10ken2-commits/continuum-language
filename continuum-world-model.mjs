@@ -174,7 +174,11 @@ export function worldNavigation(language,scene){
   const core=secondary&&!canal?original.obstacles.filter(o=>o.x!==0||o.z<0):original.obstacles;
   const bounds={...tokyoBounds,minZ:original.bounds.minZ};
   const end=canal?25:34, width=87-original.bounds.maxX;
-  const edges=[-1,1].map(side=>({x:side*(87-width*.5),z:(end+bounds.minZ)/2,width,depth:end-bounds.minZ,edge:true}));
+  const edges=[-1,1].map(side=>{
+    const limit=side<0&&plan.district==='barcelona'?25:end;
+    return {x:side*(87-width*.5),z:(limit+bounds.minZ)/2,width,depth:limit-bounds.minZ,edge:true};
+  });
+  if(plan.district==='barcelona')edges.push({x:-60,z:29.5,width:54,depth:9,edge:true});
   // International second-city courts extend continuously across the full 52m
   // station frontage. Retiring the old funnel also opens both Lisbon landings.
   if(canal) for(const side of [-1,1])edges.push({x:side*56.5,z:29.5,width:61,depth:9,edge:true});

@@ -95,8 +95,35 @@ export function addCityDetail({district,meshes,root,THREE}){
       meshes.sign(root,x<0?'Hudson St':'West Broadway',[x,4.34,5.12],2.45,'#245441','#f0efe6',{height:.45});
     }
   }else{
-    // The double-yellow kerbs now belong to the actual road network.
-    for(const [x,z]of[[-6,9],[6,21]])meshes.sign(root,'SOUTH BANK  SE1',[x,3.38,z+.1],2.54,'#f3eee1','#252634',{height:.42});
+    for(const [x,z]of[[-6,9],[6,21]])meshes.sign(root,'SOUTH BANK  SE1',[x,4.054,z+.1],2.54,'#f3eee1','#252634',{height:.42});
+    // The station door opens at z=20.5. Ground messages face people stepping
+    // off either kerb, rather than motorists. The arms reuse the forecourt
+    // lamp columns at x=±6: no new posts on the path or in the road.
+    const paint=meshes.surface('concrete',1,0xfff9df),yellow=meshes.surface('concrete',1,0xfcc66b);
+    const line=(x,z,w,d,finish=paint)=>{
+      const mark=box(root,finish,x,.073,z,w,.004,d);mark.castShadow=false;return mark;
+    };
+    for(const x of [-2.5,-1.5,-.5,.5,1.5,2.5])line(x,21,.49,2.73);
+    const amber=meshes.special('station-beacon-en',{color:0xefb347,emissive:0xf99322,emissiveIntensity:.26,roughness:.37});
+    amber.userData.tokyoNight={day:.26,night:.95};
+    for(const side of [-1,1]){
+      const caution=meshes.sign(root,'LOOK RIGHT →',[side*3.41,.079,21],2.67,'#00000000','#f4f2dc',{height:.47});
+      caution.rotation.set(-Math.PI/2,0,side*Math.PI/2);
+      for(const sign of [-1,1]){
+        for(let i=0;i<4;i++){
+          const zig=line(side*3.59,21+sign*(2.67+i*1.53),.097,1.60);
+          zig.rotation.y=side*sign*(i%2?.242:-.242);
+        }
+        if(side===-sign)line(side*1.93,21+sign*1.81,3.03,.12);
+        for(const x of [3.73,3.89])line(side*x,sign>0?31.63:5.44,.057,sign>0?4.62:2.72,yellow);
+      }
+      box(root,iron,side*5.37,2.73,21,1.29,.085,.105);
+      for(let k=0;k<5;k++)box(root,k%2?paint:iron,side*4.75,2.755+.121*k,21,.085,.122,.089);
+      meshes.shape(root,'sphere',amber,[side*4.75,3.46,21],[.164,.164,.164]);
+    }
+    // Keep the red learner car in its bay, clear of double-yellow lines.
+    for(const z of [7.37,12.63])line(-2.55,z,2.38,.073);
+    for(const z of [8.3,11.2,14.1,27.6,30.5,33.4])line(0,z,.083,1.09);
   }
 }
 
@@ -116,16 +143,46 @@ export function addBoulevard({meshes,root,THREE,district,lots,displayGlass}){
  const archGeo=new THREE.TorusGeometry(1,.095,5,9,Math.PI);
  const quarter=new THREE.CircleGeometry(1,12,0,Math.PI);
  let usedArches=false;
+ // Two tints, one atlas. Small occupied rooms reuse the identical UV
+ // region as their window, retaining blinds/muntins as the city gets dark.
+ // Batching costs two material groups, no per-flat lights and no new maps.
+ const sand=meshes.special('warehouse-wash-'+district,{map:wall.map,color:ny?0xd6e2ee:0xddd5c7,roughness:.8});
+ const lit=meshes.special('warehouse-rooms-'+district,{map:wall.map,emissiveMap:wall.map,
+   emissive:0xff9e50,emissiveIntensity:0,roughness:.52});
+ lit.userData.tokyoNight={day:0,night:2.42};
+ let seed=ny?327:429;
+ const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ let facade=wall;
  const elevationPanel=(p,w,h,z,wscale,hscale,base)=>{
    const g=new THREE.PlaneGeometry(w,h),u=g.attributes.uv;
-   for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*wscale,u.getY(i)*hscale);
-   meshes.custom(p,g,wall).position.set(0,base+h/2,z);
+   const cols=4*wscale,rows=4*hscale,dx=w/cols,dy=h/rows;
+   const x0=Math.floor(rand()*4),y0=Math.floor(rand()*4);
+   for(let i=0;i<u.count;i++)u.setXY(i,x0/4+u.getX(i)*wscale,y0/4+u.getY(i)*hscale);
+   meshes.custom(p,g,facade).position.set(0,base+h/2,z);
+   const points=[],uv=[],indices=[];
+   for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+    if(rand()>.218)continue;
+    const i=points.length/3;
+    const top=rand()<.4?.659:.768;
+    for(const [x,y] of [[.27,.215],[.73,.215],[.73,top],[.27,top]]){
+     points.push(-w/2+dx*(col+x),base+dy*(row+y),z+.018);
+     uv.push((x0+col+x)/4,(y0+row+y)/4);
+    }
+    indices.push(i,i+1,i+2,i+2,i+3,i);
+   }
+   if(!indices.length)return;
+   const rooms=new THREE.BufferGeometry();
+   rooms.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+   rooms.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+   rooms.setIndex(indices);rooms.computeVertexNormals();
+   meshes.custom(p,rooms,lit).castShadow=false;
  };
  for(const lot of lots){
    const [x,z]=Array.isArray(lot)?lot:[lot.x,lot.z];
    if(!Number.isFinite(x)||!Number.isFinite(z))continue;
    const p=new THREE.Group();p.position.set(x,0,z);p.rotation.y=lot.turn??(x<0?Math.PI/2:-Math.PI/2);root.add(p);
    const order=Math.round(z/12),variety=(order+(x>0?1:0))%3;
+   facade=variety===1?sand:wall;
    const width=11.8,front=4.97,h=lot.height??(ny?15+variety*4.8:9.1+variety*2.9);
    // Reserve the full profile including exterior stairs within the parcel.
    if(lot.kind)p.scale.set((lot.width-.16)/12,1,(lot.depth-.12)/11.9);

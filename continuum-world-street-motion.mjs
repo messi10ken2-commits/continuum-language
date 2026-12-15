@@ -1,3 +1,4 @@
+import {tokyoCrossing} from './continuum-world-road-transit.mjs';
 import {radius} from './continuum-world-street-program.mjs';
 
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
@@ -21,10 +22,10 @@ function present(p,hour) {
   }
 }
 
-function body(v) {
+function body(v,player=false) {
   const yaw=v.yaw||0;
-  return {x:v.x,z:v.z,fx:-Math.sin(yaw),fz:-Math.cos(yaw),
-    half:(v.width||1.9)*.5, tip:(v.length||4.26)*.5, speed:v.speed||0,
+  return {player,x:v.x,z:v.z,fx:-Math.sin(yaw),fz:-Math.cos(yaw),
+    half:(v.width||1.9)*.5, tip:(v.length||4.26)*.5, speed:v.speed||0,curve:v.curve||0,
     transit:v.kind==='tram'||v.kind==='bus', dwelling:v.dwell>0};
 }
 
@@ -63,18 +64,36 @@ function sideStep(p,traffic,clear,dt) {
     const dx=p.x-v.x,dz=p.z-v.z;
     const forward=(dx*v.fx+dz*v.fz)*(v.speed<0?-1:1);
     const lateral=dz*v.fx-dx*v.fz;
-    if(forward<-v.tip-.53||forward>v.tip+.59+Math.abs(v.speed)*1.22||
-       Math.abs(lateral)>v.half+.66)continue;
+    // Transit follows a curved lane. Infinite straight-line prediction from
+    // a bend would gratuitously shove someone off their kerb into a road.
+    const crossing=p.motion?.crossing&&!p.motion.waiting;
+    if(!v.player&&!crossing&&forward>v.tip+.74)continue;
+    const turning=crossing&&Math.abs(v.speed)<.64;
+    // During a turn the tail sweeps beyond the axle. Give its outside
+    // flank a little room even if the driver is stopped, or a pedestrian
+    // behind the body and the driver can wait on each other indefinitely.
+    const edge=Math.abs(v.curve)>.01?.91:.56;
+    const flank=turning&&forward>=-v.tip-1.25&&forward<=v.tip+.54&&Math.abs(lateral)<v.half+edge;
+    if(turning&&!flank&&forward<v.tip+.36)continue;
+    if(!flank&&(forward<-v.tip-.53||forward>v.tip+(turning?1.21:.59)+Math.abs(v.speed)*1.22||
+       Math.abs(lateral)>v.half+.66))continue;
     const score=forward/Math.max(1,Math.abs(v.speed));
-    if(score<nearest){nearest=score;threat=v;dir=lateral<0?-1:1;}
+    if(score<nearest){
+      nearest=score;threat=v;
+      const side=turning&&(!flank||Math.abs(lateral)<.42)?(p.motion.to.z-v.z)*v.fx-(p.motion.to.x-v.x)*v.fz:lateral;
+      dir=side<0?-1:1;
+    }
   }
   if(!threat)return null;
   const dx=-threat.fz*dir,dz=threat.fx*dir;
   const span=Math.min(.39,dt*3.9);
   // Stay on the usable bank/sidewalk. Never choose a wall as an escape.
-  for(const s of [1,-1]){
+  for(const s of [1,.72,.52,.28,.13,-1]){
     const goal=point(p.x+dx*s*span,p.z+dz*s*span);
-    if(clear(goal)&&!traffic.some(v=>v!==threat&&inside(v,goal)))return goal;
+    if(!clear(goal)||traffic.some(v=>v!==threat&&inside(v,goal,.57)))continue;
+    if(s<0&&threat.speed<.64&&!threat.player)continue;
+    if(inside(threat,goal,.46)&&(!inside(threat,p,.46)||s<0))continue;
+    return goal;
   }
   return null;
 }
@@ -91,25 +110,39 @@ function setNext(p) {
   }
   if(!pick)return;
   const turnBack=pick.to===route.from;
-  p.motion={from:here,to:pick.to,crossing:pick.crossing,waiting:pick.crossing};
+  p.motion={from:here,to:pick.to,crossing:pick.crossing,signal:pick.signal,waiting:pick.crossing};
   p.advances++;
   p.hold=pick.crossing?1.4+2.9*p.style:turnBack?2.12+p.style*2.9:0;
   p.wait=0;
 }
 
-function stepTarget(p,traffic,dt,pace) {
+function stepTarget(p,traffic,dt,pace,signal) {
   const path=p.motion;
   if(!path)return p.home;
   p.hold=Math.max(0,p.hold-dt);
   if(path.waiting&&p.hold<=0){
-    if(!crossingClear(p,path.to,pace,traffic))p.hold=.46;
+    const duration=Math.sqrt(sq(p,path.to))/pace+1.52;
+    if(path.signal&&(!signal.walk||signal.remaining<duration))p.hold=.18;
+    else if(!crossingClear(p,path.to,pace,traffic))p.hold=.46;
     else path.waiting=false;
   }
   if(p.hold>0||path.waiting){
     p.wait+=dt;
     return path.from;
   }
-  if(sq(p,path.to)<.09**2){
+  if(path.crossing&&!path.retreat&&!path.signal){
+    // A turning vehicle may stop across a zebra after the pedestrian
+    // started. Walk back to the accessible kerb rather than oscillating
+    // forever against a stopped bus or sliding through its flank.
+    const blocked=traffic.some(v=>Math.abs(v.speed)<.64&&intersects(v,p,path.to,.35));
+    path.blocked=blocked?(path.blocked||0)+dt:0;
+    if(path.blocked>.52){
+      p.motion={...path,from:path.to,to:path.from,retreat:true};
+      return p.motion.to;
+    }
+  }
+  // Landing on a safe curb, not one exact point shared by an entire queue.
+  if(sq(p,path.to)<(path.crossing?.74:.49)**2){
     setNext(p);
     return p.motion.from;
   }
@@ -125,11 +158,11 @@ export function streetMotion(program) {
   let elapsed=0;
   return function advance(deltaTime,{
     position,companion,people=[],vehicles=[],car,hour=15,wet=false,reduced=false,
-  }) {
+  },worldTime) {
     const dt=clamp(Number.isFinite(deltaTime)?deltaTime:0,0,.1);
     const h=Number.isFinite(hour)?hour:15;
     const traffic=[], other=people.slice();
-    if(car)traffic.push(body(car));
+    if(car)traffic.push(body(car,true));
     for(const v of vehicles){
       if(v.vehicle)traffic.push(body(v));
       else other.push(v);
@@ -137,6 +170,7 @@ export function streetMotion(program) {
     if(position&&!car?.driving)other.push(position);
     if(companion&&!car?.driving)other.push(companion);
     if(!reduced)elapsed+=dt;
+    const signal=tokyoCrossing(reduced?0:Number.isFinite(worldTime)?worldTime:elapsed);
     const hourChanged=hourKey!==Math.floor(h);
     hourKey=Math.floor(h);
     grid.clear();
@@ -164,9 +198,21 @@ export function streetMotion(program) {
         if(hourChanged||!initialized)p.y=ground(p);
         continue;
       }
-      const pace=p.pace*(wet?1.08:1)*(p.schedule==='commuters'&&(h<10||h>=16)?1.06:1);
-      const dodge=dt>0&&sideStep(p,traffic,clear,dt);
-      const target=motion&&!reduced?stepTarget(p,traffic,dt,pace):motion?p:p.home;
+      const pace=(motion?.signal?Math.max(1.67,p.pace):p.pace)*(wet?1.08:1)*(p.schedule==='commuters'&&(h<10||h>=16)?1.06:1);
+      const key=cell(p.x,p.z);
+      const personalSpace=(candidate,space)=>{
+        for(const offset of neighbors){
+          let q=grid.get(key+offset);
+          while(q){
+            if(q!==p&&sq(candidate,q)<space*space&&sq(candidate,q)<sq(p,q))return false;
+            q=q.nextNearby;
+          }
+        }
+        return true;
+      };
+      const oldX=p.x,oldZ=p.z;
+      const dodge=dt>0&&sideStep(p,traffic,q=>clear(q)&&personalSpace(q,.47),dt);
+      const target=motion&&!reduced?stepTarget(p,traffic,dt,pace,signal):motion?p:p.home;
       const dx=target.x-p.x,dz=target.z-p.z;
       const d=Math.sqrt(dx*dx+dz*dz);
       const moving=motion&&p.hold<=0&&!motion.waiting;
@@ -184,16 +230,15 @@ export function streetMotion(program) {
         const front=nx*mx+nz*mz;
         // Oncoming walkers keep right relative to themselves instead of
         // stopping nose-to-nose. A guest arriving at an NPC always has priority.
-        const sidestep=front<0?.62:0;
-        ux+=pressure*(2.45*mx/l+nz*sidestep);
-        uz+=pressure*(2.45*mz/l-nx*sidestep);
+        const sidestep=front<0?1.39:0;
+        ux+=pressure*(3.22*mx/l+nz*sidestep);
+        uz+=pressure*(3.22*mz/l-nx*sidestep);
       }
       for(const q of other)yieldTo(q,1.19);
-      const key=cell(p.x,p.z);
       for(const offset of neighbors){
         let q=grid.get(key+offset);
         while(q){
-          if(q!==p)yieldTo(q,motion?.91:.78);
+          if(q!==p&&!reduced)yieldTo(q,motion?1.16:.83);
           q=q.nextNearby;
         }
       }
@@ -219,9 +264,18 @@ export function streetMotion(program) {
         const step=Math.min(1,2.65/(Math.hypot(nx,nz)||1))*dt;
         let vx=nx*step,vz=nz*step;
         if(vx*vx+vz*vz>.00000001){
-          const safe=q=>clear(q,radius)&&!traffic.some(v=>inside(v,q,.46));
+          const safe=q=>{
+            if(!clear(q,radius)||traffic.some(v=>inside(v,q,.54)))return false;
+            if(pressure>.001){
+              // Never let a faster walker pass straight through another.
+              // The right-hand tangent gives head-on pairs a way forward.
+              return personalSpace(q,.54);
+            }
+            return true;
+          };
           if(!safe(point(p.x+vx,p.z+vz))){
-            if(safe(point(p.x+vx,p.z)))vz=0;
+            if(pressure>.001&&safe(point(p.x+vz,p.z-vx))){const t=vx;vx=vz;vz=-t;}
+            else if(safe(point(p.x+vx,p.z)))vz=0;
             else if(safe(point(p.x,p.z+vz)))vx=0;
             else vx=vz=0;
           }
@@ -233,7 +287,7 @@ export function streetMotion(program) {
       if(!reduced||p.evading)p.yaw+=delta(heading,p.yaw)*(1-Math.exp(-dt*(p.evading?14:6)));
       p.y=ground(p);
       if(!reduced||p.evading){
-        const stride=p.speed*dt;
+        const stride=Math.sqrt((p.x-oldX)**2+(p.z-oldZ)**2);
         p.travelled+=stride;
         p.step=(p.step+stride/(p.role==='jog'?1.56:1.19)/p.look.height)%1;
       }

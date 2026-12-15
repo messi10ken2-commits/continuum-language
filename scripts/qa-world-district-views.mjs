@@ -21,10 +21,26 @@ await writeFile(new URL('index.html',root),'<!doctype html><html><meta name="vie
 await writeFile(new URL('entry.mjs',root),`
 import {createWorldEngine,createWorldSession} from '../../continuum-world-engine.mjs';
 import {restoreWorldState,worldScenes} from '../../continuum-world-model.mjs';
-const session=createWorldSession();
+// Survey the same loaded scene as the learner for roof/parcel audits.
+ // Do not leak an unrestricted QA camera into the learner's app.
+import * as THREE from 'three';
+let survey;
+const session=createWorldSession({makeRenderer:options=>{
+ const renderer=new THREE.WebGLRenderer(options);
+ const draw=renderer.render.bind(renderer);
+ renderer.render=(scene,camera)=>{
+   if(!survey||!scene.isScene||!scene.fog||!camera.isPerspectiveCamera)return draw(scene,camera);
+   const lens=camera.clone();
+   lens.position.set(...survey.eye);lens.lookAt(...survey.target);
+   lens.fov=survey.fov||51;
+   lens.updateProjectionMatrix();lens.updateMatrixWorld();
+   return draw(scene,lens);
+ };
+ return renderer;
+}});
 let engine,controller;
 window.mountWorld=async s=>{
-  controller?.abort();engine?.dispose();
+  controller?.abort();engine?.dispose();survey=s.survey;
   controller=new AbortController();window.worldSnapshot=null;
   const settings={...restoreWorldState(),quality:'auto',time:'day',reduced:true,sound:false,music:false,...s};
   engine=await createWorldEngine(document.getElementById('world'),{
@@ -64,6 +80,8 @@ try{
       const time=process.env.QA_TIME||'day';
       const options={language,scene,position,time,yaw:process.env.QA_SPAWN?0:pose.yaw,
         reduced:!process.env.QA_MOTION,quality:process.env.QA_QUALITY||'auto'};
+      if(process.env.QA_SURVEY)options.survey=process.env.QA_SURVEY==='1'
+        ?{eye:[44,61,36],target:[0,4,112],fov:54}:JSON.parse(process.env.QA_SURVEY);
       const start=performance.now();
       await page.evaluate(s=>window.mountWorld(s),options);
       await page.waitForFunction(()=>{

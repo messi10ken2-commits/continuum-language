@@ -68,17 +68,32 @@ function drawLane(plan,direction,streets){
         push(cx+tz*radius*sign,cz-tx*radius*sign,tx,tz,width,offset,1/Math.max(1,radius-sign*offset));
       }
     }
-    const length=b.length-cut-next.cut,n=Math.ceil(length/1.7);
+    // Pull towards the boarding side on long straight links. A quarter-
+    // width offset through the whole street could leave a three-metre gap
+    // to the kerb and intrude onto the median cycle track on Paulista.
+    // With a short link and no room for a safe return, change width once
+    // instead. Eased tangents keep the turns continuous at both ends.
+    const length=b.length-cut-next.cut,n=Math.ceil(length/.94);
+    const ramp=Math.min(12,length/2),allowance=ramp*ramp/(6*7.5);
+    const low=Math.max(Math.abs(offset),Math.abs(next.offset))-allowance;
+    const high=Math.min(Math.abs(offset),Math.abs(next.offset))+allowance;
+    const kerb=b.width>=12?2.12:1.96;
+    const target=high>low&&(direction>0||b.width>=13)
+      ?side*clamp(Math.max(1.45,b.width/2-kerb),low,high):null;
     for(let k=0;k<n;k++){
-      const t=k/n,d=cut+t*length;
-      const x=p.x+b.tx*d,z=p.z+b.tz*d;
-      const lateral=offset+(next.offset-offset)*t*t*(3-2*t);
+      const along=length*k/n,d=cut+along,x=p.x+b.tx*d,z=p.z+b.tz*d;
+      const entry=target===null||along<length/2,base=entry?offset:next.offset;
+      const run=target===null?length:ramp,delta=(target??next.offset)-base;
+      const t=Math.min(1,(entry?along:length-along)/run);
+      const lateral=base+delta*t*t*(3-2*t);
       push(x,z,b.tx,b.tz,b.width,lateral,0);
-      // Width transitions occur gradually on straights, not at a junction.
-      if(k>0&&next.offset!==offset){
-        const slope=(next.offset-offset)*6*t*(1-t)/length,h=Math.hypot(1,slope);
-        points.at(-1).tx=(b.tx-b.tz*slope)/h;
-        points.at(-1).tz=(b.tz+b.tx*slope)/h;
+      if(k>0&&t<1){
+        const slope=delta*6*t*(1-t)*(entry?1:-1)/run,h=Math.hypot(1,slope);
+        const q=points.at(-1);
+        q.tx=(b.tx-b.tz*slope)/h;
+        q.tz=(b.tz+b.tx*slope)/h;
+        q.slope=slope;
+        q.bend=Math.abs(delta*6*(1-2*t)/(run*run*h*h*h));
       }
     }
   }
@@ -95,7 +110,7 @@ function stationSites(plan,route,streets){
     ...(plan.bridges||[]),...(plan.water||[])];
   const candidates=[];
   for(const p of points){
-    if(p.curve||route.at(p.d-6).curve||route.at(p.d+6).curve)continue;
+    if(p.curve||Math.abs(p.slope||0)>.041||route.at(p.d-6).turn||route.at(p.d+6).turn)continue;
     const curb=side*(p.width/2+1.18)-p.offset;
     const x=p.x-p.tz*curb,z=p.z+p.tx*curb;
     if(objects.some(o=>{
@@ -153,9 +168,10 @@ export function compileRoadLoop(plan,direction=1){
     let lo=0,hi=points.length;
     while(lo+1<hi){const mid=(lo+hi)>>1;if(points[mid].d<=d)lo=mid;else hi=mid;}
     const a=points[lo],b=points[hi%points.length],t=(d-a.d)/((hi===points.length?length:b.d)-a.d);
+    const turn=a.curve+(b.curve-a.curve)*t;
     return {x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,
       yaw:Math.atan2(-(a.tx+(b.tx-a.tx)*t),-(a.tz+(b.tz-a.tz)*t)),
-      curve:a.curve+(b.curve-a.curve)*t};
+      turn,curve:Math.max(turn,(a.bend||0)*(1-t)+(b.bend||0)*t)};
   };
   route.stops=direction===1?stationSites(plan,route,streets):[];
   route.signal=signalLine(plan,route,direction);

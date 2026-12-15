@@ -32,6 +32,17 @@ test('Manhattan: diagonal Broadway cuts across Fifth at 23rd; follow either face
  assert.equal(isWorldWalkable(ny,{x:15,z:134}),false);
  assert.equal(isWorldWalkable(ny,{x:25,z:121}),true,'the tapered lot has no invisible rectangular wing');
 });
+test('No forecourt tree obstructs the original cross street or promenade in any first district',()=>{
+ for(const language of ['en','pt','ja','es']){
+  const nav=worldNavigation(language,'outdoors');
+  for(const x of [-26,-11,11,26]){
+   assert.equal(isWorldWalkable(nav,{x,z:-5.15}),false,language+' checked at the rendered tree position');
+  }
+  for(const z of [-3.72,-2.7,0,2.7,3.72]){
+   assert.ok(clearWorldSegment(nav,{x:-28,z},{x:28,z},.4),language+' clear across both lanes');
+  }
+ }
+});
 test('London: both Thames portals have continuous footways, bus clearance and physical decks',()=>{
  // A renderer-free canvas double. No pixel claims: these assertions measure
  // actual THREE batch transforms and road surfaces, not just plan rectangles.

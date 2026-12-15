@@ -8,5 +8,8 @@ export const stationLayout = {
   platform: {x:0,z:-38,width:25,depth:3.2},
   tracks: [-41.4,-45.4],
   shelters: [{x:-10.7,z:-24,width:2,depth:3.8},{x:10.7,z:-24,width:2,depth:3.8}],
-  streetTrees: [{x:-26,z:-2.7},{x:-12,z:-2.7},{x:12,z:-2.7},{x:26,z:-2.7}],
+  // The original road / promenade extends to |z|=4. Trees sit beyond its
+  // kerb; the inner pair also clear the A-frame boards at x=±12, z=−5.7.
+  streetTrees: [{x:-26,z:-5.15},{x:-11,z:-5.15},{x:11,z:-5.15},{x:26,z:-5.15}],
+  streetTreeScale: [1,1.21,.57],
 };

@@ -178,12 +178,11 @@ function WorldMinimap({ snapshot, language }) {
       for(const deck of plan.bridges)polygon(deck);
       // The legacy doorstep/station court is retained; beyond it the map
       // follows the same polylines as traffic, kerbs and collision tests.
-      const roads=plan.district==='osaka'?[{width:7.5,points:[[-25,0],[25,0]]}]:
-        [{width:8,points:[[0,plan.scene==='osaka'?4:-26],[0,34]]}];
       ctx.save();
       ctx.translate(px(0),pz(0));ctx.scale(w/(bounds.maxX-bounds.minX),h/(bounds.maxZ-bounds.minZ));
       ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#879598';
-      for(const r of [...roads,...plan.roads]){
+      for(const r of [...plan.arrivalWays,...plan.roads]){
+        ctx.strokeStyle=r.pedestrian?'#eadfbd':'#879598';
         ctx.lineWidth=r.width;ctx.beginPath();
         for(const [i,[x,z]] of r.points.entries()){if(i===0)ctx.moveTo(x,z);else ctx.lineTo(x,z);}
         ctx.stroke();

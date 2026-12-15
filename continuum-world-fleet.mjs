@@ -2,6 +2,7 @@ import * as T from 'three';
 import {createTokyoHatch} from './tokyo-blender-assets.mjs';
 import {carsTouch,containsCar} from './continuum-world-drive.mjs';
 import {compileRoadLoop,roadDriver} from './continuum-world-road-transit.mjs';
+import {tramScale} from './continuum-world-lisboa-tram.mjs';
 import {makeCityVehicle} from './continuum-world-city-vehicles.mjs';
 import {makeTransitStreet} from './continuum-world-transit-street.mjs';
 
@@ -37,6 +38,7 @@ function crossingStrides(people){
   const strides=[];
   for(const p of people){
     if(!p.motion?.crossing||p.motion.waiting||!p.motion.to)continue;
+    if(p.motion.retreat||p.motion.blocked>0||p.speed<.25||p.evading)continue;
     const dx=p.motion.to.x-p.x,dz=p.motion.to.z-p.z;
     const d=Math.hypot(dx,dz);
     if(d<.01)continue;
@@ -62,6 +64,7 @@ export function makeFleet(m,osaka=false,rightHand=false,plan=null,groundY=null){
     const node=service?.root||hatch(options.paint);
     if(service)root.add(node);
     poseVehicle(node,driver.state,floor,!!service);
+    service?.update(0,0,false,driver.state,0,route);
     traffic.push({driver,node,service,options});
   }
   let stops=[],vehicleModel='';
@@ -72,7 +75,7 @@ export function makeFleet(m,osaka=false,rightHand=false,plan=null,groundY=null){
     vehicleModel=vehicle.root.name;
     stops=route.stops;
     makeTransitStreet(m,root,route,tram,plan);
-    actor(route,{kind:tram?'tram':'bus',start:0,width:tram?2.66:2.88,length:7.5,cruise:tram?4.9:6.25},vehicle);
+    actor(route,{kind:tram?'tram':'bus',start:0,width:tram?tramScale.width:2.88,length:tram?tramScale.length:7.5,cruise:tram?4.9:6.25},vehicle);
     actor(route,{start:route.length*.58,cruise:6.1,paint:'#547e9b'});
     actor(returnLane,{start:returnLane.length*.26,cruise:6.6,paint:'#d1b375'});
     actor(returnLane,{start:returnLane.length*.72,cruise:6.6,paint:'#407588'});
@@ -105,6 +108,7 @@ export function makeFleet(m,osaka=false,rightHand=false,plan=null,groundY=null){
         item.driver=roadDriver(route,{...item.options,start:d});
         states[i]=item.driver.state;
         poseVehicle(item.node,states[i],floor,!!item.service);
+        item.service?.update(0,0,false,states[i],0,route);
         break;
       }
     }
@@ -145,7 +149,7 @@ export function makeFleet(m,osaka=false,rightHand=false,plan=null,groundY=null){
             people.some(q=>containsCar(next,q,.48))||strides.some(q=>containsCar(next,q,.69));
         },time);
         poseVehicle(node,p,floor,!!service);
-        if(service)service.update(dt,time,false,p,step);
+        if(service)service.update(dt,time,false,p,step,motion.route);
         else for(const wheel of node.userData.wheels)wheel.rotation.x-=step/.318;
       }
     },

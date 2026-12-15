@@ -1,3 +1,4 @@
+import {tokyoVending} from './continuum-world-plan-ja.mjs';
 import {weatherSurfaces} from './continuum-world-weather-surfaces.mjs';
 import {readableSignInk,signLettering,signContrast} from './continuum-world-signs.mjs';
 import {makeBackgroundBuilding} from './continuum-world-background-buildings.mjs';
@@ -823,20 +824,20 @@ export function makeOutdoorWorld(meshes) {
         i === 2,
       );
   }
-  for (const x of [-27, 27]) {
-    shape(root, "box", 0x9e3f35, [x, 1.04, 3.6], [0.9, 2.05, 0.65]);
-    shape(root, "box", 0x7f9aa6, [x, 1.3, 3.94], [0.69, 1.13, 0.025]);
-    sign(root, "DRINKS", [x, 1.9, 3.96], 0.7, "#cddad8", "#2b4655");
+  for (const {x,z} of tokyoVending) {
+    const cabinet=new THREE.Group();
+    cabinet.name='Tokyo drink machine';
+    cabinet.rotation.y=Math.PI;cabinet.position.set(x,-.04,z);
+    root.add(cabinet);
+    shape(cabinet, "box", 0x9e3f35, [0, 1.04, 0], [0.9, 2.05, 0.65]);
+    shape(cabinet, "box", 0x7f9aa6, [0, 1.3, .34], [0.69, 1.13, 0.025]);
+    sign(cabinet, "DRINKS", [0, 1.9, .36], 0.7, "#cddad8", "#2b4655");
     for (let y = 0.95; y < 1.8; y += 0.25)
       for (let dx = -0.24; dx < 0.3; dx += 0.16)
-        shape(
-          root,
-          "cylinder",
+        shape(cabinet, "cylinder",
           [0xd9d4bd, 0x8bbaae, 0xd2a370][Math.round(y * 10) % 3],
-          [x + dx, y, 3.98],
-          [0.04, 0.15, 0.04],
-        );
-    shape(root, "box", 0x232e33, [x, 0.36, 3.96], [0.5, 0.12, 0.025]);
+          [dx, y, .38], [0.04, 0.15, 0.04]);
+    shape(cabinet, "box", 0x232e33, [0, 0.36, .36], [0.5, 0.12, 0.025]);
   }
   // Low street clutter belongs beside the facades, away from the movement corridor.
   for (const x of [-22, -12, 12, 22]) {
@@ -854,7 +855,13 @@ export function makeOutdoorWorld(meshes) {
     }
   }
   makeStationDistrict(meshes, root);
-  stationLayout.streetTrees.forEach((point, index) => makeStreetTree(meshes, root, point.x, point.z, index + 44));
+  stationLayout.streetTrees.forEach((point, index) => {
+    const row = new THREE.Group();
+    row.position.set(point.x, 0, point.z);
+    row.scale.set(...stationLayout.streetTreeScale);
+    root.add(row);
+    makeStreetTree(meshes, row, 0, 0, index + 44);
+  });
   makeTokyoRoadMarkings(meshes, root);
   dressTokyoAtmosphere(meshes,root);
   shape(root,'box',surface('concrete',20,0x91968d),[0,-.35,-106],[110,.2,110]);

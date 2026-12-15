@@ -18,7 +18,11 @@ export const ribeiraSteps=[-17,17].flatMap(x=>[
  {...zone(x,24,11,3),y:.54},
  ...[-1,1].flatMap(side=>[
   {...zone(x,24+side*1.68,11,.36),y:.38},
-  {...zone(x,24+side*2.04,11,.36),y:.22},
+  // Return the two 16 cm treads around the ends. Extend the low
+  // transverse strip to meet the short returns without a corner gap.
+  {...zone(x,24+side*2.04,11.72,.36),y:.22},
+  {...zone(x+side*5.68,24,.36,3.72),y:.38},
+  {...zone(x+side*6.04,24,.36,4.44),y:.22},
  ]),
 ]);
 
@@ -72,10 +76,24 @@ export function addLocalFeatures({meshes,root,THREE,plan,district,makeStreetTree
    const cl=p.kind==='glass-slab';box(g,cl?(index%2?leafGlass:glass):trim,[0,h/2,0],[w-.16,h,d-.16]);
    box(g,trim,[0,1.8,0],[w-.03,3.6,d-.03]);box(g,glass,[0,1.63,d/2-.035],[w-.95,2.58,.054]);
    for(let y=4.2;y<h-.5;y+=3.08){
-     box(g,trim,[0,y,d*.5-.04],[w-.18,.125,.27]);box(g,trim,[w*.5-.043,y,0],[.24,.125,d-.22]);
-     if(!cl)box(g,glass,[0,y+1.2,d*.5-.03],[w-1.3,1.36,.08]);
+     // Avenue and alley elevations both carry louvers, glazing and projected bands.
+     for(const side of [-1,1]){
+      const face=side*(d*.5-.045),flank=side*(w*.5-.042);
+      box(g,trim,[0,y,face],[w-.18,.13,.27]);
+      box(g,trim,[flank,y,0],[.25,.13,d-.22]);
+      if(!cl){
+       box(g,glass,[0,y+1.2,face],[w-1.3,1.36,.1]);
+       for(let z=-d*.35;z<=d*.36;z+=2.55)box(g,glass,[flank,y+1.19,z],[.1,1.36,1.48]);
+      }else if((Math.floor(y/3)+index)%4===0){
+       box(g,leafGlass,[0,y+1.1,face],[w-.37,1.65,.12]);
+       box(g,leafGlass,[flank,y+1.12,0],[.12,1.61,d-.37]);
+      }
+     }
    }
-   for(let x=-w*.39;x<w*.44;x+=1.25)box(g,bronze,[x,(h+3.5)/2,d*.5-.015],[.07,h-3.5,.08]);
+   for(const side of [-1,1])for(let x=-w*.39;x<w*.44;x+=1.25)
+     box(g,bronze,[x,(h+3.5)/2,side*(d*.5-.01)],[.07,h-3.5,.10]);
+   for(const side of [-1,1])for(let z=-d*.32;z<d*.36;z+=2.08)
+     box(g,bronze,[side*(w*.5-.01),(h+3.5)/2,z],[.10,h-3.5,.08]);
    box(g,trim,[w*.16,h+.35,-1],[w*.34,.7,d*.35]);box(g,bronze,[-w*.16,h+.28,1.2],[w*.18,.55,d*.23]);
   }else{
    box(g,stucco[index%stucco.length],[0,h/2-.4,0],[w-.18,h-.8,d-.2]);
