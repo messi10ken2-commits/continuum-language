@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {worldRandom} from './continuum-world-materials.mjs';
 // Scene-owned static panoramas: no network request, video or per-frame canvas work.
 export function makeCitySkyBackdrops(meshes,district=""){
- const tokyo=district==="tokyo", osaka=district==="osaka";
+ const tokyo=["tokyo","new-york","london","sao-paulo"].includes(district), osaka=["osaka","madrid","barcelona","lisboa"].includes(district);
  const result={};
  for(const night of[false,true]){
   const material=meshes.canvasMaterial('city-sky-'+night+(!night&&district?'-'+district:''),(c,n)=>{

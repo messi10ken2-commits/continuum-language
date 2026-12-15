@@ -46,10 +46,7 @@ try{
    await page.screenshot({path:dir+'/alley.png'});assert.deepEqual(errors,[]);
    await page.close();continue;
   }
-  if(language!=='ja'){
-   assert.equal(initial.cityLoop,'false');assert.equal(await page.locator('[data-vehicle]').count(),0);
-   await page.close();continue;
-  }
+  assert.equal(initial.cityLoop,"true");
   const interact=page.locator('.cw-interact');
   await page.locator('[data-vehicle=parked]').waitFor();
   if(mobile)await interact.tap();else{await host.focus();await page.keyboard.press('e');}

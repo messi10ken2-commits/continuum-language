@@ -1,4 +1,4 @@
-import {roads, scramble, hasJapanDrive} from './continuum-world-drive.mjs';
+import {roads, scramble, hasCityDrive} from './continuum-world-drive.mjs';
 import {worldCatalog} from './continuum-world-catalog.mjs';
 import {worldRequestFor} from './continuum-world-request.mjs';
 import {worldRailRoutes} from './continuum-world-transit.mjs';
@@ -500,7 +500,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
     if(place&&!placeUnlocked(place)||districtForScene(settings.scene)!=='tokyo'&&!district?.unlocked){setDestination('tokyo_cafe');transition('outdoors',worldScenes.outdoors.spawn);}
   },[worldProfile,settings.scene]);
   const interaction = snapshot.driving ? null : worldInteraction(snapshot.scene, snapshot.position);
-  const rideAction = hasJapanDrive(language,snapshot.scene)&&(snapshot.driving||(!interaction&&snapshot.canRide));
+  const rideAction = hasCityDrive(language,snapshot.scene)&&(snapshot.driving||(!interaction&&snapshot.canRide));
   const lastRideTap=useRef(-Infinity);
   const toggleRide=()=>{
     if(!ready||paused||!rideAction||performance.now()-lastRideTap.current<300)return;

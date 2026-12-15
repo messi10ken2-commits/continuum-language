@@ -6,9 +6,9 @@ import {tokyoLots,streets,avenues,roads,containsCar,evadeCar} from './continuum-
 
 import {occupiedGlass,glazeTower} from './continuum-world-bays.mjs';
 
-function makeTenantAtlas(m){
+function makeTenantAtlas(m,profile){
  const mat=m.canvasMaterial('shibuya-tenant-atlas',(ctx,size)=>{
-   const names=['みらい書房','渋谷通り','星空レコード','映画館','花の市場','珈琲店','青空カメラ','ラーメン',
+   const names=profile?.tenants||['みらい書房','渋谷通り','星空レコード','映画館','花の市場','珈琲店','青空カメラ','ラーメン',
      '旅行案内所','たこ焼き','夜の喫茶室','いろは薬局','東口 →','← 西口','↑ あさひ駅','渋谷中央通り'];
    names.forEach((name,i)=>{
      const x=i%2*512,y=Math.floor(i/2)*128;
@@ -28,9 +28,9 @@ function makeTenantAtlas(m){
    face.position.set(x,y,z);face.rotation.y=yaw;face.castShadow=false;
  };
 }
-export function makeShibuya(m,makePerson){
+export function makeShibuya(m,makePerson,profile){
  const root=new T.Group(),staticArt=new T.Group(),rainGlints=new T.Group(),resources=new Set();
- root.name='Shibuya · South Loop';root.add(staticArt,rainGlints);
+ root.name=profile?.district||'Shibuya · South Loop';root.add(staticArt,rainGlints);
  const box=(color,x,y,z,w,h,d,group=staticArt)=>{
    const obj=m.shape(group,'box',color,[x,y,z],[w,h,d]);obj.castShadow=false;return obj;
  };
@@ -62,7 +62,7 @@ export function makeShibuya(m,makePerson){
      const arm=new T.Group();arm.position.set(x,0,z);arm.rotation.y=turn;staticArt.add(arm);
      for(let i=-5;i<=5;i++)stripe(arm,i,major,turn);
    }
-   if(major)for(const angle of [Math.PI/4,-Math.PI/4]){
+   if(major&&!profile)for(const angle of [Math.PI/4,-Math.PI/4]){
      const arm=new T.Group();arm.position.set(x,0,z);arm.rotation.y=angle;staticArt.add(arm);
      for(let i=-10;i<=10;i++)if(Math.abs(i)>1)box(white,0,.034,i*.81,2.45,.012,.4,arm);
    }
@@ -82,7 +82,7 @@ export function makeShibuya(m,makePerson){
    box(white,x,.033,z,2.6,.01,.105);
    for(const s of [-1,1])box(yellow,x,.028,z+s*(z===120?8.3:6.3),4.98,.014,.31);
  }
- const sign=makeTenantAtlas(m),glass=occupiedGlass(m);
+ const sign=makeTenantAtlas(m,profile),glass=occupiedGlass(m);
  const register=group=>group.traverse(obj=>{if(obj.userData.tokyoAsset){resources.add(obj.geometry);resources.add(obj.material);}});
  // One batch per mesh per design, reusing Blender geometry. Background towers
  // have no independent materials/shadows or per-frame matrix updates.
@@ -92,7 +92,7 @@ export function makeShibuya(m,makePerson){
    register(tower);
    const matrices=lots.map(({x,z,turn},i)=>{
      const pivot=new T.Group();pivot.position.set(x,.015,z);pivot.rotation.y=turn;
-     const sy=.76+((i*5+variant)%7)*.08;pivot.scale.y=sy;
+     const sy=.76+((i*5+variant)%7)*.08;pivot.scale.y=sy*(profile?.height??1);
      staticArt.add(pivot);
      sign(pivot,(i*5+variant*4)%12,0,3.45,5.025,7.65,.8);
      // Small shops on the lane: layered eaves, frosted edge, split entrance,
@@ -109,7 +109,7 @@ export function makeShibuya(m,makePerson){
      pivot.updateMatrix();return pivot.matrix.clone();
    });
    const close=[];
-   const finishes=[0xffffff,0xd8c6af,0xabc4d5,0xb4b6bb].map(c=>new T.Color(c));
+   const finishes=(profile?.finishes??[0xffffff,0xd8c6af,0xabc4d5,0xb4b6bb]).map(c=>new T.Color(c));
    const finish=i=>finishes[((Math.imul(lots[i].x|0,37)^Math.imul(lots[i].z|0,83))>>>0)%finishes.length];
    tower.children.forEach(mesh=>{
      const instanced=new T.InstancedMesh(mesh.geometry,mesh.material,lots.length);
@@ -124,7 +124,7 @@ export function makeShibuya(m,makePerson){
    batches.push({lots,matrices,close,far,finish,neutral:finishes[0]});
  }
  // Restrained neon, lit at the source with narrow broken wet-road glints.
- const colors=[0x72deed,0xf76b8f,0xffc26f];
+ const colors=profile?.lights??[0x72deed,0xf76b8f,0xffc26f];
  const tubes=colors.map((color,i)=>{
    const material=m.special('shibuya-tube-'+i,{color,emissive:color,roughness:.36});
    material.userData.tokyoNight={day:.08,night:1.75};return material;
@@ -192,7 +192,7 @@ export function makeShibuya(m,makePerson){
    Object.assign(lamp.userData,{worldLamp:true,worldLampDistance:7,worldLampIntensity:13});root.add(lamp);
  }
  m.batch(staticArt);m.batch(rainGlints);rainGlints.visible=false;
- const fleet=makeFleet(m);root.add(fleet.root);
+ const fleet=makeFleet(m,false,!!profile&&profile.district!=='london');root.add(fleet.root);
  const walkers=[
    [-9,-9,9,9],[-9,9,9,-9],[-8,-38,-8,-15],[8,15,8,42],[-53,-8,-16,-8],[18,8,49,8],
  ].slice(0,m.physical?6:4).map(([x0,z0,x1,z1],i)=>{
