@@ -51,6 +51,10 @@ export function makeShibuya(m,makePerson,profile){
  const dark=0x26333c,white=0xe4e3d2,yellow=0xe0b54c,steel=0x58656a;
  const pavement=m.surface('paving',[88,90],0xbabbbc);
  box(pavement,0,-.089,122,188,.2,176);
+ if(profile){
+   box(pavement,0,-.09,226,200,.2,32);
+   for(const side of [-1,1])box(pavement,side*110,-.09,122,32,.2,176);
+ }
  const asphalt=m.surface('asphalt',[4,40],0xc2c9d0);
  for(const [i,r] of roads.entries()){
    if(!i)continue;

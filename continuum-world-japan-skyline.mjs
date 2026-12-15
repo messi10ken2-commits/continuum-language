@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // Backdrop only: no walk targets, collisions, shadows, or per-frame transforms.
-export function japanSkylinePlan(osaka) {
+export function japanSkylinePlan(osaka,streetProfile) {
  const blocks=[], random=(()=>{let n=osaka?154219:48751;return ()=>((n=Math.imul(n,1664525)+1013904223|0)>>>0)/4294967296;})();
  const centerZ=osaka?0:64, left=osaka?47:105, front=osaka?48:157;
  for(let row=-12;row<=12;row++)for(let col=-12;col<=12;col++){
@@ -13,6 +13,15 @@ export function japanSkylinePlan(osaka) {
   const width=6+random()*5, length=6+random()*5;
   const height=5+Math.pow(random(),2.35)*(osaka?32:54)+Math.min(depth,2.8)*1.2;
   blocks.push({x,z,width,length,height,family:Math.floor(random()*4),roof:height>13&&random()<.62});
+ }
+ // The standard panorama leaves the centre column and every sixth row free.
+ // Frame the three southbound vanishing points behind the pedestrian boundary.
+ if(streetProfile){
+   for(let row=0;row<2;row++)for(let i=-8;i<=8;i++){
+     const x=i*12+row*6,z=222+row*16+random()*2;
+     blocks.push({x,z,width:11+random(),length:9,height:10+row*14+random()*21,
+       family:(i+8+row)%4,roof:(i+row)%3!==0});
+   }
  }
  return blocks;
 }
@@ -56,9 +65,9 @@ export function japanSkylineTreePositions(osaka) {
  }
  return trees;
 }
-export function makeJapanSkyline(osaka) {
+export function makeJapanSkyline(osaka,streetProfile) {
  const root=new THREE.Group();root.name='Japanese skyline · background only';
- const blocks=japanSkylinePlan(osaka), atlas=makeAtlas();
+ const blocks=japanSkylinePlan(osaka,streetProfile), atlas=makeAtlas();
  const material=new THREE.MeshStandardMaterial({map:atlas,color:0xe2e6e4,roughness:.91,metalness:0});
  const matrix=new THREE.Matrix4(), geometries=[], materials=[material];
  const set=(mesh,i,x,y,z,w,h,d)=>{matrix.makeScale(w,h,d);matrix.setPosition(x,y,z);mesh.setMatrixAt(i,matrix);};

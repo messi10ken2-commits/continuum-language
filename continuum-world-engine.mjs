@@ -115,7 +115,7 @@ export async function createWorldEngine(
       if(!signal.aborted){
         south=makeShibuya(meshes,makeWorldPerson,environment.userData.streetProfile);
         const profile=environment.userData.streetProfile;
-        japanSkyline=makeJapanSkyline(false);
+        japanSkyline=makeJapanSkyline(false,profile);
         japanSkyline.root.scale.y=profile.height;
         japanDayShade=createJapanDayShade(false,profile);
       }
