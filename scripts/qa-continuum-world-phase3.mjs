@@ -69,8 +69,30 @@ try{
   async function walk(key,axis,value,greater){
    const start=JSON.parse(await page.locator('.cw-renderer').getAttribute('data-position'));
    const timeout=Math.max(25000,Math.ceil(Math.abs(start[axis]-value)*3000));
+   // Software WebGL can advance the outdoor bank by only 5-7 m in 25 s.
+   // Keep the original inactivity deadline. Extend it only after measured
+   // forward progress, never beyond 10 s/m (2 min absolute outdoor limit).
+   const outdoor=await page.locator('.cw-world').getAttribute('data-scene')==='osaka';
+   const deadline=Date.now()+(outdoor?Math.min(120000,Math.max(timeout,Math.ceil(Math.abs(start[axis]-value)*10000))):timeout);
+   let previous=start[axis];
    await page.locator('.cw-renderer').focus();await page.keyboard.down(key);
-   try{await page.waitForFunction(({axis,value,greater})=>{const p=JSON.parse(document.querySelector('.cw-renderer').dataset.position);return greater?p[axis]>value:p[axis]<value;},{axis,value,greater},{timeout});}catch(error){console.log('Walk failed',key,await page.locator('.cw-renderer').getAttribute('data-position'));throw error;}finally{await page.keyboard.up(key);await page.waitForTimeout(350);}
+   try{
+    for(;;){
+     try{
+      await page.waitForFunction(({axis,value,greater})=>{
+       const p=JSON.parse(document.querySelector('.cw-renderer').dataset.position);
+       return greater?p[axis]>value:p[axis]<value;
+      },{axis,value,greater},{timeout:Math.max(1,Math.min(timeout,deadline-Date.now()))});
+      break;
+     }catch(error){
+      const p=JSON.parse(await page.locator('.cw-renderer').getAttribute('data-position'));
+      const progress=(p[axis]-previous)*(greater?1:-1);
+      console.log('Walk checkpoint',name,width,key,start,p,value,progress);
+      if(!outdoor||error.name!=='TimeoutError'||!(progress>.25)||Date.now()>=deadline)throw error;
+      previous=p[axis];
+     }
+    }
+   }finally{await page.keyboard.up(key);await page.waitForTimeout(350);}
   }
   await walk('KeyD','x',4.65,true);await walk('KeyW','z',-11.7,false);await walk('KeyD','x',7.95,true);
   await page.screenshot({path:new URL(name+'-'+width+'-shinkansen-platform.png',dir).pathname});
