@@ -8,7 +8,8 @@ import {dressCafeExterior} from './continuum-world-cafe.mjs';
 import * as THREE from "three";
 import { dressHoshiExterior } from "./continuum-world-konbini.mjs";
 import { makeStationDistrict } from "./continuum-world-station.mjs";
-import { stationLayout } from "./continuum-world-station-layout.mjs";
+import {walkTread} from './continuum-world-ground.mjs';
+import { parkBenches, parkTrees, stationLayout } from "./continuum-world-station-layout.mjs";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
@@ -689,32 +690,31 @@ export function makeOutdoorWorld(meshes) {
   shape(root, "box", surface("paving", [45, 50]), [0, -0.18, -3], [90, 0.3, 100]);
   shape(root, "box", surface("asphalt", [8 / 3, 86 / 3]), [0, -0.005, -3], [8, 0.06, 86]);
   shape(root, "box", surface("asphalt", [86 / 3, 8 / 3]), [0, 0.002, 0], [86, 0.06, 8]);
+  // Cast granite kerbs run all the way down to the paving. The old pair of
+  // suspended rails left a visible gap down the centre and under the ends.
+  const kerb=surface("concrete",6,0xaaa99f);
   for (const side of [-1, 1]) {
-    // End the kerbs before the intersection, with lowered sections at both
-    // zebra crossings. Neither a tactile strip nor a drain crosses the lane.
-    for (const x of [side * 4.12, side * 4.35]) {
-      for (const [a, b] of [[-13, -8.18], [-5.02, -4.06], [4.06, 5.02], ...(side===-1?[[8.18,14],[22.8,34]]:[[8.18,34]])])
-        shape(root, "box", 0xbdbbb1, [x, 0.045, (a+b)/2], [0.12, 0.1, b-a]);
-    }
-    for (const z of [side * 4.12, side * 4.35]) {
-      for (const [a, b] of [[-39, -4.41], [4.41, 39]])
-        shape(root, "box", 0xbdbbb1, [(a+b)/2, 0.045, z], [b-a, 0.1, 0.12]);
-    }
+    // Keep both zebra ramps and the western station bay dropped.
+    const offset=side*4.235;
+    for (const [a,b] of [[-13,-8.18],[-5.02,-4.06],[4.06,5.02],...(side===-1?[[8.18,14],[22.8,34]]:[[8.18,34]])])
+      walkTread(shape(root,"box",kerb,[offset,.03,(a+b)/2],[.35,.13,b-a]));
+    for (const [a,b] of [[-39,-4.41],[4.41,39]])
+      walkTread(shape(root,"box",kerb,[(a+b)/2,.03,offset],[b-a,.13,.35]));
     for (const [a, b] of [[-13, -4.06], ...(side===-1?[[4.06,14],[22.8,34]]:[[4.06,34]])]) {
       shape(root, "box", surface("tile", 18, 0xd2ba65),
-        [side * 5.3, 0.055, (a+b)/2], [0.4, 0.035, b-a]);
+        [side * 5.3, 0.0185, (a+b)/2], [0.4, 0.108, b-a]);
     }
     // The western kerb drops at the station bay, routing the tactile path around it.
     if (side===-1) {
       const tile=surface('tile',5,0xd2ba65);
-      shape(root,'box',tile,[-6.86,.055,18.4],[.4,.035,8.8]);
-      for (const z of [14.2,22.6]) shape(root,'box',tile,[-5.98,.055,z],[1.36,.035,.4]);
+      shape(root,'box',tile,[-6.86,.0185,18.4],[.4,.108,8.8]);
+      for (const z of [14.2,22.6]) walkTread(shape(root,'box',tile,[-5.98,.0185,z],[1.36,.108,.4]));
     }
     for (let z = -10; z < 34; z += 5) {
       if (Math.abs(z) <= 5) continue;
-      shape(root, "box", 0xe8e4d6, [side * 3.7, 0.045, z], [0.08, 0.015, 2.6]);
+      shape(root, "box", 0xe8e4d6, [side * 3.7, 0.028, z], [0.08, 0.008, 2.6]);
       if(side===-1 && z>=14 && z<=22.8)continue;
-      shape(root, "box", 0x2d383b, [side * 4.2, 0.087, z], [0.25, 0.02, 0.6]);
+      walkTread(shape(root, "box", 0x2d383b, [side * 4.2, 0.087, z], [0.25, 0.02, 0.6]));
       for (let i = 0; i < 5; i++)
         shape(
           root,
@@ -729,8 +729,8 @@ export function makeOutdoorWorld(meshes) {
         root,
         "box",
         0xe1dfd2,
-        [-3 + i, 0.043, side * 6.6],
-        [0.5, 0.015, 3],
+        [-3 + i, 0.028, side * 6.6],
+        [0.5, 0.008, 3],
       );
     }
   }
@@ -770,36 +770,26 @@ export function makeOutdoorWorld(meshes) {
     [3, 0.06, 17],
   );
   sign(root, "さくら公園", [23, 1.55, 8], 2.6, "#374840");
-  for (const [i, [x, z]] of [
-    [12, 21],
-    [25, 20],
-    [25, 11],
-    [-7, -19],
-    [-9, 10],
-    [-9, 25],
-    [8, 27],
-    [-16, 28],
-    [8, 7],
-  ].entries())
+  for (const [i, {x,z}] of parkTrees('tokyo').entries())
     makeStreetTree(meshes, root, x, z, i);
-  for (const z of [13, 22]) {
+  for (const {x:center,z,width} of parkBenches('tokyo')) {
     for (let i = 0; i < 5; i++)
       shape(
         root,
         "box",
         "wood",
-        [24, 0.48, z - 0.3 + i * 0.14],
-        [2, 0.055, 0.1],
+        [center, 0.48, z - 0.3 + i * 0.14],
+        [width, 0.055, 0.1],
       );
     for (let i = 0; i < 3; i++)
       shape(
         root,
         "box",
         "wood",
-        [24, 0.85 + i * 0.12, z + 0.36],
-        [2, 0.08, 0.055],
+        [center, 0.85 + i * 0.12, z + 0.36],
+        [width, 0.08, 0.055],
       );
-    for (const x of [23.25, 24.75]) {
+    for (const x of [center-.75, center+.75]) {
       shape(root, "box", 0x374044, [x, 0.23, z], [0.055, 0.46, 0.6]);
       shape(root, "box", 0x374044, [x, 0.7, z + 0.4], [0.055, 0.9, 0.055]);
     }

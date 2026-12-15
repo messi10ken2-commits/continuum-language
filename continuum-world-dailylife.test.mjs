@@ -279,3 +279,26 @@ test('Real service fleets and residents share crossings, kerbs and boarding stop
     fleet.dispose();meshes.dispose();
   }
 });
+
+test('A pedestrian caught between the two turning lanes gives the Lisbon tram room to leave',()=>{
+  const program=createStreetProgram(find('lisboa'));
+  const p=program.actors.find(p=>p.motion);
+  program.actors=[p];
+  const motion={crossing:true,retreat:true,waiting:false,from:{x:-54.86,z:149.02},to:{x:-54.86,z:162.98}};
+  Object.assign(p,{active:true,x:-54.71915,z:155.81874,yaw:-.02,motion,schedule:'all',hold:0,speed:0});
+  const vehicles=[
+    {vehicle:true,kind:'tram',width:2.54,length:8.385,x:-52.43954,z:158.03903,yaw:-1.74387,curve:.034},
+    {vehicle:true,x:-59.2952,z:156.8292,yaw:-2.04332,curve:.123,width:1.94,length:4.26},
+    {vehicle:true,x:-55.20925,z:154.27595,yaw:1.57132,curve:.124,width:1.94,length:4.26},
+  ];
+  const advance=streetMotion(program);
+  let gap=0;
+  for(let i=0;i<24;i++){
+    const prior={x:p.x,z:p.z};
+    advance(.1,{hour:15,vehicles},i*.1);
+    assert.ok(distance(prior,p)<.4);
+    assert.equal(vehicles.some(v=>containsCar(v,p,.25)),false);
+    if(!vehicles.some(v=>containsCar(v,p,.54)))gap++;
+  }
+  assert.ok(gap>0,'the clearance must allow a vehicle to leave the bend');
+});

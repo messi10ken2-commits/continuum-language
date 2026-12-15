@@ -1,6 +1,7 @@
 // Metres, +Z south. Geometry shared by navigation, curb dressing, crossings,
 // transit, building footprints and the map. A rotation is THREE.rotation.y.
 import {serviceWings} from './continuum-world-yard-data.mjs';
+import {groveSites} from './continuum-world-groves.mjs';
 const clamp01 = n => Math.max(0, Math.min(1, n));
 const pavement = 2.5;
 const key = p => Math.round(p.x*100) + ':' + Math.round(p.z*100);
@@ -225,6 +226,28 @@ function courtWings(plan) {
   }
   return wings;
 }
+// Published groves are chosen around the existing routes. Keep a second
+// geometric gate: if an authored building/paving changes, omit that tree.
+function reserveCourtyardTrees(plan){
+ const placed=[];
+ const giveWay=[...plan.water,...plan.bridges,...plan.steps??[],...plan.landmarks,...plan.blocks];
+ const pathRuns=[...plan.sidewalkPairs,...plan.crossings].map(({a,b})=>({
+  a,b,tx:(b.x-a.x)/Math.hypot(b.x-a.x,b.z-a.z),
+  tz:(b.z-a.z)/Math.hypot(b.x-a.x,b.z-a.z),length:Math.hypot(b.x-a.x,b.z-a.z),
+ }));
+ for(const [index,[x,z,crown,lawn]] of (groveSites[plan.district]||[]).entries()){
+  const tree={x,z,width:.52,depth:.52,kind:'tree',grove:true,crown,
+   turn:0,lawn:!!lawn,seed:4933+83*index+Math.round(Math.abs(x*z*5.83))};
+  if(Math.abs(x)>86-crown||z>206-crown||z<34+crown||
+    streetDistance(plan,x,z)<crown+.6||giveWay.some(o=>inFootprint(o,x,z,crown+.2))||
+    plan.obstructions.some(o=>inFootprint(o,x,z,.73))||
+    !tree.lawn&&plan.noBuild.some(o=>inFootprint(o,x,z,.71))||
+    pathRuns.some(s=>segmentDistance(s,x,z)<1.12)||
+    placed.some(g=>Math.hypot(x-g.x,z-g.z)<4.33))continue;
+  placed.push(tree);
+ }
+ return placed;
+}
 export function compileCity(source,{district,scene,language,park,plazas=[]}) {
   const plan={blocks:[],exclusions:[],noBuild:[],landmarks:[],water:[],bridges:[],
     ...source,district,id:district,language,scene,park:source.park||park,pavement};
@@ -239,5 +262,7 @@ export function compileCity(source,{district,scene,language,park,plazas=[]}) {
   plan.furniture=furniture(plan);
   plan.obstructions.push(...plan.furniture);
   plan.sidewalkPairs=sidewalks(plan);
+  const trees=reserveCourtyardTrees(plan);
+  plan.furniture.push(...trees);plan.obstructions.push(...trees);
   return plan;
 }

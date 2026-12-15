@@ -20,7 +20,8 @@ export function makeStreetLife(options){
   const maxTris=light?19800:29700;
   const maxVertices=light?23600:34400;
   const bodies=streetBatch('Moving residents',maxVertices,physical);
-  const shadows=streetShadows(capacity);
+  const shadows=streetShadows(capacity+24);
+  const rig={look:{height:1},x:0,z:0,y:0,yaw:0,distanceSq:0};
   const plaza=makePlaza(district,ground,physical);
   root.add(bodies.mesh,shadows.mesh);
   if(plaza)root.add(plaza.mesh);
@@ -73,6 +74,16 @@ export function makeStreetLife(options){
     // Fixed outdoor sun used in continuum-world-engine. No moving shadow
     // maps, and no midday streaks under umbrellas, rain or night lighting.
     const sunHeight=hour>=6&&hour<19&&!state.wet?(district==='osaka'?27:23):0;
+    // Use the same projected sun lobes on the close skinned rigs and the
+    // learner, even on a phone with no realtime shadow map. Never burn the
+    // shadow into a water panel or a neighbouring terrace.
+    if(sunHeight&&state.casters)for(let i=0;i<state.casters.length&&i<24;i++){
+      const o=state.casters[i];
+      if(!o?.visible)continue;
+      rig.x=o.position.x;rig.z=o.position.z;rig.y=o.position.y;rig.yaw=o.rotation.y;
+      rig.distanceSq=(position.x-rig.x)**2+(position.z-rig.z)**2;
+      if(rig.distanceSq<24*24)shadows.add(rig,sunHeight,ground,true);
+    }
     for(const p of near){
       const count=stats.rendered;
       const used=bodies.triangles+shadows.triangles+(plaza?.triangles||0);

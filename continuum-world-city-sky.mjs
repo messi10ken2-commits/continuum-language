@@ -4,14 +4,14 @@ import {worldRandom} from './continuum-world-materials.mjs';
 // The district changes the air, not just the windows. Warm directional light is
 // balanced by cool shade. Equal day/night settings still mean equal local time.
 const air={
- tokyo:      ['#325f91','#87b2d5','#e2daca',0xffe2bf,0xc1e0ff,0xb9a291],
- osaka:      ['#37688d','#9abcd6','#eedac5',0xffd6ac,0xc6def1,0xb79786],
+ tokyo:      ['#325f91','#87b2d5','#cbd6dd',0xffe2bf,0xc1e0ff,0xb9a291],
+ osaka:      ['#37688d','#9abcd6','#d6dadd',0xffd6ac,0xc6def1,0xb79786],
  'new-york': ['#305e95','#7fafd9','#cddce0',0xffebce,0xc9e3fc,0xb8a595],
  london:     ['#536d88','#a6bfd4','#d9dfdf',0xffefdc,0xc9def4,0xb2aba2],
- madrid:     ['#265e9b','#73b0df','#f2e0c5',0xffdfa9,0xc7e0f6,0xc6a680],
- barcelona:  ['#2562a0','#77b7df','#e2e3d4',0xffe1ae,0xc2e2f8,0xbda88d],
- 'sao-paulo':['#355d8e','#91b1ca','#e3dbce',0xffe7bc,0xc1e0ef,0xa5a28b],
- lisboa:     ['#2c649b','#79b6db','#e8e0ca',0xffe4b8,0xc0dff5,0xc8ae92],
+ madrid:     ['#265e9b','#73b0df','#e1ddd5',0xffdfa9,0xc7e0f6,0xc6a680],
+ barcelona:  ['#2562a0','#77b7df','#d9e1de',0xffe1ae,0xc2e2f8,0xbda88d],
+ 'sao-paulo':['#355d8e','#91b1ca','#cfd9df',0xffe7bc,0xc1e0ef,0xa5a28b],
+ lisboa:     ['#2c649b','#79b6db','#d9dfdb',0xffe4b8,0xc0dff5,0xc8ae92],
 };
 export function cityAir(district){
  const [zenith,low,horizon,sun,fill,ground]=air[district]||air.tokyo;

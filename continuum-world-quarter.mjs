@@ -4,6 +4,7 @@ import {markStationBay} from './continuum-world-station-service.mjs';
 import {makeFleet} from './continuum-world-fleet.mjs';
 import {occupiedGlass} from './continuum-world-bays.mjs';
 import {makeStreetTree} from './continuum-world-street-art.mjs';
+import {makeCourtyardTree} from './continuum-world-groves.mjs';
 import {makeStreetSurfaces} from './continuum-world-streetwork.mjs';
 import {makeFrontages} from './continuum-world-streetfronts.mjs';
 import {dressLocalStreets} from './continuum-world-layout.mjs';
@@ -45,6 +46,11 @@ function streetFurniture(m,root,plan,profile){
     const base=new T.Group();
     base.position.set(p.x,.075,p.z);base.rotation.y=p.turn;root.add(base);
     const rng=worldRandom(p.seed);
+    if(p.grove){
+      base.position.y=p.lawn?(plan.district==='sao-paulo'?.041:.058):.006;
+      makeCourtyardTree(m,base,p,rng,{foliage,bark,rainIron});
+      continue;
+    }
     if(p.kind==='light'){
       const h=5.9+rng()*1.15;
       m.shape(base,'box',steel,[0,h/2,0],[.115,h,.115]);
@@ -104,12 +110,17 @@ function streetWalkers(m,makePerson,nav,root,ground){
     walkers.push({actor,from:link.a,to:link.b,hold:i*.65});
   }
   const hazards=()=>walkers.filter(w=>w.actor.root.visible).map(w=>w.actor.root.position);
-  function update(dt,time,reduced,driver,player,vehicles) {
+  function update(dt,time,reduced,driver,player,vehicles,people) {
     for(const [i,p] of walkers.entries()){
       const body=p.actor.root,loc=body.position;
-      const nearby=Math.hypot(loc.x-player.x,loc.z-player.z)<(m.physical?79:52);
+      const nearby=Math.hypot(loc.x-player.x,loc.z-player.z)<(m.physical?56:52);
       const occupied=q=>containsCar(driver,q,.74)||vehicles.some(v=>containsCar(v,q,.66));
-      body.visible=nearby&&(body.visible||!occupied(loc));
+      // Keep the detailed walkers and the ambient residents in one queue.
+      // Wait behind someone, not on top of them, even when returning from LOD.
+      const meets=q=>people.some(v=>(q.x-v.x)**2+(q.z-v.z)**2<.69**2);
+      // Let the nearby contact set catch up after a city/camera jump.
+      body.visible=nearby&&(body.visible||(p.inRange&&!occupied(loc)&&!meets(loc)));
+      p.inRange=nearby;
       if(!body.visible)continue;
       const dodge=!reduced&&evadeCar(loc,driver,dt,q=>isWorldWalkable(nav,q,.38)&&!vehicles.some(v=>containsCar(v,q,.82)));
       if(dodge){
@@ -122,6 +133,11 @@ function streetWalkers(m,makePerson,nav,root,ground){
       let step=p.hold||reduced?0:Math.min(length,(1.03+.12*(i%3))*dt);
       const next={x:loc.x+dx/length*step,z:loc.z+dz/length*step};
       if(!isWorldWalkable(nav,next,.35)||occupied(next)||Math.hypot(next.x-player.x,next.z-player.z)<1.1)step=0;
+      if(step&&meets(next)){
+        p.held=(p.held||0)+dt;
+        if(p.held>1.2){[p.to,p.from]=[p.from,p.to];p.hold=.42;p.held=0;}
+        step=0;
+      }else p.held=0;
       if(step)loc.set(next.x,ground(next.x,next.z),next.z);
       else loc.y=ground(loc.x,loc.z);
       const delta=Math.atan2(dx,dz)-body.rotation.y;
@@ -154,7 +170,7 @@ export function makeQuarter(m,makePerson,navigation,environment){
     hazards:()=>[...walkers.hazards(),...fleet.hazards()],
     update(dt,time,reduced,driver,player,wet,night,travel,people){
       local?.update?.(dt,time,reduced);
-      walkers.update(dt,time,reduced,driver,player,fleet.hazards());
+      walkers.update(dt,time,reduced,driver,player,fleet.hazards(),people);
       fleet.update(dt,time,reduced,driver,player,wet,night,travel,[...people,...walkers.hazards()]);
     },
     dispose(){

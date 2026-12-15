@@ -20,7 +20,7 @@ import {cityCraft,makeCityBuilding} from './continuum-world-city-craft.mjs';
 import {makeCityInterior} from './continuum-world-city-interiors.mjs';
 import {barcelonaCourt} from './continuum-world-plan-es.mjs';
 import {makeDistrictLandmarks} from './continuum-world-district-landmarks.mjs';
-import {stationLayout,stationSurfaces} from './continuum-world-station-layout.mjs';
+import {parkBenches,parkTrees,stationLayout,stationSurfaces} from './continuum-world-station-layout.mjs';
 function landmark(root,meshes,city){
  const {shape,surface,sign}=meshes,b=(m,p,s)=>shape(root,'box',m,p,s),stone=surface('stone',5,0xb9ae96),metal=surface('metal',3,0x4c616a);
  if(city.id==='new-york'){
@@ -69,8 +69,11 @@ function foreground(c,city,secondary){
   }
   for(const p of stationLayout.shelters){b(d.metal,[p.x,1.35,p.z],[p.width,2.7,.12]);b(d.roof,[p.x,2.8,p.z],[p.width,.12,p.depth]);}
   // The established pocket-park interaction remains clear, with city-owned planting.
-  for(const x of[24,27])for(const z of[10,22])city.id==='sao-paulo'?palm(c,x,z):makeStreetTree(c.meshes,c.root,x,z,x+z);
-  for(const side of[-1,1]){b(d.accent,[22,.47,16+side*2.2],[3.6,.12,.7]);for(const x of[20.5,23.5])b(d.metal,[x,.2,16+side*2.2],[.1,.4,.5]);}
+  for(const {x,z} of parkTrees(city.id))city.id==='sao-paulo'?palm(c,x,z):makeStreetTree(c.meshes,c.root,x,z,x+z);
+  for(const {x,z,width,depth} of parkBenches(city.id)){
+   b(d.accent,[x,.47,z],[width,.12,depth]);
+   for(const offset of [-1.5,1.5])b(d.metal,[x+offset,.2,z],[.1,.4,.5]);
+ }
  }else{
   // Blocked medians become planted courts; waterfronts belong to each city plan.
   for(const z of[-14.5]){b(city.id==='barcelona'?0xb8b39b:d.trim,[0,.18,z],[8,.36,21]);for(const zz of[z-7,z,z+7]){if(city.id==='barcelona')makeStreetTree(c.meshes,c.root,0,zz,zz+50);else{b(0x577b51,[0,.46,zz],[6,.25,3]);for(const x of[-2,2])c.ball(0x617c53,[x,.8,zz],[.8,.5,1]);}}}

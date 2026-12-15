@@ -1,3 +1,5 @@
+import {coachPanels,coachFinish,coachContact} from './continuum-world-coach-panels.mjs';
+import {cabinRiders,serviceTailLamp} from './continuum-world-cabin-riders.mjs';
 import * as THREE from 'three';
 import {makeLisboaTram} from './continuum-world-lisboa-tram.mjs';
 
@@ -14,6 +16,8 @@ const liveries={
   lisboa:     [0xe6b421,0x6b4835,'28 · CENTRO'],
 };
 
+export const busAxles=Object.freeze({front:1.08,rear:2.15});
+
 export function makeCityVehicle(meshes,city){
   const root=new THREE.Group(),double=city.id==='london',tram=city.id==='lisboa';
   const [color,stripe,title]=liveries[city.id];
@@ -21,30 +25,37 @@ export function makeCityVehicle(meshes,city){
   root.name=double?'London double decker':city.id+' · local bus';
   root.userData.movingActor=true;
   const b=(m,p,s,parent=root)=>meshes.shape(parent,'box',m,p,s);
-  const paint=meshes.special('local-vehicle-paint-'+city.id,{color,roughness:.32,metalness:.31});
+  const {paint,glass}=coachFinish(meshes,city.id,color);
   const cream=meshes.special('local-vehicle-cream',{color:0xe6decc,roughness:.5});
   const dark=meshes.special('local-vehicle-cabin',{color:0x293735,roughness:.85});
-  const glass=meshes.special('local-vehicle-glass',{color:0x85a7b1,transparent:true,opacity:.36,depthWrite:false,roughness:.14,metalness:.3});
   const trim=meshes.surface('metal',2,0x777f7b),seat=0x455770;
   const frontLamp=meshes.special('service-headlamp',{color:0xf6efcf,emissive:0xffe1ad,emissiveIntensity:.15});
   frontLamp.userData.tokyoNight={day:.15,night:1.3};
   if(tram)return makeLisboaTram(meshes,{paint,cream,dark,glass,trim,frontLamp,title});
+  const tail=serviceTailLamp(meshes,root);
+  const panels=coachPanels(meshes,root,city.id,color,stripe,title);
   const height=double?4.10:2.94;
   b(dark,[0,.425,0],[2.25,.15,6.7]);
-  b(paint,[0,.89,0],[2.29,.806,6.96]);
-  b(dark,[0,1.31,0],[2.36,.08,6.97]);
+  // The open door reveals a recessed vestibule, not a painted wall.
+  const spans=(side,length)=>side===boarding?[[-length/2,1.54],[2.68,length/2]]:[[-length/2,length/2]];
+  b(dark,[-boarding*.19,.63,0],[1.91,.30,6.96]);
+  b(paint,[-boarding*1.105,.89,0],[.08,.806,6.96]);
+  for(const [a,z] of spans(boarding,6.96))b(paint,[boarding*1.105,.89,(a+z)/2],[.08,.806,z-a]);
+  function band(side,mat,x,y,h,length){
+    for(const [a,z] of spans(side,length)){
+      const strip=meshes.shape(root,'plane',mat,[side*x,y,(a+z)/2],[z-a,h,1]);
+      strip.rotation.y=side*Math.PI/2;
+    }
+  }
   if(double)b(dark,[0,2.72,0],[2.32,.12,6.97]);
 
   // Transparent glazing looks through to the opposite street, seats, seated
   // figures and the driver's cabin. Nobody stands in the boarding doorway.
-  const passengers=({x,y,z},j)=>{
-    b(j%2?seat:stripe,[x,y+.28,z],[.38,.51,.30]);
-    meshes.shape(root,'sphere',j%2?0xa67354:0xd6a37d,[x,y+.65,z+.03],[.13,.162,.128]);
-    meshes.shape(root,'hair',dark,[x,y+.71,z+.02],[.137,.129,.135]);
-  };
+  const seats=[];
   for(const side of [-1,1]){
+    b(dark,[side*.71,.927,side===boarding?-1.01:-.39],[.24,.34,side===boarding?4.06:5.22]);
     for(const z of [-3.46,-2.23,-.99,.25,1.49,2.73,3.46]){
-      if(!(side===boarding&&z===2.73))b(dark,[side*1.16,1.94,z],[.085,1.3,.074]);
+      b(dark,[side*1.16,1.94,z],[.085,1.3,.074]);
       if(double)b(paint,[side*1.16,3.45,z],[.085,1.05,.074]);
     }
     for(const [i,z] of [-2.845,-1.61,-.37,.87,2.11,3.095].entries()){
@@ -57,12 +68,13 @@ export function makeCityVehicle(meshes,city){
         const x=side*.71;
         b(seat,[x,y,z],[.58,.18,.58]);b(seat,[x,y+.25,z-.26],[.58,.57,.12]);
         if((i===0&&side===1)||(i===2&&side===-1)||(i===4&&side===-boarding&&y<2)){
-          passengers({x,y,z},i+(side===1?1:0));
+          seats.push({x,y:y+.065,z,driver:i===4});
         }
       }
     }
-    b(stripe,[side*1.157,.90,0],[.036,.32,6.94]);
-    b(trim,[side*1.162,.63,0],[.043,.043,6.93]);
+    band(side,dark,1.18,1.31,.08,6.97);
+    for(const [a,z] of spans(side,6.94))panels.side(side,a,z);
+    band(side,trim,1.1835,.63,.043,6.93);
     b(paint,[side*1.16,2.64,0],[.12,.22,7]);
     for(const z of [-3.18,-1.29,.25,3.14])b(0xe5a54a,[side*1.19,.61,z],[.035,.068,.15]);
     if(double){b(paint,[side*1.16,2.86,0],[.12,.23,7]);b(paint,[side*1.16,4.015,0],[.12,.14,7]);}
@@ -73,8 +85,9 @@ export function makeCityVehicle(meshes,city){
     b(paint,[0,2.66,end*3.49],[2.37,.29,.12]);
     b(trim,[0,.55,end*3.6],[2.25,.13,.13]);b(dark,[0,.95,end*3.575],[.70,.26,.025]);
     b(cream,[0,.945,end*3.598],[.50,.135,.016]);
+    panels.face(end);
     for(const x of [-.83,.83]){
-      const lamp=meshes.shape(root,'cylinder',end===1?frontLamp:0xb74937,[x,.88,end*3.58],[.115,.07,.115]);
+      const lamp=meshes.shape(root,'cylinder',end===1?frontLamp:tail.material,[x,.88,end*3.58],[.115,.07,.115]);
       lamp.rotation.x=Math.PI/2;
       b(0xe5a54a,[x,1.14,end*3.58],[.3,.056,.052]);
     }
@@ -98,25 +111,25 @@ export function makeCityVehicle(meshes,city){
   b(dark,[0,boardY,3.575],[2.12,.334,.054]);
   meshes.sign(root,title,[0,boardY,3.615],2.01,'#142021','#ffdb8a',{height:.296});
   const wheels=[];
-  for(const side of [-1,1])for(const z of [-2.15,2.1]){
-    const tire=meshes.shape(root,'cylinder',0x23282a,[side*1.15,.39,z],[.39,.24,.39]);
-    tire.rotation.z=Math.PI/2;tire.userData.worldBatch=false;wheels.push(tire);
-    const rim=meshes.shape(root,'cylinder',trim,[side*1.285,.39,z],[.235,.025,.235]);rim.rotation.z=Math.PI/2;
-    const hub=meshes.shape(root,'cylinder',dark,[side*1.313,.39,z],[.096,.026,.096]);hub.rotation.z=Math.PI/2;
+  for(const side of [-1,1])for(const z of [-busAxles.rear,busAxles.front]){
+    wheels.push(panels.wheel(side,z));
   }
-  b(dark,[boarding*1.183,1.487,2.11],[.042,2.08,1.14]);
+  b(dark,[boarding*.47,.643,2.11],[.61,.286,1.135]);
+  b(0xe5a54a,[boarding*.778,.764,2.11],[.022,.048,1.10]);
+  b(trim,[boarding*.642,1.69,1.604],[.045,1.81,.045]);
   b(trim,[boarding*1.197,.49,2.11],[.092,.066,1.15]);
   const doors=[];
   for(const half of [-1,1]){
     const g=new THREE.Group();g.name='Service door';root.add(g);
     g.position.set(boarding*1.218,1.504,2.11+half*.275);
-    b(stripe,[0,0,0],[.036,1.94,.54],g);
-    b(glass,[boarding*.024,.247,0],[.025,1.285,.451],g);
-    b(dark,[boarding*.025,-.652,0],[.02,.105,.35],g);
+    panels.door(g);
+    b(glass,[0,.416,0],[.025,1.112,.54],g);
+    b(dark,[0,0,-half*.258],[.039,1.94,.031],g);
     g.traverse(o=>{o.userData.worldBatch=false;});
     doors.push({g,half});
   }
-  const contact=meshes.contact(root,0,0,2.98,7.8);contact.position.y=.012;
+  cabinRiders(meshes,root,seats);
+  coachContact(meshes,root,[-busAxles.rear,busAxles.front]);
   // Keep the following contact under the wheels, out of the cached sunlight.
   // No opacity ramp: the route itself is continuous, including at its seam.
   root.traverse(o=>{if(o.isMesh)o.castShadow=false;});
@@ -124,6 +137,7 @@ export function makeCityVehicle(meshes,city){
   root.traverse(o=>{o.userData.worldBatch=false;});
   return {root,update(dt,time,reduced,pose,travel=0){
     if(reduced||!pose)return;
+    tail.update(dt,pose);
     root.position.set(pose.x,pose.y,pose.z);
     root.rotation.y=pose.yaw+Math.PI;
     for(const wheel of wheels)wheel.rotateY(-travel/.39);

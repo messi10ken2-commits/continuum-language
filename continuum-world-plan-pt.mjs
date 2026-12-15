@@ -172,11 +172,17 @@ export function addLocalFeatures({meshes,root,THREE,plan,district,makeStreetTree
    const upland=Math.max(0,Math.min(1,(z-214)/77));
    return -.12+upland*(9+2.7*Math.sin(x*.040)+3.1*Math.cos(x*.068+.8))+Math.sin(x*.13+z*.09)*.65*upland;
   };
-  const groundA=new THREE.Color(0x71816b),groundB=new THREE.Color(0x9d9e81);
+  const groundA=new THREE.Color(0x465b49),groundB=new THREE.Color(0x879176);
+  const shade=new THREE.Color(0x3d4b40);
+  const settlement=Array.from({length:39},(_,i)=>[
+   (i-19)*6.2+Math.sin(i*3.12)*2.25,237+(i%3)*15+Math.cos(i*2.2)*5,
+  ]);
   for(let row=0;row<=10;row++)for(let col=0;col<=38;col++){
    const x=-152+8*col,z=214+9*row;
    vertices.push(x,h(x,z),z);
-   const v=groundA.clone().lerp(groundB,.46+.26*Math.sin(x*.12+z*.08));rgb.push(v.r,v.g,v.b);
+   const close=settlement.reduce((d,[sx,sz])=>Math.min(d,Math.hypot(x-sx,z-sz)),Infinity);
+   const v=groundA.clone().lerp(groundB,.38+.24*Math.sin(x*.12+z*.08))
+    .lerp(shade,.30*Math.exp(-close*close/57));rgb.push(v.r,v.g,v.b);
    if(row>0&&col>0){
     const i=row*39+col;index.push(i-40,i-1,i-39,i-39,i-1,i);
    }
@@ -186,8 +192,24 @@ export function addLocalFeatures({meshes,root,THREE,plan,district,makeStreetTree
   top.setIndex(index);top.computeVertexNormals();
   const earth=meshes.custom(hill,top,meshes.special('lisboa-south-bank',{vertexColors:true,roughness:.95}));
   earth.castShadow=false;earth.userData.worldBatch=false;
-  for(let i=0;i<39;i++){
-   const x=(i-19)*6.2+Math.sin(i*3.12)*2.25,z=237+(i%3)*15+Math.cos(i*2.2)*5;
+  // Low revetment and a planted lower bank anchor the terraced skyline.
+  // This is wholly past the playable southern landing (and doesn't carry nav).
+  const masonry=mat('concrete',0x8e9180);
+  for(const [x,w] of [[-107,65],[-1,102],[96,84]]){
+   box(hill,masonry,[x,.02,214.2],[w,.48,.5]).castShadow=false;
+   box(hill,trim,[x,.29,214.2],[w,.085,.58]).castShadow=false;
+  }
+  const distantLeaf=meshes.foliage();
+  for(let i=0;i<42;i++){
+   const x=(i-20)*7.3,z=217+(i%4)*1.9;
+   if(Math.abs(x+62)<7)continue;
+   for(let j=0;j<3;j++){
+    const o=meshes.shape(hill,'plane',distantLeaf,[x+(j-1)*.5,h(x,z)+.48+j*.12,z],[2.55,.88+j*.12,1]);
+    o.rotation.y=i*.36+j*1.6;o.castShadow=false;
+   }
+  }
+  for(let i=0;i<settlement.length;i++){
+   const [x,z]=settlement[i];
    if(Math.abs(x+62)<10&&z<250)continue;
    const d=4+(i%4)*.58,w=4.1+(i%5)*.54,high=2.65+(i%6)*1.02,floor=h(x,z)-1.05;
    box(hill,stucco[i%stucco.length],[x,floor+high/2,z],[w,high,d]);

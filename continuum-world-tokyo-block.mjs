@@ -98,8 +98,8 @@ export function makeTokyoRoadMarkings(meshes, root) {
   // Stop line, a worn lane guide and the edge of the commercial street.
   shape(root,'box',0xe2dfcf,[-2,.072,8.8],[3.15,.008,.18]).castShadow=false;
   for(const x of [-28,-24,-20,-16,-12,12,16,20,24,28]) {
-    shape(root,'box',0x353f42,[x,.073,-5.8],[.54,.018,.28]).castShadow=false;
-    for(let n=0;n<5;n++)shape(root,'box',0x89918e,[x-.2+n*.1,.085,-5.8],[.025,.008,.22]).castShadow=false;
+    shape(root,'box',0x353f42,[x,-.036,-5.8],[.54,.018,.28]).castShadow=false;
+    for(let n=0;n<5;n++)shape(root,'box',0x89918e,[x-.2+n*.1,-.024,-5.8],[.025,.008,.22]).castShadow=false;
   }
   // Service cables above the shop block, never in the player's movement volume.
   for(const z of [-6.2,-6.45]) {

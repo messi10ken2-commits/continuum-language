@@ -14,6 +14,25 @@ export const stationLayout = {
   streetTreeScale: [1,1.21,.57],
 };
 
+// The visible furniture and walk/avoidance limits share a footprint.
+// Seated characters use their authored support, not a raised pavement.
+const tokyoSeats=[13,22].map(z=>({x:24,z,width:2,depth:.86}));
+const citySeats=[13.8,18.2].map(z=>({x:22,z,width:3.6,depth:.7}));
+export function parkBenches(district){
+  if(district==='tokyo')return tokyoSeats;
+  return ['new-york','madrid','sao-paulo'].includes(district)?citySeats:[];
+}
+
+const tree=(x,z,r=.46)=>({x,z,type:'ellipse',rx:r,rz:r});
+const tokyoTrees=[[12,21],[25,20],[25,11],[-7,-19],[-9,10],[-9,25],[8,27],[-16,28],[8,7]]
+  .map(([x,z])=>tree(x,z));
+const cityTrees=[24,27].flatMap(x=>[10,22].map(z=>tree(x,z)));
+export function parkTrees(district){
+  if(district==='tokyo')return tokyoTrees;
+  if(district==='sao-paulo')return cityTrees.map(({x,z})=>tree(x,z,.19));
+  return ['new-york','madrid'].includes(district)?cityTrees:[];
+}
+
 // Metre heights of international arrival slabs. A single description is used
 // before first render, by the support query after batching and by the renderer.
 // A pedestrian Madrid court must not inherit Tokyo's raised shopping pavement.

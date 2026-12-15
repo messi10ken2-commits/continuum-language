@@ -24,7 +24,7 @@ import {
   isWorldWalkable, driveSurface,
   moveWorldActor,
   movementVector,
-  worldFloorHeight,
+  worldFloorHeight,worldSoleSampler,
   worldVelocity,
   worldInteraction,
   worldDestinationPoint,
@@ -92,6 +92,7 @@ export async function createWorldEngine(
   const indoor = !isOutdoorScene(initial.scene);
   const convenienceStore = language==='ja' && initial.scene === "tokyo_konbini";
   const navigation=worldNavigation(language,initial.scene);
+  const soleSupport=worldSoleSampler(navigation);
   const osaka=initial.scene==='osaka', clearDrive=driveSurface(navigation);
   const car=hasCityDrive(language,initial.scene)?makeDrive(initial.parkedCar,clearDrive,cityBay(language,initial.scene)):null;
   let environment, south, japanSkyline, japanDayShade;
@@ -176,6 +177,8 @@ export async function createWorldEngine(
   });
   const customers=indoor?Array.from({length:meshes.physical?2:1},(_,i)=>{const actor=makeWorldPerson(meshes,{npc:true,color:i?0x7f8b71:0xb5a189});actor.color=i?0x7f8b71:0xb5a189;actor.variant=i?'resident':'traveller';const routine=customerRoute(actor,i,initial.scene);if(routine)scene.add(actor.root);return routine;}).filter(Boolean):[];
   const life=makeWorldLife(initial.scene,meshes,{localTraffic:!car,quality:options().quality,city:world.city(initial.scene)?.id});scene.add(life.root);
+  const shadeActors=streetLife?[player.root,...npcs.map(p=>p.root),
+    ...pedestrians.map(p=>p.actor.root),...(south?.actors||[]).map(p=>p.root)]:[];
   const people = upgradeWorldPeople([player, ...npcs,...pedestrians.map(p=>p.actor),...customers.map(c=>c.actor),...(south?.actors||[])], {
     signal,
     physical: meshes.physical,
@@ -485,7 +488,7 @@ export async function createWorldEngine(
         );
       player.root.rotation.y += difference * (1-Math.exp(-dt/.085));
     }
-    player.animate(walkTime, speed, reduced);
+    player.animate(walkTime, speed, reduced, car?.driving ? null : soleSupport(position));
     const openStoreDoor=Math.hypot(position.x,6-position.z)<3.8;
     for(const door of slidingDoors) {
       const target=door.userData.hoshiDoorSide*(openStoreDoor?1.86:.62);
@@ -580,7 +583,7 @@ export async function createWorldEngine(
         const delta=Math.atan2(Math.sin(target-npc.root.rotation.y),Math.cos(target-npc.root.rotation.y));
         npc.root.rotation.y+=delta*(reduced?1:1-Math.exp(-dt*8));
       }
-      npc.animate(walkTime+npcIndex*2.3,0,reduced);
+      npc.animate(walkTime+npcIndex*2.3,0,reduced,soleSupport(npc.root.position));
       animateWorldStaff(npc,walkTime,indoor&&!settings.talking,reduced);
     }
     const turn=Math.atan2(Math.sin(yaw-cameraYaw),Math.cos(yaw-cameraYaw));
@@ -605,6 +608,7 @@ export async function createWorldEngine(
     const japanDay=!!japanDayShade&&!night;
     scene.environmentIntensity = night && !indoor ? 0.15 : indoor ? (convenienceStore ? .65 : .4) : japanDay ? .61 : .7;
     hemisphere.intensity = night && !indoor ? 0.95 : indoor ? (convenienceStore ? 1.9 : 1.35) : japanDay ? (physical?1.25:1.93) : 1.2;
+    if(japanDayShade)japanDayShade.mesh.material.opacity=(sun.castShadow ? .66 : 1)*(wet ? .65 : 1);
     sun.intensity = night && !indoor ? 0.25 : indoor ? (convenienceStore ? 1.1 : 1.6) : japanDay ? (physical?3.12:2.9) : 3.1;
     sun.color.set(night && !indoor ? 0xb9cfff : japanDay ? air.sun : 0xffefce);
     renderer.toneMappingExposure =
@@ -723,7 +727,7 @@ export async function createWorldEngine(
     if(streetLife){
       streetLife.update(dt,walkTime,{position,companion:companionPosition,car,
         people:streetPeople(),vehicles:south.hazards(),
-        hour:hourForCrowd,wet,reduced,camera,paint});
+        hour:hourForCrowd,wet,reduced,camera,paint,casters:shadeActors});
       host.dataset.streetLife=streetLife.report();
     }
     if(!paint)return;

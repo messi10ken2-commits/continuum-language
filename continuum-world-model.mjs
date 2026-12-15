@@ -1,13 +1,13 @@
 import {cityPlan,onCityRoad} from './continuum-world-layout.mjs';
 import {inFootprint,isCityWater} from './continuum-world-parcels.mjs';
-import {cityGround} from './continuum-world-ground.mjs';
+import {cityGround,nearTread} from './continuum-world-ground.mjs';
 import {hasStationStreet,stationDrive} from './continuum-world-station-service.mjs';
 import {hasCityDrive, cityBay, tokyoBounds, makeDrive} from './continuum-world-drive.mjs';
 import {stationBoarding,worldRailRoutes} from './continuum-world-transit.mjs';
 import {expansionLocations,expansionScenes,worldDistricts,districtForScene,outdoorForLocation} from './continuum-world-districts.mjs';
 export {worldDistricts,districtForScene,outdoorForLocation} from './continuum-world-districts.mjs';
 import { hoshiInteriorFixtures } from "./continuum-world-konbini-layout.mjs";
-import { stationLayout } from "./continuum-world-station-layout.mjs";
+import { parkBenches, parkTrees, stationLayout } from "./continuum-world-station-layout.mjs";
 
 // World coordinates are metres. This prototype stores exploration only, never course progress.
 export const WORLD_ID = "tokyo";
@@ -124,7 +124,7 @@ export const worldScenes = {
       {...stationLayout.island, type:"ellipse"},
       {...stationLayout.railSite},
       ...stationLayout.shelters,
-      ...stationLayout.streetTrees.map(p => ({...p,type:"ellipse",rx:.28,rz:.28})),
+      ...stationLayout.streetTrees.map(p => ({...p,type:"ellipse",rx:.46,rz:.28})),
     ],
   },
   tokyo_cafe: {
@@ -183,7 +183,7 @@ export function worldNavigation(language,scene){
   // International second-city courts extend continuously across the full 52m
   // station frontage. Retiring the old funnel also opens both Lisbon landings.
   if(canal) for(const side of [-1,1])edges.push({x:side*56.5,z:29.5,width:61,depth:9,edge:true});
-  const obstacles=[...core,...edges,...plan.obstructions];
+  const obstacles=[...core,...parkBenches(plan.district),...parkTrees(plan.district),...edges,...plan.obstructions];
   const nav={scene,plan,spawn:original.spawn,bounds,obstacles,cells:indexObstacles(obstacles)};
   navigationCache.set(plan,nav);
   navigations.add(nav);
@@ -544,14 +544,26 @@ export function restoreWorldState(value, language) {
   };
 }
 
+// Only skinned actors need sole contacts. Do not move the camera, root or
+// companion when the forward foot reaches the next stair.
+export function worldSoleSampler(navigation){
+  if(!navigations.has(navigation))return ()=>null;
+  const point={x:0,z:0};
+  const sample=(x,z,lead)=>{
+    point.x=x;point.z=z;
+    return worldFloorHeight(navigation,point,lead);
+  };
+  return p=>nearTread(navigation.plan,p.x,p.z)?sample:null;
+}
+
 // Visible walkable surfaces use metre heights; actors and contact shadows follow.
-export function worldFloorHeight(scene, {x,z}) {
+export function worldFloorHeight(scene, {x,z}, lead) {
   if(navigations.has(scene)){
     // First-city international paving starts at y=0. The precise raised
     // road/park/forecourt slabs are registered in the same map as steps.
     const primary=scene.scene==='outdoors'&&scene.plan.district!=='tokyo';
     const baseline=z>=34?.005:primary?0:worldFloorHeight(scene.scene,{x,z});
-    return cityGround(scene.plan,x,z,baseline);
+    return cityGround(scene.plan,x,z,baseline,lead);
   }
   if(scene === 'osaka')return .06;
   if(scene !== 'outdoors') return 0;

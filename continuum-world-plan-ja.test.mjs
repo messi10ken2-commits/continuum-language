@@ -154,3 +154,17 @@ for(const nav of [tokyo,osaka])test(nav.plan.district+': built street furniture 
   local?.dispose?.();meshes?.dispose();globalThis.document=original;
  }
 });
+
+test('Tokyo café: open cross-street leg still reaches the door without crossing its façade',()=>{
+ const nav=worldNavigation('ja','outdoors');
+ // Run overshoot is permitted; these discrete endpoints cover the actual
+ // rendered input's measured frame range without putting a fixture in the lane.
+ for(const z of [-3.95,-3.8,-3.65,-3.5,-3.35,-3.2,-3.1]){
+  const from={x:-8,z},near={x:-17.1,z};
+  for(let i=0;i<=91;i++){
+   assert.ok(isWorldWalkable(nav,{x:from.x+(near.x-from.x)*i/91,z}));
+  }
+ }
+ assert.equal(isWorldWalkable(nav,{x:-17.1,z:-6.6}),false,'the building front remains solid');
+ assert.equal(isWorldWalkable(nav,{x:-17.1,z:-5.8}),true,'the cafe approach remains open');
+});

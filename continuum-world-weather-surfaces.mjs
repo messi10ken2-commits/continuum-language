@@ -37,6 +37,17 @@ export function weatherSurfaces(){
         diffuseColor.rgb*=1.-worldWet*.23;
       `;
       shader.fragmentShader=header+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+effect);
+      if(kind==='road'){
+        shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+          #include <map_fragment>
+          // Sun-bleached stone: keep original joints and real scan grain,
+          // but avoid multiplying dark paving and the district tint to black.
+          if(weatherPoint.y<.20){
+            float dust=.039+.005*sin(weatherPoint.x*1.04+weatherPoint.z*.71);
+            diffuseColor.rgb=diffuseColor.rgb*vec3(.82,.91,1.)+vec3(dust,dust,dust*.982);
+          }
+        `);
+      }
       if(kind==='asphalt'){
         // Poly Haven asphalt_02 has one very dark repeated diagonal split. Read
         // the same local texture at a second scale in world metres, keeping

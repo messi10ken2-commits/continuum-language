@@ -3,7 +3,7 @@
 // different geometry and material for every little sash and downpipe.
 import {worldRandom} from './continuum-world-materials.mjs';
 
-export function drawBackstreets({m,plan,root,writer,palette,coping,wall}) {
+export function drawBackstreets({m,plan,root,writer,palette,coping,wall,roofs}) {
  const id=plan.district,iberia=id==='barcelona'||id==='madrid'||id==='lisboa';
  const london=id==='london',ny=id==='new-york',brick=london||ny;
  const japan=id==='tokyo'||id==='osaka',paulista=id==='sao-paulo';
@@ -86,27 +86,27 @@ export function drawBackstreets({m,plan,root,writer,palette,coping,wall}) {
          (strip+.008)*.25,.006,(strip+.992)*.25,(78+rows*49)/512);
      }
    }
-   coping.origin(x,z,turn);wall.origin(x,z,turn);
+   coping.origin(x,z,turn);wall.origin(x,z,turn);roofs.origin(x,z,turn);
    if(gabled){
-     const ridge=H+Math.min(2.34,.25*d),tile=london?0x565e66:v%2?0xb26b50:0x995337;
+     const ridge=H+Math.min(2.34,.25*d);
      for(const sign of [-1,1]){
        const l=-sign*(half+.04),r=-l,k=sign*(front+.05);
-       wall.face(tile,[[l,H,k],[r,H,k],[r,ridge,0],[l,ridge,0]],0,0,w/3,d/6);
+       roofs.pitch((london?12:14)+(v%2),0,sign>0?H:ridge,k/2,w+.08,Math.abs(k),sign>0?ridge:H);
        wall.face(base,[[r,H,k],[r,H,-k],[r,ridge,0],[r,ridge,0]]);
      }
      coping.box(london?0x9b6d55:0xc2b3a1,-w*.23,ridge+.35,-.26,.59,1.34,.78);
      coping.box(0x646562,-w*.23,ridge+1.04,-.26,.7,.09,.88);
    }else{
-     const grey=ny?0x756d66:japan?0x8f9694:0xa8a69f;
      coping.box(base,0,H,0,w+.12,eave,d+.12,true);
      const roof=H+eave*.5+.018;
-     wall.face(grey,[[-half,roof,front],[half,roof,front],[half,roof,-front],[-half,roof,-front]],0,0,w/4,d/4);
+     roofs.pitch((v+2)%8,0,roof,0,w,d);
      const rise=(v%3===1?2.1:1.02),a=w*.18,b=d*.11;
      coping.box(0x9d9e9c,a,roof+rise*.5,b,w*.42,rise,d*.33);
      coping.box(0x717878,a,roof+rise+.05,b,w*.46,.14,d*.37);
+     roofs.pitch(v%3===0?10:9,a,roof+rise+.14,b,w*.41,d*.31);
      if(v%2===0&&w>5){
        coping.box(0xe2e3dd,-w*.27,roof+.36,-d*.13,1.16,.72,1.67);
-       coping.box(0x4e565c,-w*.27,roof+.72,-d*.13,.78,.06,1.25);
+       roofs.pitch(8,-w*.27,roof+.74,-d*.13,1.04,1.57);
      }
      if(v===7)coping.box(0x4d5559,-w*.32,roof+1.4,d*.27,.086,2.8,.086);
    }

@@ -384,7 +384,8 @@ try {
           await page.waitForTimeout(200);
         };
         // Walking/touch and key release were checked above. Run for the long traversal.
-        await walkUntil("KeyW", "z", -4.3);
+        // Traverse on the open side of the street fixtures before approaching the café.
+        await walkUntil("KeyW", "z", -3.1);
         await walkUntil("KeyA", "x", -16.8);
         await host.focus();
         await page.keyboard.down("KeyW");

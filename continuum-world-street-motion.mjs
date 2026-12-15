@@ -98,6 +98,32 @@ function sideStep(p,traffic,clear,dt) {
   return null;
 }
 
+// A bend can close both sides of a crossing after someone has stepped
+// out. A short, visible shuffle along the gap lets the bus swing its tail
+// away. Do not teleport to a kerb or displace a person through a vehicle.
+function freePinch(p,traffic,clear,dt) {
+  const close=traffic.filter(v=>!v.player&&Math.abs(v.speed)<.31&&inside(v,p,1.06));
+  if(!close.length)return;
+  const space=q=>{
+    let gap=Infinity;
+    for(const v of traffic){
+      const u=q.x-v.x,w=q.z-v.z;
+      gap=Math.min(gap,Math.max(Math.abs(u*v.fx+w*v.fz)-v.tip,Math.abs(w*v.fx-u*v.fz)-v.half));
+    }
+    return gap;
+  };
+  const margin=space(p);
+  let best=margin,bypass;
+  for(let i=0;i<16;i++){
+    const rad=i*Math.PI/8;
+    const q=point(p.x+Math.sin(rad)*dt*1.65,p.z+Math.cos(rad)*dt*1.65);
+    const gap=space(q);
+    if(gap<.4||gap<best+.001||!clear(q))continue;
+    best=gap;bypass=q;
+  }
+  return bypass;
+}
+
 function setNext(p) {
   const route=p.motion, here=route.to;
   let pick, best=-Infinity;
@@ -222,6 +248,9 @@ export function streetMotion(program) {
       const pace=(motion?.signal?Math.max(1.67,p.pace):p.pace)*(wet?1.08:1)*(p.schedule==='commuters'&&(h<10||h>=16)?1.06:1);
       const key=cell(p.x,p.z);
       const personalSpace=(candidate,space)=>{
+        // Match the clearance offered by full-detail rigs. Allow an exit
+        // if an existing neighbour moved closer during this same tick.
+        for(const q of vehicles)if(!q.vehicle&&sq(candidate,q)<.48**2&&sq(candidate,q)<sq(p,q))return false;
         for(const offset of neighbors){
           let q=grid.get(key+offset);
           while(q){
@@ -236,7 +265,10 @@ export function streetMotion(program) {
       // roadway, even where track, trees and curved kerb run close together.
       const inCrossing=motion?.crossing&&!motion.waiting;
       const legal=q=>clear(q,radius)&&(!offLane||inCrossing||offLane(q)||!offLane(p));
-      const dodge=dt>0&&sideStep(p,traffic,q=>legal(q)&&personalSpace(q,.47),dt);
+      const canEvade=q=>legal(q)&&personalSpace(q,.47);
+      if(inCrossing&&motion.retreat&&p.speed<.04)p.pinch=1.1;
+      else if(p.pinch>0)p.pinch-=dt;
+      const dodge=dt>0&&((p.pinch>0&&freePinch(p,traffic,canEvade,dt))||sideStep(p,traffic,canEvade,dt));
       const target=motion&&!reduced?stepTarget(p,traffic,dt,pace,signal,offLane):motion?p:p.home;
       const dx=target.x-p.x,dz=target.z-p.z;
       const d=Math.sqrt(dx*dx+dz*dz);

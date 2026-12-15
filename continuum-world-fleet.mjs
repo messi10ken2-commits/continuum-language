@@ -4,7 +4,7 @@ import {createTokyoHatch} from './tokyo-blender-assets.mjs';
 import {carsTouch,containsCar} from './continuum-world-drive.mjs';
 import {compileRoadLoop,roadDriver} from './continuum-world-road-transit.mjs';
 import {tramScale} from './continuum-world-lisboa-tram.mjs';
-import {makeCityVehicle} from './continuum-world-city-vehicles.mjs';
+import {busAxles,makeCityVehicle} from './continuum-world-city-vehicles.mjs';
 import {makeTransitStreet} from './continuum-world-transit-street.mjs';
 
 // Legacy standalone Akari Canal preview: its service hatch makes a stadium
@@ -26,11 +26,13 @@ function canalShuttle(){
 // Sample both axles and the centre of the visible chassis, not an unrelated
 // fixed outdoor height. A raised crossing lifts the leading axle first.
 function poseVehicle(node,p,floor,service=false){
-  const half=service?2.12:1.30,dx=Math.sin(p.yaw)*half,dz=Math.cos(p.yaw)*half;
-  const front=floor(p.x-dx,p.z-dz),rear=floor(p.x+dx,p.z+dz);
-  p.y=Math.max((front+rear)*.5,floor(p.x,p.z));
+  const half=p.kind==='tram'?tramScale.halfWheelbase:p.kind==='taxi'?1.30*.864:1.30;
+  const front=p.kind==='bus'?busAxles.front:half,rear=p.kind==='bus'?busAxles.rear:half;
+  const dx=Math.sin(p.yaw),dz=Math.cos(p.yaw);
+  const leading=floor(p.x-dx*front,p.z-dz*front),trailing=floor(p.x+dx*rear,p.z+dz*rear);
+  p.y=Math.max((leading*rear+trailing*front)/(front+rear),floor(p.x,p.z));
   node.position.set(p.x,p.y,p.z);
-  node.rotation.set((service?-1:1)*Math.atan2(front-rear,2*half),p.yaw+(service?Math.PI:0),0,'YXZ');
+  node.rotation.set((service?-1:1)*Math.atan2(leading-trailing,front+rear),p.yaw+(service?Math.PI:0),0,'YXZ');
 }
 // A pedestrian who has actually stepped out owns the crossing. Reserve
 // their next stride and a half before turning into the next lane, but do

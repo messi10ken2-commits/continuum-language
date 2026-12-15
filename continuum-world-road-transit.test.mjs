@@ -1,3 +1,4 @@
+import {makeCityVehicle} from './continuum-world-city-vehicles.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -6,7 +7,8 @@ import {intersectLots,streetDistance,inFootprint} from './continuum-world-parcel
 import {cityGround,registerCityGround} from './continuum-world-ground.mjs';
 import {compileRoadLoop,roadDriver,tokyoCrossing} from './continuum-world-road-transit.mjs';
 import {makeFleet} from './continuum-world-fleet.mjs';
-import {worldMeshes} from './continuum-world-scenes.mjs';
+import {makeInternationalCity} from './continuum-world-international-scenes.mjs';
+import {worldMeshes,makeOutdoorWorld} from './continuum-world-scenes.mjs';
 import {canEnterCar,carsTouch,containsCar,dismount,safePose} from './continuum-world-drive.mjs';
 import {
   clearWorldSegment,driveSurface,isWorldWalkable,moveWorldActor,
@@ -169,6 +171,35 @@ test('Live fleets complete at least two circuits, serve every stop and never pop
     const fleet=makeFleet(meshes,label==='osaka',null,plan,(x,z)=>worldFloorHeight(nav,{x,z}));
     const bus=fleet.root.getObjectByName(fleet.vehicleModel);
     const service=fleet.hazards()[0];
+    // The fixed rider silhouettes, handsets and operator must replace the
+    // old placeholder heads within the same street-vehicle mobile budget.
+    const cabin=bus.getObjectByName('Cabin occupants');
+    assert.ok(cabin?.isMesh&&cabin.material.vertexColors&&!cabin.castShadow);
+    cabin.geometry.computeBoundingBox();
+    const bounds=cabin.geometry.boundingBox;
+    assert.ok(bounds.max.x<1.17&&bounds.min.x> -1.17);
+    assert.ok(bounds.max.y<(label==='london'?3.96:2.57));
+    let draws=0,triangles=0;
+    bus.traverse(o=>{
+      if(!o.isMesh)return;
+      draws++;
+      const g=o.geometry;
+      triangles+=(g.index?.count??g.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);
+    });
+    const budget=label==='lisboa'?[34,5676]:label==='london'?[24,5024]:[24,3516];
+    assert.ok(draws<=budget[0]&&triangles<=budget[1],label+' mobile cabin budget');
+    const tram=label==='lisboa',side=['tokyo','osaka','london'].includes(label)?1:-1;
+    const beam=(xyz,dir,far)=>{
+      bus.updateMatrixWorld(true);
+      const start=new THREE.Vector3(...xyz).applyMatrix4(bus.matrixWorld);
+      const normal=new THREE.Vector3(...dir).transformDirection(bus.matrixWorld);
+      return new THREE.Raycaster(start,normal,0,far).intersectObject(bus,true);
+    };
+    const door=()=>beam([side*3,1.87,tram?2.98:2.22],[-side,0,0],2.66);
+    assert.ok(door().length>0,'door closed while moving');
+    const driverView=beam([tram?.43:-side*.71,1.9,6],[0,0,-1],4.2);
+    assert.ok(driverView.find(hit=>!hit.object.material.transparent)?.object===cabin,'driver visible through glazing');
+    let opened=false;
     const route=compileRoadLoop(plan),trucks=[];
     if(label==='lisboa'){
       const rails=fleet.root.getObjectByName('Tram rails').geometry.attributes.position;
@@ -203,6 +234,14 @@ test('Live fleets complete at least two circuits, serve every stop and never pop
         const stop=fleet.stops.find(s=>Math.abs(s.d-vehicle.d)<.001);
         assert.ok(stop&&vehicle.speed===0,label);
         served.add(stop);
+        if(!opened&&vehicle.dwell>1&&vehicle.dwell<2.1){
+          assert.equal(door().length,0,'open doors reveal the physical vestibule in '+label);
+          if(!tram)for(const z of [1.84,2.11,2.38]){
+            const low=beam([side*3,.62,z],[-side,0,0],2.15);
+            assert.equal(low.length,0,'wheel clears the first step in '+label);
+          }
+          opened=true;
+        }
       }
       for(const [i,item] of next.entries()){
         assert.ok(dist(before[i],item)<.67,label);
@@ -210,6 +249,7 @@ test('Live fleets complete at least two circuits, serve every stop and never pop
       }
       before=next;
     }
+    assert.ok(opened,label);
     assert.equal(served.size,fleet.stops.length,label);
     assert.ok(before.every(item=>item.lap>=2),label);
     fleet.dispose();
@@ -225,5 +265,112 @@ test('Live fleets complete at least two circuits, serve every stop and never pop
     restored.update(.1,1,true,parked,learner,false,false,0,[companion]);
     assert.deepEqual(restored.hazards(),clear);
     restored.dispose();meshes.dispose();
+  }
+});
+
+test('Rear lens follows only its own service, smoothly and without a reduced-motion flash',t=>{
+  const prior=globalThis.document;
+  globalThis.document=mockCanvas();
+  t.after(()=>{if(prior===undefined)delete globalThis.document;else globalThis.document=prior;});
+  for(const quality of ['low','auto'])for(const id of ['tokyo','lisboa']){
+    const m=worldMeshes({quality});
+    const first=makeCityVehicle(m,{id}),other=makeCityVehicle(m,{id});
+    const lens=vehicle=>vehicle.root.getObjectsByProperty('isMesh',true).find(o=>o.material.name==='Service tail lens').material;
+    const a=lens(first),b=lens(other);
+    assert.notEqual(a,b);
+    let disposed=false;
+    a.addEventListener('dispose',()=>disposed=true);
+    const tick=(speed,reduced=false,dwell=0)=>first.update(.1,0,reduced,{x:0,y:0,z:0,yaw:0,dwell,speed});
+    const dim=b.emissiveIntensity;
+    tick(4);
+    assert.equal(a.emissiveIntensity,dim);
+    tick(3.6);
+    const slowing=a.emissiveIntensity;
+    assert.ok(slowing>dim&&slowing<1);
+    for(let i=0;i<6;i++)tick(0,false,2);
+    const held=a.emissiveIntensity;
+    assert.ok(held>slowing&&held<=1.14);
+    for(let i=0;i<10;i++)tick(2,true);
+    assert.equal(a.emissiveIntensity,held);
+    tick(.16);
+    assert.ok(a.emissiveIntensity>dim&&a.emissiveIntensity<held);
+    for(let i=0;i<22;i++)tick(.16+i*.18);
+    assert.ok(Math.abs(a.emissiveIntensity-dim)<.001);
+    assert.equal(b.emissiveIntensity,dim);
+    m.dispose();
+    assert.ok(disposed);
+  }
+});
+
+test('Rendered small curbs and brownstone stoops lift feet; landmark benches are seats, not floors',t=>{
+  const prior=globalThis.document;
+  globalThis.document=mockCanvas();
+  t.after(()=>{if(prior===undefined)delete globalThis.document;else globalThis.document=prior;});
+  for(const language of ['ja','en','es','pt']){
+    const nav=worldNavigation(language,'outdoors'),tokyo=language==='ja';
+    const meshes=worldMeshes({quality:'low'});
+    const oldTown=tokyo?makeOutdoorWorld(meshes):makeInternationalCity(meshes,language,'outdoors');
+    const floor=(x,z)=>worldFloorHeight(nav,{x,z});
+    registerCityGround(nav.plan,oldTown);
+    const bench=tokyo?24:22;
+    for(const z of tokyo?[13,22]:[13.8,18.2]){
+      assert.ok(!isWorldWalkable(nav,{x:bench,z}),'no walking through the seat');
+      assert.ok(isWorldWalkable(nav,{x:bench,z:z-1.2}),'approach bench on foot');
+      assert.ok(floor(bench,z)<.08,'no phantom riser below a seated reader');
+    }
+    if(tokyo){
+      assert.ok(floor(4.2,10)>=.095&&floor(5,4.12)>=.095,'vertical and horizontal curb');
+      assert.ok(floor(4.2,6.6)<.055,'dropped zebra');
+      assert.ok(floor(-4.2,18.4)<.08,'dropped parking access');
+    }
+    if(language==='en'){
+      for(const [x,z] of [[-23.52,-5.88],[-10.5,-5.88],[33.6,-24.36],[-12.38,22.68]]){
+        assert.ok(isWorldWalkable(nav,{x,z}));
+        assert.ok(floor(x,z)>=.16&&floor(x,z)<.21,'first external riser');
+      }
+      const step=moveWorldActor(nav,{x:-12.38,z:22.68},{x:-.22,z:0});
+      assert.ok(floor(step.x,step.z)>=.32,'rotated brownstone second riser');
+    }
+    meshes.dispose();
+  }
+});
+
+test('Local coach panels fit the texture budget, roll by travel and leave no mounted canvases',t=>{
+  const prior=globalThis.document;
+  globalThis.document=mockCanvas();
+  t.after(()=>{if(prior===undefined)delete globalThis.document;else globalThis.document=prior;});
+  for(const nav of cities)for(const quality of ['low','auto']){
+    const id=nav.plan.district,m=worldMeshes({quality}),bus=makeCityVehicle(m,{id});
+    const wheels=[],surfaces=new Set(),paints=new Set();
+    let draws=0,triangles=0;
+    bus.root.traverse(o=>{
+      if(!o.isMesh)return;
+      draws++;
+      const g=o.geometry;
+      triangles+=(g.index?.count??g.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);
+      if(o.name==='Service rolling tyre')wheels.push(o);
+      const mat=o.material;
+      if(mat.name&&mat.map&&mat.map.image.width<=512)surfaces.add(mat.map);
+      if(mat.name==='Service panels '+id)paints.add(mat.map);
+    });
+    const tram=id==='lisboa';
+    const [maxDraws,maxTriangles]=tram?[32,5448]:id==='london'?[23,4830]:[23,3486];
+    assert.ok(draws<=maxDraws&&triangles<=maxTriangles,'keep prior occupied-vehicle budgets');
+    const pixels=[...surfaces].reduce((a,t)=>a+t.image.width*t.image.height,0);
+    assert.ok(pixels>0&&pixels<=(quality==='low'?90112:286720),'budget for new surface maps');
+    assert.equal(wheels.length,tram?0:4);
+    if(!tram){
+      assert.equal(paints.size,1,'single cropped livery and wheel atlas');
+      assert.equal(new Set(wheels.map(tire=>tire.geometry)).size,1);
+      for(const tire of wheels)assert.equal(tire.material.map,[...paints][0]);
+      const q=wheels[0].quaternion.clone();
+      const update=reduced=>bus.update(.1,1,reduced,{x:0,y:.022,z:0,yaw:0,speed:3.9,dwell:0},.39);
+      update(true);
+      assert.ok(q.angleTo(wheels[0].quaternion)<1e-6);
+      update(false);
+      assert.ok(Math.abs(q.angleTo(wheels[0].quaternion)-1)<1e-6);
+    }
+    m.dispose();
+    for(const map of surfaces)assert.equal(map.image,null);
   }
 });

@@ -4,7 +4,9 @@
 import * as T from 'three';
 import {worldRandom} from './continuum-world-materials.mjs';
 import {createTokyoTower} from './tokyo-blender-assets.mjs';
+import {addGlassOptics} from './continuum-world-glass.mjs';
 import {drawBackstreets} from './continuum-world-courtyards.mjs';
+import {roofBrush} from './continuum-world-rooftops.mjs';
 import {glazeTower} from './continuum-world-bays.mjs';
 
 const palettes={
@@ -134,8 +136,10 @@ export function makeFrontages({m,root,plan,sign,glass,resources}){
   const shader=m.special('commercial-mirror',{map:glass.map,vertexColors:true,emissive:0xd6f3ff,
     emissiveMap:glass.map,metalness:.44,roughness:.21});
   shader.userData.tokyoNight={day:.05,night:.56};
+  addGlassOptics(shader,true);
   const curtain=writer(m,root,shader,'Blue and bronze office glazing',false);
-  const brushes=[wall,coping,windows,curtain],set=(p,turn=p.turn||0)=>brushes.forEach(b=>b.origin(p.x,p.z,turn));
+  const roofs=roofBrush(m,root,writer);
+  const brushes=[wall,coping,windows,curtain,roofs],set=(p,turn=p.turn||0)=>brushes.forEach(b=>b.origin(p.x,p.z,turn));
   const towers=[];
   for(const [i,p] of plan.lots.entries()){
     const rng=worldRandom((p.x*1117+p.z*887+i*67)>>>0);
@@ -152,6 +156,17 @@ export function makeFrontages({m,root,plan,sign,glass,resources}){
       // faces in the same wall / glass draws as adjacent frontage. Local
       // dimensions account for the 12 x 10 metre Blender plinth recesses.
       const vh=H/[38,21,55][v%3];
+      // Roof slab and housing offsets are the local Blender bounds, not
+      // the beacon's top. Keep the raised perimeter frame and set-back.
+      const sx=(p.width-.1)/12,sz=(p.depth-.1)/10;
+      const deck=.009+H-2.718*vh;
+      roofs.pitch((i+v)%8,0,deck+.03,0,sx*[9.20,10.4,8.72][v%3],sz*[7.07,8.3,6.53][v%3]);
+      roofs.pitch(9,0,deck+1.668*vh+.026,-1.07*sz,4.13*sx,2.69*sz);
+      const dx=sx*(v%3===2?2.5:3.15);
+      for(const side of [-1,1]){
+        coping.box(0xa6adac,side*dx,deck+.29,1.91*sz,1.43*sx,.57,1.37*sz);
+        roofs.pitch(8,side*dx,deck+.596,1.91*sz,1.36*sx,1.31*sz);
+      }
       for(const side of [1,2,3]){
         const back=side===2;
         const span=back?(p.width-.1)*.89:(p.depth-.1)*.84;
@@ -256,10 +271,10 @@ export function makeFrontages({m,root,plan,sign,glass,resources}){
     // profiles break repetitive rooflines both at street level and from above.
     const gable=id==='lisboa'||london&&v%2===0;
     if(gable){
-      const rise=Math.min(2.4,d*.18),topY=H+rise,roof=london?lead:0xa75b3c;
+      const rise=Math.min(2.4,d*.18),topY=H+rise,cell=(london?12:14)+(i%4===0?1:0);
       const l=-w*.51,r=w*.51;
-      coping.face(roof,[[l,H,front+.11],[r,H,front+.11],[r,topY,0],[l,topY,0]]);
-      coping.face(roof,[[r,H,-front-.11],[l,H,-front-.11],[l,topY,0],[r,topY,0]]);
+      roofs.pitch(cell,0,H,(front+.11)/2,r-l,front+.11,topY);
+      roofs.pitch(london?12:14,0,topY,-(front+.11)/2,r-l,front+.11,H);
       for(const side of [-1,1]){
         const x=w*.5*side;
         wall.face(base,[[x,H,side*front],[x,H,-side*front],[x,topY,0],[x,topY,0]]);
@@ -268,13 +283,28 @@ export function makeFrontages({m,root,plan,sign,glass,resources}){
       coping.box(lead,-w*.32,topY+1.07,0,.81,.16,.77);
     }else{
       coping.box(v%2?lead:base,0,H+.08,0,w+.18,.2,d+.18,true);
-      coping.box(0x666766,0,H+.19,0,w-.44,.057,d-.44);
+      roofs.pitch((3*v+i)%8,0,H+.215,0,w-.14,d-.14);
+      if((v+i)%3!==0){
+        // A raised, open roof coping; retain the recessed deck between it.
+        const height=i%2?.32:.5;
+        for(const side of [-1,1]){
+          coping.box(v%3?base:stone,side*(w*.5-.012),H+.18+height*.5,0,.136,height,d+.085);
+          coping.box(v%3?base:stone,0,H+.18+height*.5,side*d*.5,w-.16,height,.136);
+        }
+      }
       const plant=(v===1||v===6?2.05:1.35)*(i%3===0?1.3:1);
       coping.box(0x979a95,-w*.15,H+plant*.5+.22,-d*.1,w*.38,plant,d*.34);
       coping.box(lead,-w*.15,H+plant+.24,-d*.1,w*.4,.14,d*.36);
+      roofs.pitch(v%3===1?10:9,-w*.15,H+plant+.33,-d*.1,w*.36,d*.32);
       if(w>6){
         coping.box(0xc1bfb8,w*.24,H+.67,d*.14,1.8,.89,1.25);
+        roofs.pitch(8,w*.24,H+1.14,d*.14,1.65,1.17);
         for(let n=0;n<4;n++)coping.panel(grey,w*.24,H+.43+n*.15,d*.14+.64,1.58,.077);
+      }
+      if(v%2===0&&d>6){
+        const thickness=.15;
+        coping.box(0x6e7579,-w*.161,H+.22+thickness*.5,d*.282,w*.415,thickness,d*.206);
+        roofs.pitch(i%3?10:11,-w*.161,H+.226+thickness,d*.282,w*.407,d*.201);
       }
       if((v+i)%4===0){
         coping.box(grey,-w*.31,H+plant+1.51,-d*.19,.074,3.5,.074);
@@ -282,7 +312,7 @@ export function makeFrontages({m,root,plan,sign,glass,resources}){
       }
     }
   }
-  drawBackstreets({m,plan,root,writer,palette,coping,wall});
+  drawBackstreets({m,plan,root,writer,palette,coping,wall,roofs});
   brushes.forEach(b=>b.flush());
   towerBlocks(m,root,glass,towers,resources);
 }
