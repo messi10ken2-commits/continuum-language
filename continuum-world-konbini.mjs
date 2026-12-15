@@ -1,3 +1,4 @@
+import {paintRoomLight} from './continuum-world-japan-room-light.mjs';
 import {finishRoom,streetView} from './continuum-world-room-finish.mjs';
 import {dressShopStock} from './continuum-world-shop-products.mjs';
 import * as THREE from 'three';
@@ -12,6 +13,7 @@ function floorPaint(c,size) {
     c.fillRect(x*tile+1,y*tile+1,tile-2,tile-2);
     c.strokeStyle='#ffffff55';c.strokeRect(x*tile+2,y*tile+2,tile-4,tile-4);
   }
+  paintRoomLight(c,size);
 }
 function shell(meshes,root) {
   const {shape,surface,special,sign}=meshes;
