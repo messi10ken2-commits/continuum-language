@@ -357,19 +357,29 @@ try {
           () =>
             document.querySelector(".cw-renderer")?.dataset.active === "true",
         );
-        const walkUntil = async (key, coordinate, value) => {
+        const walkUntil = async (key, coordinate, value, runUp = true) => {
           await host.focus();
-          await page.keyboard.down("Shift");
-          await page.keyboard.down(key);
+          const end = Date.now() + 45000;
+          const limits = () => ({ timeout: Math.max(1, end - Date.now()), polling: 25 });
+          const reach = bound => page.waitForFunction(
+            ({ coordinate, bound }) =>
+              JSON.parse(document.querySelector(".cw-renderer").dataset.position)[coordinate] <= bound,
+            { coordinate, bound },
+            limits(),
+          );
+          let running = runUp;
           try {
-            await page.waitForFunction(
-              ({ coordinate, value }) =>
-                JSON.parse(
-                  document.querySelector(".cw-renderer").dataset.position,
-                )[coordinate] <= value,
-              { coordinate, value },
-              { timeout: 45000 },
-            );
+            if (running) await page.keyboard.down("Shift");
+            await page.keyboard.down(key);
+            if (running) {
+              // Release sprint well before the waypoint. The actor continues
+              // a short distance while the last input and velocity settle.
+              await reach(value + 2.6);
+              await page.keyboard.up("Shift");
+              running = false;
+            }
+            await reach(value);
+            if (!runUp) await page.waitForTimeout(1600); // keep walking into the wall
           } catch (error) {
             console.error(
               "Movement diagnostics",
@@ -382,22 +392,25 @@ try {
             throw error;
           } finally {
             await page.keyboard.up(key);
-            await page.keyboard.up("Shift");
+            if (running) await page.keyboard.up("Shift");
           }
-          await page.waitForTimeout(200);
+          const frame = Number(await host.getAttribute("data-world-frames"));
+          await page.waitForFunction(after => {
+            const data = document.querySelector(".cw-renderer").dataset;
+            return data.heldKeys === "0" && Number(data.worldFrames) >= after + 6;
+          }, frame, limits());
+          return JSON.parse(await host.getAttribute("data-position"));
         };
-        // Walking/touch and key release were checked above. Run for the long traversal.
-        // Traverse on the open side of the street fixtures before approaching the café.
-        await walkUntil("KeyW", "z", -3.1);
-        await walkUntil("KeyA", "x", -16.8);
-        await host.focus();
-        await page.keyboard.down("KeyW");
-        await page.waitForTimeout(1600);
-        await page.keyboard.up("KeyW");
-        await page.waitForTimeout(200);
+        // The forecourt trees and their boards stand by the kerb, not on
+        // this through route. Never steer into them to compensate for lag.
+        const turn = await walkUntil("KeyW", "z", -2.1);
+        assert.ok(turn.z <= -2.05 && turn.z >= -4, "turn within the clear cross-street");
+        const approach = await walkUntil("KeyA", "x", -16.8);
+        assert.ok(approach.x <= -16.8 && approach.x >= -17.8, "line up with the café entrance");
+        const wall = await walkUntil("KeyW", "z", -5.9, false);
         assert.ok(
-          JSON.parse(await host.getAttribute("data-position")).z >= -6.11,
-          "building collision stops walking through its facade",
+          wall.z >= -6.11 && wall.z <= -5.9,
+          "the player reaches the façade and cannot walk through it",
         );
         const rendererCreates=await host.getAttribute('data-renderer-creates');
         const oldCanvas=await page.locator('.cw-canvas').elementHandle();

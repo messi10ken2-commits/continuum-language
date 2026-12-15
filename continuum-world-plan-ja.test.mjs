@@ -157,14 +157,19 @@ for(const nav of [tokyo,osaka])test(nav.plan.district+': built street furniture 
 
 test('Tokyo café: open cross-street leg still reaches the door without crossing its façade',()=>{
  const nav=worldNavigation('ja','outdoors');
- // Run overshoot is permitted; these discrete endpoints cover the actual
- // rendered input's measured frame range without putting a fixture in the lane.
- for(const z of [-3.95,-3.8,-3.65,-3.5,-3.35,-3.2,-3.1]){
-  const from={x:-8,z},near={x:-17.1,z};
-  for(let i=0;i<=91;i++){
-   assert.ok(isWorldWalkable(nav,{x:from.x+(near.x-from.x)*i/91,z}));
-  }
+ // The real keyboard route slows before each turn. Verify the entire
+ // cross-street corridor, the approach to the café and the real obstruction
+ // that must not be crossed even if a browser is slow to release a key.
+ for(let i=0;i<=39;i++){
+  const z=-2.05-.05*i;
+  assert.ok(clearWorldSegment(nav,{x:-8,z},{x:-17.8,z}));
+  for(let j=0;j<=98;j++)assert.ok(isWorldWalkable(nav,{x:-8-.1*j,z}));
  }
+ for(let i=0;i<=20;i++){
+  const x=-16.8-i*.05;
+  assert.ok(clearWorldSegment(nav,{x,z:-2.05},{x,z:-6.08}));
+ }
+ assert.equal(clearWorldSegment(nav,{x:-8,z:-4.48},{x:-17,z:-4.48}),false);
  assert.equal(isWorldWalkable(nav,{x:-17.1,z:-6.6}),false,'the building front remains solid');
  assert.equal(isWorldWalkable(nav,{x:-17.1,z:-5.8}),true,'the cafe approach remains open');
 });

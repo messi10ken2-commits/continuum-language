@@ -43,11 +43,26 @@ export async function checkCamera({kind,page,mobile,first,nav,state,host,save,to
     const b=c.getBoundingClientRect();return [b.x,b.right];
   }).sort((a,b)=>a[0]-b[0]));
   assert.ok(header.every((b,i)=>!i||b[0]>=header[i-1][1]),'header collision');
-  await save('-follow');
+  const activeTask=async()=>{
+    if(kind!=='alley')return;
+    const active=page.locator('.cw-objective');
+    assert.equal(await active.locator('strong').textContent(),'はじめての注文');
+    assert.equal(await active.locator('.cw-objective-kicker').textContent(),'Current mission');
+    assert.ok(await active.evaluate(button=>{
+      const b=button.getBoundingClientRect();
+      return b.left>=0&&b.right<=innerWidth&&b.height>=44&&
+        document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.closest('button')===button&&
+        [...document.querySelectorAll('.cw-stick,.cw-action-panel,.cw-navigation,.cw-header')].every(other=>{
+          const a=other.getBoundingClientRect();
+          return b.right<=a.left||a.right<=b.left||b.bottom<=a.top||a.bottom<=b.top;
+        });
+    }),'mission stays tappable and clear of navigation and controls');
+  };
+  await activeTask();await save('-follow');
   const body=await switchLens('body');eye(body);
   const ground=worldFloorHeight(nav,JSON.parse(body.position));
   assert.ok(Math.abs(+body.cameraY-ground-1.58)<.07,'correct resting eye height');
-  await save('-body');
+  await activeTask();await save('-body');
   const back=await switchLens('follow');
   assert.equal(back.cameraFov,first.cameraFov);
   assert.equal(back.playerVisible,first.playerVisible);

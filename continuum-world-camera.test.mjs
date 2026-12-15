@@ -13,8 +13,10 @@ test('follow stays default; conversation and driving take temporary control of t
   assert.equal(worldCameraMode(choice,true),'chase');
   assert.equal(worldCameraMode({...choice,talking:{x:2,z:1}}),'conversation');
   assert.equal(worldCameraMode(choice,false),'body');
-  for(const id of ['ja','es','pt','zh','fr','ko','id','ru','ar'])
+  for(const id of ['ja','es','pt','zh','fr','ko','id','ru','ar']){
     assert.ok(continuumWorldCopy['First-person view'][id].length>2);
+    for(const mark of ['1P','V'])assert.equal(continuumWorldCopy[mark][id],mark);
+  }
 });
 
 test('wide rectilinear body lens stays within a comfortable cone in either orientation',()=>{

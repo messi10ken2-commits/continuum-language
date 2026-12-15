@@ -1,5 +1,5 @@
 // Real React controls + engine on a local origin. No learner data or service
-// calls: successful mission history below is a fixture, NOT a paywall test.
+// calls: mock history (or a brand-new alley profile) is NOT a paywall test.
 // Pair with qa-continuum-world-entry and the free-preview API test.
 import assert from 'node:assert/strict';
 import {cameraFixture,checkCamera} from './qa-world-district-camera.mjs';
@@ -45,13 +45,14 @@ const base='http://127.0.0.1:'+server.httpServer.address().port+prefix+'index.ht
 const selected=(name,list)=>!list||list.split(',').includes(name);
 const results=[],maps=new Set();
 let browser;
-function mockAccount(language){
- const world=worldCatalog(language),awards=world.missions.filter(m=>m.type==='main').map(m=>({mission_id:m.id}));
+function mockAccount(language,starter){
+ const world=worldCatalog(language),awards=starter?[]:world.missions.filter(m=>m.type==='main').map(m=>({mission_id:m.id}));
  const journey=worldStory(awards,{},false,language);
- assert.ok(journey.districts.every(d=>d.unlocked));
+ if(starter)assert.ok(journey.places.find(p=>p.id==='tokyo_cafe')?.unlocked);
+ else assert.ok(journey.districts.every(d=>d.unlocked));
  return {enabled:true,available:true,settings:{onboarded:true,aiConsent:false,classContext:false,level:'auto'},
    level:'B1',consent:{enabled:false,version:0},journey,missions:availableWorldMissions(awards,undefined,language),
-   experience:experienceView(cleanExperience({},language),language),xp:800,
+   experience:experienceView(cleanExperience({},language),language),xp:starter?0:800,
    achievements:awards.map(a=>a.mission_id),memories:[],records:[]};
 }
 async function run(language,scene,width) {
@@ -61,7 +62,7 @@ async function run(language,scene,width) {
  if(fixture===false)return;
  const mobile=width<700, viewport={width,height:mobile?844:830};
  const context=await browser.newContext({viewport,hasTouch:mobile});
- const page=await context.newPage(),errors=[],profile=mockAccount(language);
+ const page=await context.newPage(),errors=[],profile=mockAccount(language,kind==='alley');
  if(kind==='cafe'){
    // Exercise the visit UI without making any conversation-provider requests.
    profile.settings.aiConsent=true;profile.available=false;
@@ -97,6 +98,20 @@ async function run(language,scene,width) {
    if(fixture)query.set('fixture',JSON.stringify(fixture));
    await page.goto(base+'?'+query);await ready();
    const first=await state(),readyMs=Math.round(performance.now()-t0);
+   if(kind==='alley'){
+     // Pick the real starter objective through Missions. It must survive
+     // changing lenses without moving the learner or awarding progress.
+     const next=profile.missions.find(m=>m.id==='cafe-order');
+     assert.ok(!next.locked&&!next.completed);
+     const launcher=page.getByRole('button',{name:/Missions and NPC memory/});
+     await launcher.filter({hasText:'Next mission'}).waitFor();
+     if(mobile)await launcher.tap();else await launcher.click();
+     const choose=page.locator('.cw-progress article').filter({hasText:next.title}).getByRole('button');
+     if(mobile)await choose.tap();else await choose.click();
+     await launcher.filter({hasText:'Current mission'}).waitFor();
+     await ready();assert.equal((await state()).position,first.position);
+     assert.equal(await page.locator('.cw-navigation select').inputValue(),next.location);
+   }
    assert.equal(first.worldPlan,district);
    assert.equal(first.scene,scene);
    assert.equal(first.traffic,'4');
@@ -108,6 +123,13 @@ async function run(language,scene,width) {
    const key=width+':'+map;assert.ok(!maps.has(key),'identical city maps');maps.add(key);
    const camera=kind?await checkCamera({kind,page,mobile,first,nav,state,host,save,touch,middle,gesture,ready}):null;
    if(fixture){
+      if(kind==='alley'){
+        const pick=page.locator('.cw-navigation select');
+        await pick.selectOption('tokyo_konbini');
+        await page.waitForFunction(()=>!document.querySelector('.cw-objective')?.textContent.includes('はじめての注文'));
+        await pick.selectOption('tokyo_cafe');
+        await page.locator('.cw-objective').filter({hasText:'Next mission'}).waitFor();
+      }
       assert.deepEqual(errors,[]);
       const data={district,width,scene,kind,readyMs,camera};
       results.push(data);console.log(JSON.stringify(data));
