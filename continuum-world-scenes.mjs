@@ -441,6 +441,7 @@ export function worldMeshes({ quality = "auto" } = {}) {
   };
   return {
     updateWeather:weather.update,
+    paintSurface:surfaces.paintSurface,
     get pendingTextures() {
       return surfaces.pending;
     },

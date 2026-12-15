@@ -5,8 +5,9 @@ import * as T from 'three';
 import {worldRandom} from './continuum-world-materials.mjs';
 import {createTokyoTower} from './tokyo-blender-assets.mjs';
 import {addGlassOptics} from './continuum-world-glass.mjs';
-import {drawBackstreets} from './continuum-world-courtyards.mjs';
-import {roofBrush} from './continuum-world-rooftops.mjs';
+import {backstreetBrush,drawBackstreets} from './continuum-world-courtyards.mjs';
+import {regionalElevations,reliefTier,upperBand} from './continuum-world-elevations.mjs';
+import {roofBrush,dressSpecialRoofs} from './continuum-world-rooftops.mjs';
 import {glazeTower} from './continuum-world-bays.mjs';
 
 const palettes={
@@ -140,6 +141,7 @@ export function makeFrontages({m,root,plan,sign,glass,resources}){
   const curtain=writer(m,root,shader,'Blue and bronze office glazing',false);
   const roofs=roofBrush(m,root,writer);
   const brushes=[wall,coping,windows,curtain,roofs],set=(p,turn=p.turn||0)=>brushes.forEach(b=>b.origin(p.x,p.z,turn));
+  const faces=backstreetBrush({m,plan,root,writer});
   const towers=[];
   for(const [i,p] of plan.lots.entries()){
     const rng=worldRandom((p.x*1117+p.z*887+i*67)>>>0);
@@ -194,15 +196,20 @@ export function makeFrontages({m,root,plan,sign,glass,resources}){
     coping.box(v%3===0?lead:stone,0,.19,0,w+.02,.38,d+.02);
     const levels=Math.max(1,Math.round((H-top)/3.12));
     const levelHeight=(H-top)/levels;
+    const relief=regionalElevations&&reliefTier(id,i,v,modern);
     for(const side of [0,1,2,3]){
       const frontage=side===0, length=side%2?d:w,z=(side%2?w:d)/2;
       const count=Math.max(2,Math.round(length/(modern?2.05:ny||london?2.25:2.57)));
       const interval=(length-.44)/count;
       set(p,(p.turn||0)+side*Math.PI/2);
+      if(relief)faces.origin(p.x,p.z,(p.turn||0)+side*Math.PI/2);
       for(let j=0;j<levels;j++){
         const y=top+(j+.5)*levelHeight;
         const h=levelHeight*(modern?.86:iberia?.75:.62);
-        for(let n=0;n<count;n++){
+        if(relief){
+          upperBand(faces,{index:i,variant:v,side,floor:j,length,z:z+.034,
+            low:top+j*levelHeight,high:top+(j+1)*levelHeight});
+        }else for(let n=0;n<count;n++){
           const row=1+(j*13+i*3+side*5+Math.floor(n/2)*3+((n+j+i)%3===1?2:0))%7;
           const x=(n+.5-count/2)*interval,width=interval*(modern?.974:london?.59:iberia?.62:.77);
           if(!modern&&side!==0&&(j+3*n+v)%13===1)continue;
@@ -220,7 +227,7 @@ export function makeFrontages({m,root,plan,sign,glass,resources}){
           }
         }
         if(frontage){
-          const ledge=iberia||brazil||japan&&v%2===1;
+          const ledge=!relief&&(iberia||brazil||japan&&v%2===1);
           const depth=ledge?.57:.19;
           coping.box(iberia?stone:modern?grey:base,0,top+j*levelHeight+.09,z+depth*.42,
             length-.2,.17,depth,true);
@@ -312,7 +319,8 @@ export function makeFrontages({m,root,plan,sign,glass,resources}){
       }
     }
   }
-  drawBackstreets({m,plan,root,writer,palette,coping,wall,roofs});
+  drawBackstreets({faces,plan,palette,coping,wall,roofs});
+  dressSpecialRoofs(plan,roofs,coping);
   brushes.forEach(b=>b.flush());
   towerBlocks(m,root,glass,towers,resources);
 }

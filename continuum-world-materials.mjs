@@ -23,7 +23,7 @@ export function makeWorldSurfaces(register, updated = () => {}) {
     wood: "/world-tokyo/materials/wood_planks.jpg",
     concrete: worldPbrAssets.concrete.color,
   };
-  function request(t, name, url) {
+  function request(t, name, url, paint) {
     if (!url || typeof Image === "undefined") return;
     const image = new Image();
     pending.add(image);
@@ -32,9 +32,15 @@ export function makeWorldSurfaces(register, updated = () => {}) {
     image.onload = () => {
       pending.delete(image);
       if (live) {
+        if (paint) {
+          // A compositor can reject a stale or malformed image, retaining
+          // the already-renderable procedural fallback.
+          if (!paint(t.image, image)) return;
+        } else {
+          t.dispose();
+          t.image = image;
+        }
         loaded.add(name);
-        t.dispose();
-        t.image = image;
         t.needsUpdate = true;
         updated(t);
       }
@@ -217,6 +223,7 @@ export function makeWorldSurfaces(register, updated = () => {}) {
   return {
     texture,
     detail,
+    paintSurface: request,
     get pending() {
       return pending.size;
     },

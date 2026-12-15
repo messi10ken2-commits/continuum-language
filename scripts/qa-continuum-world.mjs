@@ -225,14 +225,17 @@ try {
             document.querySelector(".cw-renderer")?.dataset.companion ===
             "capybara",
         );
-        await page.waitForFunction(()=>window.qaWorldAudio.some(a=>a.context.state==='running'));
+        await page.waitForFunction(()=>window.qaWorldAudio.some(a=>a.context.state==='running'),null,{polling:35});
         assert.equal(await page.getByRole('button',{name:'Mute music',exact:true}).getAttribute('aria-pressed'),'true');
         await page.getByRole('button',{name:'Mute music',exact:true}).click();
-        await page.waitForFunction(()=>window.qaWorldAudio.every(a=>a.context.state==='suspended'),null,{timeout:5000});
+        // AudioContext state changes are independent of rendering. A software
+        // WebGL frame can take seconds while compiling the initial scene, so
+        // observe the real context on a timer, not once per frame.
+        await page.waitForFunction(()=>window.qaWorldAudio.every(a=>a.context.state==='suspended'),null,{timeout:5000,polling:35});
         assert.ok(await page.evaluate(()=>window.qaWorldAudio.every(a=>a.context.state==='suspended')),'music mute suspends the one audio context');
         await page.waitForFunction(()=>JSON.parse(localStorage.getItem('continuumWorld:tokyo:v1:world-qa')).music===false);
         await page.getByRole('button',{name:'Play music',exact:true}).click();
-        await page.waitForFunction(()=>window.qaWorldAudio.some(a=>a.context.state==='running'));
+        await page.waitForFunction(()=>window.qaWorldAudio.some(a=>a.context.state==='running'),null,{polling:35});
         assert.equal(await page.evaluate(()=>window.qaWorldAudio.length),1,'gesture priming and screen mounting share one audio context');
         await checkHud();
         const loadMs = performance.now() - openedAt;
@@ -725,7 +728,7 @@ try {
           renderer: { ...document.querySelector(".cw-renderer")?.dataset },
           audio:window.qaWorldAudio?.map(a=>({state:a.context.state,gains:a.gains.map(g=>g.gain.value)})),
           dialogue:!!document.querySelector('.cw-dialogue'),
-          music:document.querySelector('.cw-music')?.getAttribute('aria-pressed'),
+          music:document.querySelector('.cw-music-toggle')?.getAttribute('aria-pressed'),
           viewport: [innerWidth, innerHeight],
           header: document
             .querySelector(".cw-header")

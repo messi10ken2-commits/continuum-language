@@ -101,3 +101,81 @@ export function roofBrush(m,root,writer){
  }
  return {...batch,pitch};
 }
+
+// Top planes for bespoke parcels. Heights are the real slab tops from each
+// city's builder, not a guessed top level. Keep courtyard openings, low
+// setbacks, pitched eaves, the art of landmarks, and the terrace gaps clear.
+export function dressSpecialRoofs(plan,roofs,coping){
+ const screed=0x929797,metal=0x56616b;
+ for(const [i,p] of plan.blocks.entries()){
+  const {width:w,depth:d,height:h,kind}=p;
+  roofs.origin(p.x,p.z,p.turn||0);
+  coping.origin(p.x,p.z,p.turn||0);
+  function membrane(W,D,y,cell=(i*3+1)%8){
+   // Divide long slabs into panels rather than stretch a single condenser
+   // bank across an entire arcade. A slight inset retains a cap all around.
+   const nx=Math.max(1,Math.round(W/10)),nz=Math.max(1,Math.round(D/10));
+   for(let a=0;a<nx;a++)for(let b=0;b<nz;b++)
+    roofs.pitch((cell+a*2+b*5)%8,((a+.5)/nx-.5)*W,y,((b+.5)/nz-.5)*D,W/nx,D/nz);
+  }
+  function unit(x,y,z,W,D,high){
+   coping.box(screed,x,y+high*.5,z,W,high,D);
+   coping.box(metal,x,y+high,z,W+.096,.091,D+.096);
+   roofs.pitch(8,x,y+high+.072,z,W-.04,D-.04);
+  }
+  if(['lantern-lane','yokocho-stalls','canal-ryotei','shotengai','gondola-wheel'].includes(kind)){
+   membrane(w-.24,d-.12,h+.215,3+(i%4));
+   roofs.pitch(9,w*.22,h+.957,-d*.2,2.08,1.34);
+   if(d>=5&&w>=7&&kind!=='gondola-wheel'){
+     const height=.76+.25*(i%3);
+     unit(-w*.28,h+.21,d*.12,1.26,1.26,height);
+     coping.box(screed,-w*.14,h+.29,d*.12,w*.29,.14,.29);
+     coping.box(metal,0,h+.26,-.43,.21,.093,d*.51);
+     for(const side of [-1,1])coping.box(metal,0,h+.36,side*(d*.5-.14),w-.13,.36,.119);
+   }
+  }else if(kind==='rail-concourse'){
+   membrane(14,20,12.085);
+   for(const x of [-5,5]){
+    roofs.pitch(9,x,13.228,0,2.81,8.44);
+    for(const z of [-5,5])unit(x,12.052,z,1.25,1.24,.77);
+   }
+   // Continuous ridge light over the waiting hall.
+   coping.box(metal,0,12.23,0,3.8,.36,14);
+   for(const z of [-3.5,3.5])roofs.pitch(11,0,12.45,z,3.66,6.92);
+  }else if(kind==='glass-slab'||kind==='gallery'){
+   membrane(w-.35,d-.34,h+.027);
+   roofs.pitch(9,w*.16,h+.73,-1,w*.33,d*.34);
+   roofs.pitch(10,-w*.16,h+.58,1.2,w*.17,d*.22);
+  }else if(kind==='iron-loft'){
+   const W=(w-.16)/12*11.72,D=(d-.12)/11.9*9.84;
+   membrane(W,D,h+.035);
+   const x=Math.sign(p.x)*-W*.27;
+   unit(x,h,1.37,1.52,1.51,.86);
+   if(i%2)unit(x,h,-.28,1.52,1.51,.86);
+   coping.box(metal,0,h+.19,-D/2+.1,W,.38,.15);
+  }else if(kind==='riverside-warehouse'){
+   const slope=.32,W=(w-.16)/12*11.97,D=(d-.12)/11.9;
+   const ridge=h+.78+.08/Math.cos(slope)+2.5*Math.tan(slope)+.024;
+   const low=ridge-4.99*Math.tan(slope);
+   for(const side of [-1,1])
+    roofs.pitch(12+i%2,0,side===1?low:ridge,side*D*2.495,W,D*4.99,side===1?ridge:low);
+  }else if(plan.district==='lisboa'){
+   const slope=.3,reach=d*.235+.08*Math.sin(slope)+d*.277*Math.cos(slope);
+   const ridge=h-.12+.08/Math.cos(slope)+d*.235*Math.tan(slope)+.024;
+   const low=ridge-reach*Math.tan(slope);
+   for(const side of [-1,1])
+    roofs.pitch(14+i%2,0,side===1?low:ridge,side*reach*.5,w-.26,reach,side===1?ridge:low);
+  }else if(plan.district==='madrid'){
+   membrane(w-.71,d-.73,h+.366);
+   if(kind==='miradores')roofs.pitch(4+i%4,0,h+1.564,0,w*.726,d*.58);
+  }else if(kind==='illa'){
+   // Each wing is a strip: covering the whole block roofs over the skywell.
+   for(const [j,q] of p.walls.entries()){
+    roofs.origin(q.faceX,q.faceZ,q.turn);
+    if(q.corner||q.gate)continue;
+    const width=q.width*(.58+.08*(j%3)),rise=(i+j)%2?1.91:2.47;
+    roofs.pitch((i+j)%8,0,h+rise+.103,-2.61,width+.39,3.5);
+   }
+  }
+ }
+}

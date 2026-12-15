@@ -1,9 +1,11 @@
-// Secondary service buildings share one 512² atlas and one indexed mesh.
+// Secondary service buildings and regional bays share one indexed mesh.
 // On narrow or far streets the depth comes from setbacks and roofs, not a
 // different geometry and material for every little sash and downpipe.
 import {worldRandom} from './continuum-world-materials.mjs';
 
-export function drawBackstreets({m,plan,root,writer,palette,coping,wall,roofs}) {
+import {regionalElevations,loadElevations} from './continuum-world-elevations.mjs';
+
+export function backstreetBrush({m,plan,root,writer}) {
  const id=plan.district,iberia=id==='barcelona'||id==='madrid'||id==='lisboa';
  const london=id==='london',ny=id==='new-york',brick=london||ny;
  const japan=id==='tokyo'||id==='osaka',paulista=id==='sao-paulo';
@@ -66,8 +68,14 @@ export function drawBackstreets({m,plan,root,writer,palette,coping,wall,roofs}) 
      c.restore();
    }
    c.restore();
- },{vertexColors:true,roughness:.68},512);
- const faces=writer(m,root,mat,'Backstreets · doorways, offices and service courts');
+ },{vertexColors:true,roughness:.68},regionalElevations?(m.physical?1024:768):512);
+ loadElevations(m,mat,id);
+ return writer(m,root,mat,'Backstreets · doorways, offices and service courts');
+}
+
+export function drawBackstreets({faces,plan,palette,coping,wall,roofs}) {
+ const id=plan.district,iberia=id==='barcelona'||id==='madrid'||id==='lisboa';
+ const london=id==='london',japan=id==='tokyo'||id==='osaka';
  const neutral=iberia?0xede9df:0xe8e8e4;
  for(const p of plan.courts){
    const {x,z,turn,height:H,variant:v}=p,w=p.width-.05,d=p.depth-.05;
@@ -76,14 +84,16 @@ export function drawBackstreets({m,plan,root,writer,palette,coping,wall,roofs}) 
    const eave=gabled?.1:.22,half=w/2,front=d/2;
    const rows=Math.max(1,Math.min(8,Math.round(H/3.1)-1));
    for(let i=0;i<4;i++){
-     const width=i%2?d:w,offset=i%2?half:front,strip=(v+i)%4;
-     const color=i===2&&japan?neutral:base;
+     const width=i%2?d:w,offset=i%2?half:front;
+     const strip=id==='lisboa'&&p.z>165&&x<-63?3:(v+i)%4;
+     const periodWing=id==='lisboa'&&(p.z>165||strip===3);
+     const color=regionalElevations&&!periodWing?[0xf9f8f4,0xc1cacf,0xd3bfa9,0xe8e4da][(v+strip)%4]:i===2&&japan?neutral:base;
      faces.origin(x,z,turn+i*Math.PI/2);
      const repeats=width>10.4?2:1;
      for(let j=0;j<repeats;j++){
        const left=width*(j/repeats-.5),right=left+width/repeats;
        faces.face(color,[[left,0,offset],[right,0,offset],[right,H,offset],[left,H,offset]],
-         (strip+.008)*.25,.006,(strip+.992)*.25,(78+rows*49)/512);
+         (strip+.013)*.25,.006,(strip+.987)*.25,(77+rows*49)/512);
      }
    }
    coping.origin(x,z,turn);wall.origin(x,z,turn);roofs.origin(x,z,turn);
