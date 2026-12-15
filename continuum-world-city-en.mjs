@@ -184,8 +184,8 @@ export function addBoulevard({meshes,root,THREE,district,lots}){
  if(ny)archGeo.dispose();
  // Set these off travel lanes and out of crossing sight lines.
  if(ny){
-   for(const [x,z] of[[-10.12,113],[10.12,128]]){
-     cyl(root,iron,x,3.25,z,.22,6.5);
+   for(const [x,z] of[[-11.2,109],[11.2,131]]){
+     
      const dx=x<0?1.15:-1.15;
      b(root,iron,x+dx/2,6.31,z,1.2,.12,.13);
      b(root,0xe0a13d,x+dx,5.84,z,.47,1.13,.42);
@@ -195,20 +195,21 @@ export function addBoulevard({meshes,root,THREE,district,lots}){
      }
    }
    // Multi-layered setbacks rise above the old roof line toward downtown.
-   for(const [x,z,h] of [[-33,178,32],[28,186,40],[-20,204,43],[15,204,29]]){
+   for(const [x,z,h] of [[-33,217,32],[30,217,40],[-19,217,43],[16,217,29]]){
       b(root,roof,x,h/2,z,13,h,12);b(root,blueGlass,x,h+3,z,9,6,8);b(root,trim,x,h+8,z,5,4,5);
       for(let f=4;f<h-2;f+=4)b(root,blueGlass,x,f,z-6.02,12.9,.95,.045);
    }
  }else{
-   for(const [x,z] of[[-10.22,110],[10.22,132],[-10.22,158]]){
-     cyl(root,iron,x,.40,z,.36,.8);cyl(root,iron,x,2.84,z,.12,5.3);
+   for(let [x,z] of[[-11.2,109],[11.2,131],[-11.2,155]]){
+     const wall=x; x-=Math.sign(x)*1.12;
+     b(root,iron,(x+wall)/2,5.03,z,1.28,.12,.13);
      b(root,glass,x,5.34,z,.49,.58,.49);
      b(root,iron,x,5.06,z,.58,.13,.58);
      meshes.shape(root,'cone',iron,[x,5.79,z],[.64,.39,.64]);
    }
    // Secondary rail arches seen beyond the traffic corridor, not drivable obstacles.
    for(const side of[-1,1])for(let i=0;i<4;i++){
-     const x=side*(15+i*6.1),z=203;
+     const x=side*(15+i*6.1),z=215;
      b(root,brick,x,3.65,z,6.1,7.3,1.5);
      b(root,roof,x,7.36,z,6.1,.23,1.71);
      b(root,iron,x,2.62,z-.77,4.84,4.33,.055);

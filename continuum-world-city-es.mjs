@@ -161,7 +161,7 @@ export function addBoulevard({meshes,root,THREE,district,lots}){
    b(g,metal,0,h+1.25,-3.9,8.65,.12,5);
    b(g,clay,0,h+.25,-.24,7.32,.5,.27);
    if(i%2===0||corner){
-    const u=z===104?4.7:-4.7,t=.35;
+    const u=z===104?4.9:-4.9,t=-.39;
     b(g,0x736251,u,.19,t,1.15,.31,.64);
     meshes.shape(g,'cylinder',0x74614a,[u,1.82,t],[.13,3.44,.13]);
     for(const [dx,y] of [[-.46,3.4],[.48,3.6],[.04,4.23]])

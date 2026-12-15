@@ -19,6 +19,7 @@ export function japanSkylinePlan(osaka,streetProfile) {
  if(streetProfile){
    for(let row=0;row<2;row++)for(let i=-8;i<=8;i++){
      const x=i*12+row*6,z=222+row*16+random()*2;
+     if(row===0&&streetProfile.district==='new-york'&&Math.abs(x)<44&&Math.abs(x)>7)continue;
      blocks.push({x,z,width:11+random(),length:9,height:10+row*14+random()*21,
        family:(i+8+row)%4,roof:(i+row)%3!==0});
    }
