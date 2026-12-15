@@ -41,7 +41,8 @@ export function drawResident(batch,p,time,lod,reduced,ground) {
   const lean=pose+(jog?.08:.029)*move+(reach?.039+action*.09:0)+.006*Math.sin(clock*.79);
   const rise=hip+.547+.004*Math.sin(clock*1.82);
   const width=build*.19;
-  const flatRead=role==='read'||role==='phone';
+  const rolling=look.case&&!seated;
+  const flatRead=!rolling&&(role==='read'||role==='phone');
   const lens=role==='photo';
   const reply=(role==='listen'||role==='chat')&&Math.sin((time+p.group)*.716)>.24;
   const listening=role==='listen'?!reply:role==='chat'&&reply;
@@ -65,6 +66,10 @@ export function drawResident(batch,p,time,lod,reduced,ground) {
       const baseAt=d=>ground({x:p.x+height*(x*cos+d*sin),z:p.z+height*(d*cos-x*sin)});
       const top=detail?Math.max(baseAt(z-.056),baseAt(z+.142)):baseAt(z+.07);
       floor=Math.max(-.19,Math.min(.22,(top-p.y)/height));
+    }
+    if(medium){
+      const f=p.footContacts??=new Float32Array(8), k=s<0?0:4;
+      f[k]=x;f[k+1]=z+.04;f[k+2]=floor;f[k+3]=foot.lift;
     }
     const ankle=.082+foot.lift+floor;
     const distance=hip-ankle;
@@ -129,7 +134,7 @@ export function drawResident(batch,p,time,lod,reduced,ground) {
   const swivel=Math.sin(clock*.77)*(flatRead||lens?.045:role==='wait'?.43:gesturing?.14:.124);
   const sx=Math.sin(swivel),cx=Math.cos(swivel),sp=Math.sin(pitch),cp=Math.cos(pitch);
   const faceScale=.97+build*.042;
-  if(medium)limb(shapes.pole,skin,vx,rise-.022,lean,vx,eyeY-.093,eyeZ-.043,.059,.058,.02);
+  if(medium)limb(shapes.cylinder,skin,vx,rise-.016,lean,vx,eyeY-.066,eyeZ-.026,.056,.056,.023);
   if(detail){
     const [face,hairCap,brows]=shapes.heads[look.model];
     shape(face,skin,vx,eyeY,eyeZ,faceScale,1,1,pitch,swivel);
@@ -139,16 +144,19 @@ export function drawResident(batch,p,time,lod,reduced,ground) {
       const f=y*sp+z*cp;
       shape(form,hex,vx+cx*x+sx*f,eyeY+y*cp-z*sp,eyeZ+cx*f-sx*x,w,h,d,pitch,swivel);
     }
+    // The trimmed cap still covers the back of the head at grazing angles.
+    feature(shapes.dot,hair,0,.036,-.048,.099,.085,.087);
     for(const s of steps){
       const z=look.model?.073:.079;
-      feature(bead,0x3f312d,.033*s,0,z,.012,.0059,.005);
+      const blink=!reduced&&Math.sin(clock*1.47)>.997;
+      feature(bead,0x3f312d,.033*s,0,z,.012,blink?.0015:.0059,.005);
       if(look.glasses){
         feature(box,clasp,.034*s,.004,z+.013,.057,.022,.008);
         feature(box,clasp,.068*s,.005,z-.019,.004,.008,.072);
       }
     }
     if(look.glasses)feature(box,clasp,0,.008,.095,.025,.006,.009);
-    feature(box,0x985c51,0,-.066,.094,.036,.0038,.005);
+    feature(box,0x985c51,0,-.066,.094,.036,.0038+(gesturing?.003*pulse(clock*7):0),.005);
     if(look.cap){
       feature(shapes.dot,look.layer,0,.079,-.013,.107,.074,.117);
       feature(shapes.dot,look.layer,0,.05,.081,.095,.011,.101);
@@ -180,7 +188,12 @@ export function drawResident(batch,p,time,lod,reduced,ground) {
       z=.279+.107*Math.sin(clock*1.41);
     }
     if(listening&&s===-1){x=.018;y=hip+.164;z=.213;}
-    if(role==='wait'&&s===1){x=.158;y=hip+.232;z=.213;}
+    if(role==='wait'&&s===1){
+      const wave=p.hail||0,ticket=p.ticket||0;
+      x=.158+wave*(.12+.054*Math.sin(clock*5));
+      y=hip+.232+wave*.568+ticket*.109;
+      z=.213+ticket*.172;
+    }
     if(cup&&s===1){
       x=mix(.182,.021,sip);y=mix(hip+.286,eyeY-.136,sip);z=lean+mix(.272,.187,sip);
     }
@@ -191,6 +204,7 @@ export function drawResident(batch,p,time,lod,reduced,ground) {
       x=.16-.206*action;y=hip+(seated?.3:.224)-.048*action;z=(seated?.346:.233)+action*.273;
     }
     if(p.umbrella&&s===-1){x=-.206;y=rise-.134;z=.203;}
+    if(rolling&&s===1){x=.284;y=hip-.041;z=-.185;}
     if(!medium){
       limb(fastLimb,coat,shoulderX,shoulderY,shoulderZ,x,y,z,.068,.066);
       continue;
@@ -214,6 +228,23 @@ export function drawResident(batch,p,time,lod,reduced,ground) {
     if(s===-1&&p.umbrella){
       limb(pole,metal,x,y-.106,z,x,2.04,z,.011);
       shape(shapes.canopy,look.bag,x,1.826,z,.593,.246,.593);
+    }else if(s===1&&role==='wait'&&p.ticket>.25){
+      shape(box,0x247a8b,x-.025,y+.039,z,.082,.054,.009,-.13);
+      shape(box,linenColor,x-.025,y+.043,z-.006,.058,.008,.004,-.13);
+    }else if(rolling&&s===1){
+      // A roll-aboard tilts behind the traveller. Sample the wheel rather
+      // than the traveller's hip so the bag rolls over a doorstep too.
+      const wz=-.467,wx=.306;
+      const sin=Math.sin(heading),cos=Math.cos(heading);
+      const wy=ground?(ground({x:p.x+height*(wx*cos+wz*sin),z:p.z+height*(wz*cos-wx*sin)})-p.y)/height:0;
+      const lift=Math.max(-.17,Math.min(.19,wy));
+      shape(shapes.bag,look.bag,wx,lift+.043,wz,.147,.456,.098,.321);
+      for(const t of steps){
+        shape(bead,clasp,wx+t*.105,lift+.037,wz,.02,.04,.041);
+        limb(pole,metal,wx+t*.042,lift+.418,wz+.119,x+t*.042,y,z,.009);
+      }
+      shape(box,clasp,x,y,z,.118,.019,.025);
+      if(detail)shape(box,look.layer,wx,lift+.274,wz-.035,.166,.133,.024,.321);
     }else if(s===1&&role==='shopping'){
       const bx=x+s*.065;
       const by=y-.419;

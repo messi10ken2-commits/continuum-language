@@ -43,6 +43,22 @@ test('No forecourt tree obstructs the original cross street or promenade in any 
   }
  }
 });
+test('City-specific arrival slabs align before a renderer exists, including dropped kerbs',()=>{
+ for(const language of ['en','pt','es']){
+  const nav=worldNavigation(language,'outdoors'),road=language!=='es';
+  assert.equal(worldFloorHeight(nav,{x:14,z:1}),road?.032:0);
+  assert.equal(worldFloorHeight(nav,{x:0,z:13}),road?.025:0);
+  assert.equal(worldFloorHeight(nav,{x:16,z:14}),.03);
+  assert.equal(worldFloorHeight(nav,{x:3,z:-26.5}),.063);
+  assert.equal(worldFloorHeight(nav,{x:8,z:11}),0);
+ }
+ for(const side of [-1,1]){
+  const x=4.2*side;
+  assert.equal(worldFloorHeight(ldn,{x,z:12}),.115);
+  assert.equal(worldFloorHeight(ldn,{x,z:19.15}),.06);
+  assert.equal(worldFloorHeight(ldn,{x,z:36}),.022);
+ }
+});
 test('London: both Thames portals have continuous footways, bus clearance and physical decks',()=>{
  // A renderer-free canvas double. No pixel claims: these assertions measure
  // actual THREE batch transforms and road surfaces, not just plan rectangles.
@@ -67,6 +83,12 @@ test('London: both Thames portals have continuous footways, bus clearance and ph
   for(const x of [-2.4,0,2.4]){
    assert.ok(!shoot(core,x,1.32,6,0,0,1,27.95),'no stall in the station approach');
   }
+  for(const [x,z] of [[-4.2,12],[4.2,12],[-4.2,19.15],[4.2,19.15],[1,14],[1,36]]){
+   const hit=shoot(z<34?core:streets,x,1,z,0,-1,0,1.1);
+   assert.ok(hit&&Math.abs(hit.point.y-worldFloorHeight(ldn,{x,z}))<.006,'actual station surface '+x+','+z);
+  }
+  assert.ok(!shoot(core,11.02,1.4,8,0,0,1,11.4),'station vitrine clears the western approach');
+  assert.ok(!shoot(core,17,1.4,20.5,0,0,1,4),'terminal exit remains unobstructed');
   assert.equal(ldn.plan.bridges.length,2);
   for(const {x:centre} of ldn.plan.bridges){
    for(const dx of [-5.92,-3.7,0,3.7,5.92]){

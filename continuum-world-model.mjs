@@ -1,6 +1,7 @@
 import {cityPlan,onCityRoad} from './continuum-world-layout.mjs';
 import {inFootprint,isCityWater} from './continuum-world-parcels.mjs';
 import {cityGround} from './continuum-world-ground.mjs';
+import {hasStationStreet,stationDrive} from './continuum-world-station-service.mjs';
 import {hasCityDrive, cityBay, tokyoBounds, makeDrive} from './continuum-world-drive.mjs';
 import {stationBoarding,worldRailRoutes} from './continuum-world-transit.mjs';
 import {expansionLocations,expansionScenes,worldDistricts,districtForScene,outdoorForLocation} from './continuum-world-districts.mjs';
@@ -199,6 +200,7 @@ export function driveSurface(nav){
       return !(Math.abs(p.x)<4.4+r&&Math.abs(p.z)>3.78-r)&&
         !osakaPosts.some(o=>(o.x-p.x)**2+(o.z-p.z)**2<(r+.27)**2);
     }
+    if(hasStationStreet(plan))return stationDrive(plan,p,r);
     if(plan?.scene==='osaka')return p.z>=34+r||(p.z>=4+r&&Math.abs(p.x)<=5.4-r);
     return p.z>=10+r&&(p.z>=34+r||Math.abs(p.x)<8.5-r);
   };
@@ -430,7 +432,29 @@ export function worldPath(scene, from, to) {
   const start = gridPoint(from),
     goal = gridPoint(to);
   if (!start || !goal) return [];
-  if(navigations.has(scene))return outdoorPath(scene,start,goal,to);
+  if(navigations.has(scene)){
+    // On opposite sides of a river, search via an actual crossing rather
+    // than expanding a dense north-bank maze to reach the far shoreline.
+    // Each leg keeps the same checked, bounded A* and can fall back to the
+    // ordinary search if every bridge centre has been closed in a scene.
+    for(const water of scene.plan.water){
+      const axis=water.width>water.depth?'z':'x';
+      const limit=(axis==='z'?water.depth:water.width)*.5;
+      if(Math.min(start[axis],goal[axis])>=water[axis]-limit||
+        Math.max(start[axis],goal[axis])<=water[axis]+limit)continue;
+      const cost=({x,z})=>Math.hypot(x-start.x,z-start.z)+Math.hypot(x-goal.x,z-goal.z);
+      for(const bridge of [...scene.plan.bridges].sort((a,b)=>cost(a)-cost(b))){
+        if(!inFootprint(water,bridge.x,bridge.z))continue;
+        const mid={x:Math.round(bridge.x),z:Math.round(bridge.z)};
+        if(!isWorldWalkable(scene,mid))continue;
+        const first=outdoorPath(scene,start,mid,mid);
+        if(!first.length)continue;
+        const second=outdoorPath(scene,mid,goal,to);
+        if(second.length)return [...first,...second];
+      }
+    }
+    return outdoorPath(scene,start,goal,to);
+  }
   const key = (p) => p.x + "," + p.z,
     queue = [start],
     parents = new Map([[key(start), null]]);
@@ -523,7 +547,10 @@ export function restoreWorldState(value, language) {
 // Visible walkable surfaces use metre heights; actors and contact shadows follow.
 export function worldFloorHeight(scene, {x,z}) {
   if(navigations.has(scene)){
-    const baseline=z>=34?.005:worldFloorHeight(scene.scene,{x,z});
+    // First-city international paving starts at y=0. The precise raised
+    // road/park/forecourt slabs are registered in the same map as steps.
+    const primary=scene.scene==='outdoors'&&scene.plan.district!=='tokyo';
+    const baseline=z>=34?.005:primary?0:worldFloorHeight(scene.scene,{x,z});
     return cityGround(scene.plan,x,z,baseline);
   }
   if(scene === 'osaka')return .06;

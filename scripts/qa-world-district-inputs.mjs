@@ -133,6 +133,7 @@ async function run(language,scene,width) {
    assert.deepEqual(errors,[]);
    const data={district,width,scene,readyMs,elapsedMs:Math.round(performance.now()-t0),
       triangles:Number(first.triangles),drawCalls:Number(first.drawCalls),streetLife:first.streetLife,
+      heapBytes:await page.evaluate(()=>performance.memory?.usedJSHeapSize||null),
       from,speed:Number(rolling.driveSpeed),park,exit,frames:Number(after.worldFrames)};
    results.push(data); console.log(JSON.stringify(data));
    await writeFile(new URL('results.json',root),JSON.stringify(results,null,2));
@@ -143,7 +144,7 @@ async function run(language,scene,width) {
 }
 try{
  browser=await chromium.launch({headless:true,executablePath:process.env.QA_BROWSER_EXECUTABLE,
-  args:['--no-sandbox','--disable-dev-shm-usage','--in-process-gpu','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  args:['--enable-precise-memory-info','--no-sandbox','--disable-dev-shm-usage','--in-process-gpu','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  for(const width of (process.env.QA_WIDTHS||'390,1280').split(',').map(Number))
   for(const language of ['ja','en','es','pt'])for(const scene of ['outdoors','osaka'])await run(language,scene,width);
  assert.ok(results.length);

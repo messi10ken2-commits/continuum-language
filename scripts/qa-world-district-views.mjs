@@ -27,6 +27,10 @@ import * as THREE from 'three';
 let survey;
 const session=createWorldSession({makeRenderer:options=>{
  const renderer=new THREE.WebGLRenderer(options);
+ window.sampleWorldMemory=()=>{
+   const {geometries,textures}=renderer.info.memory;
+   return {geometries,textures,heap:performance.memory?.usedJSHeapSize||null};
+ };
  const draw=renderer.render.bind(renderer);
  renderer.render=(scene,camera)=>{
    if(!survey||!scene.isScene||!scene.fog||!camera.isPerspectiveCamera)return draw(scene,camera);
@@ -62,7 +66,7 @@ const results=[],errors=[];
 let browser;
 try{
   browser=await chromium.launch({headless:true,executablePath:process.env.QA_BROWSER_EXECUTABLE,
-    args:['--no-sandbox','--disable-dev-shm-usage','--in-process-gpu','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+    args:['--enable-precise-memory-info','--no-sandbox','--disable-dev-shm-usage','--in-process-gpu','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   for(const width of (process.env.QA_WIDTHS||'390,1280').split(',').map(Number)){
     for(const [name,language,scene,x,z,yaw] of points){
       if(process.env.QA_CITIES&&!process.env.QA_CITIES.split(',').includes(name))continue;
@@ -102,7 +106,7 @@ try{
       const elapsed=Math.round(performance.now()-start);
       console.log(name,width,'activity',data.streetLife,'triangles',data.triangles,'draws',data.drawCalls,'frames',data.worldFrames,'elapsed ms',elapsed);
       assert.equal(await page.evaluate(()=>window.worldFailure),undefined);
-      results.push({name,width,elapsed,options,...data});
+      results.push({name,width,elapsed,options,...data,...await page.evaluate(()=>window.sampleWorldMemory())});
       await writeFile(new URL('results.json',root),JSON.stringify(results,null,2));
       await page.evaluate(()=>window.worldEngine.dispose());
       await page.close();

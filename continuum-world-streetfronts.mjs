@@ -4,6 +4,7 @@
 import * as T from 'three';
 import {worldRandom} from './continuum-world-materials.mjs';
 import {createTokyoTower} from './tokyo-blender-assets.mjs';
+import {drawBackstreets} from './continuum-world-courtyards.mjs';
 import {glazeTower} from './continuum-world-bays.mjs';
 
 const palettes={
@@ -31,7 +32,13 @@ function writer(m,root,material,name,shadows=true) {
   function point(x,y,z,u,v,color){
     pos.push(ox+x*cosine+z*sine,y,oz-x*sine+z*cosine);
     uv.push(u,v);
-    if(material.vertexColors)colors.push(color.r,color.g,color.b);
+    if(material.vertexColors){
+      // Street-level ambient occlusion under eaves, lifting gradually to
+      // diffuse sky light at the roofline, without multiplying draw calls.
+      const openSky=Math.min(1,Math.max(0,y/12));
+      const bounce=.76+openSky*.26;
+      colors.push(color.r*bounce,color.g*bounce,color.b*(bounce+.014));
+    }
   }
   function face(c,coords,u=0,v=0,u2=1,v2=1) {
     const i=pos.length/3,a=tint(c);
@@ -275,6 +282,7 @@ export function makeFrontages({m,root,plan,sign,glass,resources}){
       }
     }
   }
+  drawBackstreets({m,plan,root,writer,palette,coping,wall});
   brushes.forEach(b=>b.flush());
   towerBlocks(m,root,glass,towers,resources);
 }

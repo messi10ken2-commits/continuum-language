@@ -32,6 +32,7 @@ const signalPads=[-6.67,6.67].flatMap(x=>[109.6,130.4].map(z=>rect(x,z,.34,.34))
 // Roadside drink machines now stand behind the pair of 4.12/4.35 m kerbs.
 // The front faces the passing walker, not the wall of the property behind.
 export const tokyoVending=[-27,27].map(x=>rect(x,4.96,.94,.82));
+export const tokyoBoards=[-22,-12,12,22].map(x=>rect(x,-5.11,.83,.33));
 const tokyo={
  roads:[
   road('jinnan',12,tokyoSpine),road('dogenzaka',10,dogenzaka),
@@ -44,7 +45,7 @@ const tokyo={
  ],
  loop:[[0,57],...dogenzaka,...eastLoop.slice(1,-1)],
  landmarks:tokyoBlocks.slice(0,3).map((b,i)=>({...b,id:['dogenzaka-corner','shibuya-north','shibuya-south'][i]})),
- blocks:tokyoBlocks,exclusions:[...signalPads,...tokyoVending],
+ blocks:tokyoBlocks,exclusions:[...signalPads,...tokyoVending,...tokyoBoards],
  // Reserve an unobstructed yokocho alongside the high street and the
  // span above the east underpass. The lane is walkable, not a walled-off lot.
  noBuild:[rect(22,89,7,60),rect(35,120,16,21),rect(2,120,31,21)],

@@ -1,4 +1,4 @@
-import {tokyoVending} from './continuum-world-plan-ja.mjs';
+import {tokyoBoards,tokyoVending} from './continuum-world-plan-ja.mjs';
 import {weatherSurfaces} from './continuum-world-weather-surfaces.mjs';
 import {readableSignInk,signLettering,signContrast} from './continuum-world-signs.mjs';
 import {makeBackgroundBuilding} from './continuum-world-background-buildings.mjs';
@@ -112,7 +112,7 @@ export function worldMeshes({ quality = "auto" } = {}) {
       if (mat.bumpMap) mat.bumpMap = map;
       detailMaps(mat, name, repeat);
       mat.color.set(tint);
-      if(name==='asphalt'||name==='paving')weather.apply(mat,'road');
+      if(name==='asphalt'||name==='paving')weather.apply(mat,name==='asphalt'?'asphalt':'road');
       materials.set(key, mat);
     }
     return materials.get(key);
@@ -448,10 +448,10 @@ export function worldMeshes({ quality = "auto" } = {}) {
     },
     physical,
     bakedShadows: !fullPbr,
-    canvasMaterial(name, paint, parameters = {}) {
+    canvasMaterial(name, paint, parameters = {}, size = 1024) {
       if (!materials.has(name)) {
         const canvas = document.createElement("canvas");
-        canvas.width = canvas.height = 1024;
+        canvas.width = canvas.height = size;
         paint(canvas.getContext("2d"), canvas.width);
         const map = new THREE.CanvasTexture(canvas);
         map.colorSpace = THREE.SRGBColorSpace;
@@ -690,27 +690,37 @@ export function makeOutdoorWorld(meshes) {
   shape(root, "box", surface("asphalt", [8 / 3, 86 / 3]), [0, -0.005, -3], [8, 0.06, 86]);
   shape(root, "box", surface("asphalt", [86 / 3, 8 / 3]), [0, 0.002, 0], [86, 0.06, 8]);
   for (const side of [-1, 1]) {
-    for (const x of [side * 4.12, side * 4.35])
-      shape(root, "box", 0xbdbbb1, [x, 0.045, 11.5], [0.12, 0.1, 49]);
-    for (const z of [side * 4.12, side * 4.35])
-      shape(root, "box", 0xbdbbb1, [0, 0.045, z], [78, 0.1, 0.12]);
-    // Tactile strips and small kerb drain slots.
-    shape(
-      root,
-      "box",
-      surface("tile", 18, 0xd2ba65),
-      [side * 5.3, 0.055, 11.5],
-      [0.4, 0.035, 49],
-    );
+    // End the kerbs before the intersection, with lowered sections at both
+    // zebra crossings. Neither a tactile strip nor a drain crosses the lane.
+    for (const x of [side * 4.12, side * 4.35]) {
+      for (const [a, b] of [[-13, -8.18], [-5.02, -4.06], [4.06, 5.02], ...(side===-1?[[8.18,14],[22.8,34]]:[[8.18,34]])])
+        shape(root, "box", 0xbdbbb1, [x, 0.045, (a+b)/2], [0.12, 0.1, b-a]);
+    }
+    for (const z of [side * 4.12, side * 4.35]) {
+      for (const [a, b] of [[-39, -4.41], [4.41, 39]])
+        shape(root, "box", 0xbdbbb1, [(a+b)/2, 0.045, z], [b-a, 0.1, 0.12]);
+    }
+    for (const [a, b] of [[-13, -4.06], ...(side===-1?[[4.06,14],[22.8,34]]:[[4.06,34]])]) {
+      shape(root, "box", surface("tile", 18, 0xd2ba65),
+        [side * 5.3, 0.055, (a+b)/2], [0.4, 0.035, b-a]);
+    }
+    // The western kerb drops at the station bay, routing the tactile path around it.
+    if (side===-1) {
+      const tile=surface('tile',5,0xd2ba65);
+      shape(root,'box',tile,[-6.86,.055,18.4],[.4,.035,8.8]);
+      for (const z of [14.2,22.6]) shape(root,'box',tile,[-5.98,.055,z],[1.36,.035,.4]);
+    }
     for (let z = -10; z < 34; z += 5) {
+      if (Math.abs(z) <= 5) continue;
       shape(root, "box", 0xe8e4d6, [side * 3.7, 0.045, z], [0.08, 0.015, 2.6]);
-      shape(root, "box", 0x2d383b, [side * 4.2, 0.12, z], [0.25, 0.02, 0.6]);
+      if(side===-1 && z>=14 && z<=22.8)continue;
+      shape(root, "box", 0x2d383b, [side * 4.2, 0.087, z], [0.25, 0.02, 0.6]);
       for (let i = 0; i < 5; i++)
         shape(
           root,
           "box",
           0x818b8a,
-          [side * 4.2, 0.135, z - 0.23 + i * 0.11],
+          [side * 4.2, 0.100, z - 0.23 + i * 0.11],
           [0.21, 0.015, 0.025],
         );
     }
@@ -840,15 +850,15 @@ export function makeOutdoorWorld(meshes) {
     shape(cabinet, "box", 0x232e33, [0, 0.36, .36], [0.5, 0.12, 0.025]);
   }
   // Low street clutter belongs beside the facades, away from the movement corridor.
-  for (const x of [-22, -12, 12, 22]) {
-    const board = sign(root, "本日のおすすめ", [x, 1, -5.7], 0.72, "#253d38");
+  for (const {x,z} of tokyoBoards) {
+    const board = sign(root, "本日のおすすめ", [x, 1, z+.05], 0.72, "#253d38");
     board.rotation.x = -0.12;
     for (const dx of [-0.38, 0.38]) {
       const leg = shape(
         root,
         "box",
         0x816b50,
-        [x + dx, 0.57, -5.8],
+        [x + dx, 0.57, z-.05],
         [0.035, 1.14, 0.06],
       );
       leg.rotation.x = -0.12;

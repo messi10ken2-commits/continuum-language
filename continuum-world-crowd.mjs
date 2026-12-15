@@ -6,8 +6,9 @@ import {isWorldWalkable,clearWorldSegment,worldFloorHeight} from './continuum-wo
 export const tokyoPedestrianRoutes=[
  [{x:-7.1,z:7},{x:-7.1,z:29}],
  [{x:7.2,z:28},{x:7.2,z:7}],
- [{x:11,z:-5.25},{x:31,z:-5.25}],
- [{x:-31,z:-5.25},{x:-10,z:-5.25}],
+ // Pass on the shop side of the shared tree and menu-board band.
+ [{x:11,z:-5.94},{x:31,z:-5.94}],
+ [{x:-31,z:-5.94},{x:-10,z:-5.94}],
 ];
 export function makeTokyoPedestrian(actor,index,scene='outdoors',navigation=scene) {
  const routes=scene==='osaka'?[[{x:-9,z:18},{x:-9,z:-20}],[{x:9,z:-20},{x:9,z:18}],[{x:-24,z:3},{x:-5,z:3}],[{x:5,z:-3},{x:24,z:-3}]]:tokyoPedestrianRoutes;

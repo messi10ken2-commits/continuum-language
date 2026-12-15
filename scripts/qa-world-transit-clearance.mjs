@@ -5,6 +5,7 @@ import {makeInternationalCity} from '../continuum-world-international-scenes.mjs
 import {worldNavigation} from '../continuum-world-model.mjs';
 import {playableDistricts} from '../continuum-world-layout.mjs';
 import {makeQuarter} from '../continuum-world-quarter.mjs';
+import {stationRoute} from '../continuum-world-station-service.mjs';
 import {compileRoadLoop} from '../continuum-world-road-transit.mjs';
 // Usage: node scripts/qa-world-transit-clearance.mjs [district] [--physical]
 // CPU-only geometry check. No screenshots or network resources are required.
@@ -55,6 +56,15 @@ for(const lang in playableDistricts)for(const scene of ['outdoors','osaka']){
     }else rect('return',x,z,yaw,width,length,1.68);
    }
  }
+ const local=stationRoute(plan);
+ if(local){
+   for(let d=0;d<local.length;d+=.25){
+     const {x,z,yaw}=local.at(d);
+     rect('taxi',x,z,yaw,local.width,local.depth,1.8);
+   }
+   const {x,z,yaw}=plan.park;
+   for(let d=0;d<=35;d+=.25)rect('departing',x-Math.sin(yaw)*d,z-Math.cos(yaw)*d,yaw,1.94,4.26,1.8);
+ }
  for(const s of plan.segments)rect('road:'+s.id,(s.a.x+s.b.x)/2,(s.a.z+s.b.z)/2,Math.atan2(s.tx,s.tz),s.width-.18,s.length,2);
  // Probe legacy streets, including the four original tree placements in
  // the station cross-street. The forecourt rotary island (z=-20.5) and
@@ -82,7 +92,7 @@ for(const lang in playableDistricts)for(const scene of ['outdoors','osaka']){
  function walk(o){
   if(o.userData.movingActor||!o.visible)return;
   if(o.isMesh){
-    const cycle=o.name==='Paulista red cycleway';
+    const cycle=o.name==='Paulista red cycleway'||o.name==='Ciclovia Paulista';
     const geom=o.geometry;if(!geom.boundingBox)geom.computeBoundingBox();
     const n=o.isInstancedMesh?o.count:1;
     for(let i=0;i<n;i++){
@@ -98,7 +108,7 @@ for(const lang in playableDistricts)for(const scene of ['outdoors','osaka']){
       tiles(extent,k=>{for(const item of cells.get(k)||[])if(extent.intersectsBox(item.extent))candidates.add(item)});
       const done=new Set();
       for(const item of candidates){
-        if(cycle&&item.role!=='service'&&item.role!=='return')continue;
+        if(cycle&&!['service','return','taxi','departing'].includes(item.role))continue;
         if(done.has(item.role))continue;
         checked++;
         work.multiplyMatrices(item.inv,src);

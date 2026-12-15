@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {stationRoute,dressTaxi} from './continuum-world-station-service.mjs';
 import {createTokyoHatch} from './tokyo-blender-assets.mjs';
 import {carsTouch,containsCar} from './continuum-world-drive.mjs';
 import {compileRoadLoop,roadDriver} from './continuum-world-road-transit.mjs';
@@ -63,6 +64,7 @@ export function makeFleet(m,osaka=false,rightHand=false,plan=null,groundY=null){
     const driver=roadDriver(route,options);
     const node=service?.root||hatch(options.paint);
     if(service)root.add(node);
+    if(options.kind==='taxi')dressTaxi(m,node,plan.district);
     poseVehicle(node,driver.state,floor,!!service);
     service?.update(0,0,false,driver.state,0,route);
     traffic.push({driver,node,service,options});
@@ -76,7 +78,9 @@ export function makeFleet(m,osaka=false,rightHand=false,plan=null,groundY=null){
     stops=route.stops;
     makeTransitStreet(m,root,route,tram,plan);
     actor(route,{kind:tram?'tram':'bus',start:0,width:tram?tramScale.width:2.88,length:tram?tramScale.length:7.5,cruise:tram?4.9:6.25},vehicle);
-    actor(route,{start:route.length*.58,cruise:6.1,paint:'#547e9b'});
+    const local=stationRoute(plan);
+    if(local)actor(local,{kind:'taxi',width:local.width,length:local.depth,start:9,cruise:5.4,paint:local.paint});
+    else actor(route,{start:route.length*.58,cruise:6.1,paint:'#547e9b'});
     actor(returnLane,{start:returnLane.length*.26,cruise:6.6,paint:'#d1b375'});
     actor(returnLane,{start:returnLane.length*.72,cruise:6.6,paint:'#407588'});
   }else if(osaka){

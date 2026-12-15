@@ -72,11 +72,13 @@ def simplify(component, mesh_id, eye_y, target):
         y -= eye_y
         # The source's neck spreads into shoulders not present in this rig.
         # Bring the cut rim inside its collar so head turns never expose a fin.
-        if mesh_id == 2 and y < -.087:
-            blend = max(0, min(1, (-y-.087)/.052))
-            x += (max(-.047, min(.047, x)) - x) * blend
-            z += (max(-.072, min(.022, z)) - z) * blend
-            y = max(y, -.143)
+        if mesh_id == 2 and y < -.061:
+            blend = max(0, min(1, (-y-.061)/.041))
+            x += (max(-.038, min(.038, x)) - x) * blend
+            back = max(-.054, z)
+            front = min(.017, z) if y < -.102 else z
+            z += ((back if z < 0 else front) - z) * blend
+            y = max(y, -.114)
         output.extend(struct.pack("<hhh", round(x*1000), round(y*1000), round(z*1000)))
     for t in poly:
         output.extend(struct.pack("<HHH", *t))

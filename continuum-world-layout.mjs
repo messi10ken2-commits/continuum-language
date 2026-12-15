@@ -1,6 +1,7 @@
 // Keep the scene IDs and storage/missions intact. Only these eight explicit
 // combinations have a traversable outdoor plan. No rendering imports: this
 // registry is also used in server-side restoration and accessibility tests.
+import {hasStationStreet} from './continuum-world-station-service.mjs';
 import {cityBay} from './continuum-world-drive.mjs';
 import {compileCity,streetDistance} from './continuum-world-parcels.mjs';
 import {plazaFootprints} from './continuum-world-plaza.mjs';
@@ -21,7 +22,7 @@ function arrivalWays(district,secondary) {
   if(secondary)return [{id:'arrival',width:8,points:[[0,4],[0,34]]}];
   if(district==='madrid')return [{id:'paseo',width:8,points:[[0,-11],[0,34]],pedestrian:true}];
   return [{id:'forecourt',width:8,points:[[0,district==='tokyo'?-13:-12],[0,34]]},
-          {id:'main-cross',width:8,points:[[-36,0],[36,0]]}];
+          {id:'main-cross',width:8,points:[[-36,0],[36,0]],pedestrian:district==='tokyo'}];
 }
 const cache=new Map();
 export function cityPlan(language,scene){
@@ -41,6 +42,10 @@ export function onCityRoad(plan,x,z) {
   if (plan.district==='osaka') {
     if(z<24)return Math.abs(z)<3.78;
   } else if(z<34){
+    if(hasStationStreet(plan)){
+      if(plan.district!=='tokyo'&&Math.abs(z)<=3.8&&Math.abs(x)<=34)return true;
+      return Math.abs(x)<=4&&z>=-13;
+    }
     return Math.abs(x)<=4 && z>=(plan.scene==='osaka'?4:10);
   }
   return streetDistance(plan,x,z)<=0;

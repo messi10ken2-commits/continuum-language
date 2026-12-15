@@ -1,5 +1,6 @@
 // All eight city plans share the renderer, not a hard-coded street layout.
 import * as T from 'three';
+import {markStationBay} from './continuum-world-station-service.mjs';
 import {makeFleet} from './continuum-world-fleet.mjs';
 import {occupiedGlass} from './continuum-world-bays.mjs';
 import {makeStreetTree} from './continuum-world-street-art.mjs';
@@ -137,6 +138,7 @@ export function makeQuarter(m,makePerson,navigation,environment){
   root.name=district+' · street network';root.add(staticArt);
   const glass=occupiedGlass(m),sign=makeTenantAtlas(m,profile);
   makeStreetSurfaces(T,m,staticArt,plan);
+  markStationBay(m,staticArt,plan);
   makeFrontages({m,root:staticArt,plan,sign,glass,resources});
   streetFurniture(m,staticArt,plan,profile);
   const local=dressLocalStreets({meshes:m,root:staticArt,THREE:T,plan,district,profile,

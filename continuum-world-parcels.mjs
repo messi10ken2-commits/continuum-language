@@ -1,5 +1,6 @@
 // Metres, +Z south. Geometry shared by navigation, curb dressing, crossings,
 // transit, building footprints and the map. A rotation is THREE.rotation.y.
+import {serviceWings} from './continuum-world-yard-data.mjs';
 const clamp01 = n => Math.max(0, Math.min(1, n));
 const pavement = 2.5;
 const key = p => Math.round(p.x*100) + ':' + Math.round(p.z*100);
@@ -201,6 +202,29 @@ function sidewalks(plan) {
   }
   return pairs;
 }
+// Recheck authored no-build zones, street widths and clear passages at load
+// time too: if a street definition changes before the next offline bake,
+// reject affected secondary buildings rather than letting a road hit a wall.
+function courtWings(plan) {
+  const keep=[...plan.water,...plan.bridges,...plan.noBuild,...plan.landmarks,
+    ...plan.obstructions,...plan.blocks];
+  const levels={tokyo:[2,5],osaka:[2,3],'new-york':[4,5],london:[2,4],
+    madrid:[3,3],barcelona:[3,4],'sao-paulo':[3,6],lisboa:[2,3]};
+  const [floor,span]=levels[plan.district]||[2,2];
+  const wings=[];
+  for(const [x,z,width,depth,index,side] of serviceWings[plan.district]||[]){
+    const s=plan.segments[index];
+    if(!s)continue;
+    const variant=Math.abs(Math.round(x*157+z*209))%8;
+    const height=(floor+variant%span)*3.1+.45;
+    const plot={x,z,width,depth,turn:s.box.turn-side*Math.PI/2,height,
+      variant,street:s.id,kind:'court-wing'};
+    if(plan.segments.some(l=>intersectLots(l.box,plot,2.54))||
+      keep.some(o=>intersectLots(o,plot,1.2))||wings.some(o=>intersectLots(o,plot,1.2)))continue;
+    wings.push(plot);
+  }
+  return wings;
+}
 export function compileCity(source,{district,scene,language,park,plazas=[]}) {
   const plan={blocks:[],exclusions:[],noBuild:[],landmarks:[],water:[],bridges:[],
     ...source,district,id:district,language,scene,park:source.park||park,pavement};
@@ -209,6 +233,8 @@ export function compileCity(source,{district,scene,language,park,plazas=[]}) {
   plan.exclusions=[...plan.exclusions,...plazas];
   plan.lots=[...plan.blocks.filter(o=>o.auto),...parcelize(plan)];
   plan.obstructions=[...plan.exclusions,...plan.blocks.filter(o=>!o.auto&&!o.open),...plan.lots];
+  plan.courts=courtWings(plan);
+  plan.obstructions.push(...plan.courts);
   plan.crossings=crossings(plan);
   plan.furniture=furniture(plan);
   plan.obstructions.push(...plan.furniture);

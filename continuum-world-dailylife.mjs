@@ -32,16 +32,16 @@ export function makeStreetLife(options){
   const stats={district,total:actors.length,active:0,rendered:0,detail:0,mid:0,triangles:0,draws:0};
   function update(dt,time,state){
     if(disposed)return;
-    const {camera,reduced,hour=15,position={x:0,z:0}}=state;
+    const {camera,reduced,paint=true,hour=15,position={x:0,z:0}}=state;
     const elapsed=advance(dt,state,time);
-    plaza?.update(marketOpen(hour));
-    if(camera?.isPerspectiveCamera){
+    if(paint)plaza?.update(marketOpen(hour));
+    if(paint&&camera?.isPerspectiveCamera){
       camera.updateMatrixWorld();
       projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
       visible.setFromProjectionMatrix(projection);
     }
     near.length=contacts.length=0;
-    stats.active=stats.rendered=stats.detail=stats.mid=0;
+    stats.active=0;
     for(const p of actors){
       if(!p.active)continue;
       stats.active++;
@@ -57,7 +57,7 @@ export function makeStreetLife(options){
         }else p.contact.motion=null;
         contacts.push(p.contact);
       }
-      if(d2>(light?55:71)**2)continue;
+      if(!paint||d2>(light?55:71)**2)continue;
       if(camera?.isPerspectiveCamera&&d2>16){
         volume.center.set(p.x,p.y+.92,p.z);
         if(!visible.intersectsSphere(volume))continue;
@@ -65,22 +65,32 @@ export function makeStreetLife(options){
       p.distanceSq=d2;
       near.push(p);
     }
+    // Non-paint ticks still publish current people to steering and transit.
+    if(!paint)return;
+    stats.rendered=stats.detail=stats.mid=0;
     near.sort((a,b)=>a.distanceSq-b.distanceSq);
     bodies.reset();shadows.reset();
+    // Fixed outdoor sun used in continuum-world-engine. No moving shadow
+    // maps, and no midday streaks under umbrellas, rain or night lighting.
+    const sunHeight=hour>=6&&hour<19&&!state.wet?(district==='osaka'?27:23):0;
     for(const p of near){
       const count=stats.rendered;
-      const used=bodies.triangles+count*48+(plaza?.triangles||0);
-      if(count>=capacity||used>maxTris-440||bodies.vertices>=maxVertices-2400)break;
-      const detail=stats.detail<(light?6:9)&&p.distanceSq<(light?9.3:12)**2&&used<maxTris-3200;
-      const mid=!detail&&stats.mid<(light?13:22)&&p.distanceSq<(light?23:28)**2&&used<maxTris-1030;
+      const used=bodies.triangles+shadows.triangles+(plaza?.triangles||0);
+      if(count>=capacity||used>maxTris-248||bodies.vertices>=maxVertices-2400)break;
+      // Reserve one distant silhouette and contact per remaining resident,
+      // rather than dropping a whole queue whenever the camera moves closer.
+      const reserve=Math.max(0,Math.min(capacity,near.length)-count-1)*248;
+      const available=maxTris-used-reserve;
+      const detail=stats.detail<(light?6:9)&&p.distanceSq<(light?9.3:12)**2&&available>=3210;
+      const mid=!detail&&stats.mid<(light?13:22)&&p.distanceSq<(light?23:28)**2&&available>=1030;
       if(detail)stats.detail++;
       if(mid)stats.mid++;
       drawResident(bodies,p,elapsed,detail?2:mid?1:0,reduced,ground);
-      shadows.add(p);
+      shadows.add(p,sunHeight,ground,detail||mid);
       stats.rendered++;
     }
     bodies.finish();shadows.finish();
-    stats.triangles=bodies.triangles+48*stats.rendered+(plaza?.triangles||0);
+    stats.triangles=bodies.triangles+shadows.triangles+(plaza?.triangles||0);
     stats.draws=(stats.rendered?2:0)+(plaza?1:0);
   }
   return {

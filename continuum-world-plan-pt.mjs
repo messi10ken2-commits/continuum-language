@@ -131,6 +131,30 @@ export function addLocalFeatures({meshes,root,THREE,plan,district,makeStreetTree
     c.quadraticCurveTo((t+.025)*n,(v+.004)*n,(t+.055+(i%7)*.003)*n,v*n);c.stroke();
    }
   },{roughness:.43,metalness:.15});
+  const cobbles=meshes.canvasMaterial('ribeira-public-court-calcada',(c,n)=>{
+   c.fillStyle='#a09686';c.fillRect(0,0,n,n);
+   const count=30,d=n/count;
+   for(let i=0;i<count;i++)for(let j=0;j<count;j++){
+    const k=(i*7+j*17+i*j)%4,r=Math.abs(i-14.5)+Math.abs(j-14.5);
+    c.fillStyle=(r>26||Math.abs(r-15)<1
+     ?['#575a59','#62625a','#535958','#595c55']:['#eee5cf','#deceb4','#e6d9c6','#e5ddc9'])[k];
+    c.fillRect(i*d+(k%2?1:2),j*d+(k>1?1:2),d-2,d-2);
+   }
+  },{roughness:.89});
+  cobbles.map.wrapS=cobbles.map.wrapT=THREE.RepeatWrapping;
+  const plaza=(x,z,w,d)=>{
+   const tile=new THREE.PlaneGeometry(w,d),uv=tile.attributes.uv;
+   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/3,uv.getY(i)*d/3);
+   tile.rotateX(-Math.PI/2);
+   const paved=meshes.custom(g,tile,cobbles);paved.position.set(x,.011,z);
+   paved.castShadow=false;paved.userData.walkSurface=false;return paved;
+  };
+  plaza(-11.3,144.5,9,12);plaza(11.3,144.5,9,12);
+  plaza(0,167,104,5.6);
+  // Bank coping stays just below foot level at the water's lip and stops
+  // short of the bridge. It is a visual edge, never an invisible road barrier.
+  box(g,trim,[8,-.085,170.94],[128,.19,.25]);
+  box(g,trim,[-74,-.085,170.94],[12,.19,.25]);
   const water=plan.water[0]; const waterSurface=box(g,saline,[water.x,-.165,water.z],[water.width,.05,water.depth]);
   waterSurface.receiveShadow=false;waterSurface.castShadow=false;
   box(g,trim,[bridge.x,bridge.y-.15,bridge.z],[bridge.width,.30,bridge.depth]);
@@ -170,7 +194,22 @@ export function addLocalFeatures({meshes,root,THREE,plan,district,makeStreetTree
    for(const side of [-1,1]){
     const roof=box(hill,terracotta,[x,floor+high+.22,z+side*d*.236],[w+.11,.17,d*.56]);roof.rotation.x=side*.34;
    }
-   if(i%2===0)for(const dx of [-1.22,1.2])box(hill,glass,[x+dx,floor+high-.89,z-d*.5-.009],[.61,.9,.045]);
+   for(const side of [-1,1])for(const dx of [-1.22,1.2]){
+    box(hill,glass,[x+dx,floor+high-.89,z+side*(d*.5+.005)],[.61,.9,.048]);
+    if(high>5.7)box(hill,glass,[x+dx,floor+high-3.56,z+side*(d*.5+.006)],[.55,.82,.048]);
+   }
+   if(i%3===0){
+    const tx=x+2.8,tz=z-4.3;
+    const base=h(tx,tz)-.15;
+    const leaf=meshes.foliage();
+    box(hill,bronze,[tx,base+.7,tz],[.14,1.4,.14]).castShadow=false;
+    for(let q=0;q<9;q++){
+     const angle=q*2.4+i;
+     const plane=meshes.shape(hill,'plane',leaf,[tx+Math.cos(angle)*.65,base+1.65+(q%3)*.36,tz+Math.sin(angle)*.65],[1.6,1.72,1]);
+     plane.rotation.set(Math.cos(angle)*.9,angle,Math.sin(angle)*.7);
+     plane.castShadow=false;
+    }
+   }
   }
   const stands=[bridge.z-7,bridge.z+7];const deckY=bridge.y;
   for(const z of stands){

@@ -70,7 +70,7 @@ export async function createWorldEngine(
   host.dataset.worldLanguage=language;host.dataset.worldCity=world.city(initial.scene)?.id||initial.scene;
   const meshes = worldMeshes({ quality: options().quality }),
     scene = new THREE.Scene(),
-    camera = new THREE.PerspectiveCamera(55, 1, 0.08, 220);
+    camera = new THREE.PerspectiveCamera(55, 1, 0.08, 290);
   let renderer;
   try {
     renderer = session ? session.renderer(host,options().quality,capture) : new THREE.WebGLRenderer({
@@ -140,7 +140,7 @@ export async function createWorldEngine(
   host.dataset.worldVehicle=south?.vehicleModel||environment.userData.vehicleModel||'';
   host.dataset.worldPlan=navigation.plan?.district||'';
   host.dataset.worldStreets=String(navigation.plan?.roads.length||0);
-  host.dataset.worldBuildings=String((navigation.plan?.lots.length||0)+(navigation.plan?.blocks.filter(b=>!b.auto).length||0));
+  host.dataset.worldBuildings=String((navigation.plan?.lots.length||0)+(navigation.plan?.courts.length||0)+(navigation.plan?.blocks.filter(b=>!b.auto).length||0));
   host.dataset.worldDesign=environment.userData.cityDesign||"japan-original";
   host.dataset.worldArchitecture=environment.userData.cityArchitecture||"japan-original";
   host.dataset.worldStreet=environment.userData.streetProgram||"interior";
@@ -198,7 +198,7 @@ export async function createWorldEngine(
   );
   scene.add(marker, beacon);
   scene.background = new THREE.Color(0xc6d7e0);
-  scene.fog = new THREE.Fog(0xc6d7e0, indoor ? 22 : 75, indoor ? 48 : 210);
+  scene.fog = new THREE.Fog(0xc6d7e0, indoor ? 22 : 94, indoor ? 48 : 282);
   const hemisphere = new THREE.HemisphereLight(0xc9e3f1, 0x686151, 1.5),
     sun = new THREE.DirectionalLight(0xffefce, 3.1);
   sun.position.set(-25, 36, 18);
@@ -723,7 +723,7 @@ export async function createWorldEngine(
     if(streetLife){
       streetLife.update(dt,walkTime,{position,companion:companionPosition,car,
         people:streetPeople(),vehicles:south.hazards(),
-        hour:hourForCrowd,wet,reduced,camera});
+        hour:hourForCrowd,wet,reduced,camera,paint});
       host.dataset.streetLife=streetLife.report();
     }
     if(!paint)return;

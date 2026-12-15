@@ -1,6 +1,7 @@
 // Heights are absolute metres, not offsets. The same query is used by walkers,
 // companions, crowds, wheel contacts, conversation cameras and wayfinding.
 // Keep this module independent of Three: the shared model also runs on Node.
+import {stationSurfaces} from './continuum-world-station-layout.mjs';
 const surfaces = new WeakMap();
 const tile = 8;
 const key = (x,z) => Math.floor(x / tile) * 4096 + Math.floor(z / tile);
@@ -20,7 +21,7 @@ function add(table, x,z,width,depth,y, c=1,s=0) {
 }
 function build(plan){
   const table=new Map();
-  for(const p of [...(plan.bridges||[]),...(plan.steps||[]),...(plan.surfaces||[])]){
+  for(const p of [...stationSurfaces(plan.district),...(plan.bridges||[]),...(plan.steps||[]),...(plan.surfaces||[])]){
     add(table,p.x,p.z,p.width,p.depth,p.y,Math.cos(p.turn||0),-Math.sin(p.turn||0));
   }
   // Same ribbon union as streetwork.mjs. Only query streets touching this

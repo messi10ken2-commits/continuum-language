@@ -37,7 +37,24 @@ export function weatherSurfaces(){
         diffuseColor.rgb*=1.-worldWet*.23;
       `;
       shader.fragmentShader=header+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+effect);
-      if(kind==='road')shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+      if(kind==='asphalt'){
+        // Poly Haven asphalt_02 has one very dark repeated diagonal split. Read
+        // the same local texture at a second scale in world metres, keeping
+        // the grain but breaking the conspicuous six-metre black grid.
+        shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+          #ifdef USE_MAP
+            vec2 groundMeter=weatherPoint.xz;
+            vec2 crossed=mat2(.9285,.3714,-.3714,.9285)*groundMeter;
+            vec3 baseCourse=texture2D(map,vMapUv).rgb;
+            vec3 topCourse=texture2D(map,crossed*.3507).rgb;
+            vec3 aggregate=mix(baseCourse,topCourse,.56);
+            float roadWear=sin(groundMeter.x*.42+groundMeter.y*.72)*.5+
+              cos(groundMeter.x*.59-groundMeter.y*.25)*.5;
+            diffuseColor.rgb*=aggregate*(.79+.065*roadWear)+vec3(.022,.023,.024);
+          #endif
+        `);
+      }
+      if(kind==='road'||kind==='asphalt')shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
         vec2 point=weatherPoint.xz;
         float pool=smoothstep(-.4,1.3,sin(point.x*1.7+sin(point.y))+cos(point.y*2.1+point.x*.65));

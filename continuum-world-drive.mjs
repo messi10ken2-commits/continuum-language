@@ -1,3 +1,4 @@
+import {stationBay} from './continuum-world-station-service.mjs';
 import {plans as japan} from './continuum-world-plan-ja.mjs';
 import {compileSegments,streetDistance} from './continuum-world-parcels.mjs';
 // Metres, +Z south. No GPS data, player coordinates or language state leave
@@ -18,8 +19,11 @@ export function containsCar(car,p,padding=.45) {
 }
 export const hasCityDrive=(language,scene)=>hasJapanDrive(language,scene)||
   (['en','es','pt'].includes(language)&&['outdoors','osaka'].includes(scene));
-export const cityBay=(language,scene)=>scene!=='osaka'?homeBay:
-  language==='ja'?osakaBay:{x:-2.4,z:10,yaw:Math.PI};
+export const cityBay=(language,scene)=>{
+  if(scene==='outdoors'&&['ja','en','pt'].includes(language))return stationBay;
+  if(scene!=='osaka')return homeBay;
+  return language==='ja'?osakaBay:{x:-2.4,z:10,yaw:Math.PI};
+};
 export const osakaBay={x:-8,z:1.45,yaw:-Math.PI/2};
 export const hasJapanDrive=(language,scene)=>hasTokyoDrive(language,scene)||(language==='ja'&&scene==='osaka');
 
@@ -74,6 +78,9 @@ export function canEnterCar(car,position,clear) {
   return Math.hypot(dx,dz)<=6.25 && clear(position,car);
 }
 export function makeDrive(saved,clear,bay=homeBay) {
+  // Only the untouched old home pose conflicts with the new station lane.
+  // Keep manual parking exactly as saved whenever the position remains safe.
+  if(bay===stationBay&&saved?.x===homeBay.x&&saved.z===homeBay.z&&saved.yaw===homeBay.yaw)saved=null;
   const start=Number.isFinite(saved?.x)&&Number.isFinite(saved?.z)&&Number.isFinite(saved?.yaw)&&safePose(saved,[],clear)?saved:bay;
   return {x:start.x,z:start.z,yaw:start.yaw,speed:0,driving:false,stopped:false};
 }

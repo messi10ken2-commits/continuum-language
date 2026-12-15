@@ -116,7 +116,7 @@ function setNext(p) {
   p.wait=0;
 }
 
-function stepTarget(p,traffic,dt,pace,signal) {
+function stepTarget(p,traffic,dt,pace,signal,offLane) {
   const path=p.motion;
   if(!path)return p.home;
   p.hold=Math.max(0,p.hold-dt);
@@ -142,7 +142,8 @@ function stepTarget(p,traffic,dt,pace,signal) {
     }
   }
   // Landing on a safe curb, not one exact point shared by an entire queue.
-  if(sq(p,path.to)<(path.crossing?.74:.49)**2){
+  const landed=path.signal&&!signal.walk&&sq(p,path.to)<1.34**2&&offLane?.(p);
+  if(landed||sq(p,path.to)<(path.crossing?.74:.49)**2){
     setNext(p);
     return p.motion.from;
   }
@@ -152,7 +153,7 @@ function stepTarget(p,traffic,dt,pace,signal) {
 // Residents are local and non-interactive. No talk targets, route blockers,
 // learner events, memory writes, or navigation graph edits.
 export function streetMotion(program) {
-  const {actors,clear,ground}=program;
+  const {actors,clear,ground,offLane}=program;
   const grid=new Map();
   let initialized=false, hourKey=-1;
   let elapsed=0;
@@ -175,7 +176,18 @@ export function streetMotion(program) {
     hourKey=Math.floor(h);
     grid.clear();
     for(const p of actors) {
-      if(hourChanged)p.active=present(p,h);
+      if(hourChanged)p.due=present(p,h);
+      // Finish a crossing before leaving the shift. On restoring a save or
+      // starting a new shift never materialise under a car or another person.
+      if(!p.due&&(!p.motion?.crossing||p.motion.waiting))p.active=false;
+      if(!p.active&&p.due){
+        if(p.retry>0){p.retry-=dt;continue;}
+        const occupied=p.seatY===undefined&&(
+          traffic.some(v=>inside(v,p,.53))||other.some(q=>sq(p,q)<.71**2)||
+          initialized&&actors.some(q=>q.active&&sq(p,q)<.65**2));
+        if(occupied){p.retry=.27;continue;}
+        p.active=true;
+      }
       if(!p.active)continue;
       const cellId=cell(p.x,p.z);
       p.nextNearby=grid.get(cellId);
@@ -190,9 +202,18 @@ export function streetMotion(program) {
       if(p.stop!==undefined) {
         const bus=traffic.find(v=>v.transit&&sq(v,p)<64);
         p.attention=bus?bus.dwelling?1:.5:0;
+        const approaching=bus&&!bus.dwelling&&(p.x-bus.x)*bus.fx+(p.z-bus.z)*bus.fz>0;
+        const blend=reduced?0:1-Math.exp(-dt*5);
+        p.hail=(p.hail||0)+((approaching&&p.role==='wait'?1:0)-(p.hail||0))*blend;
+        p.ticket=(p.ticket||0)+((bus?.dwelling?1:0)-(p.ticket||0))*blend;
         if(bus)action='wait';
       }
-      p.umbrella=wet&&p.look.umbrella&&!!motion&&p.role!=='jog';
+      // Keep umbrellas folded inside Osaka's covered shopping arcade and
+      // in the covered belvedere beneath São Paulo's suspended gallery.
+      const sheltered=program.district==='osaka'&&Math.abs(p.x+42)<3.55&&p.z>73&&p.z<99||
+        program.district==='sao-paulo'&&p.x>0&&p.x<14&&Math.abs(p.z-83)<4;
+      p.sheltered=sheltered;
+      p.umbrella=wet&&!sheltered&&p.look.umbrella&&!!motion&&p.role!=='jog';
       if(seated){
         p.action=action;
         if(hourChanged||!initialized)p.y=ground(p);
@@ -211,8 +232,12 @@ export function streetMotion(program) {
         return true;
       };
       const oldX=p.x,oldZ=p.z;
-      const dodge=dt>0&&sideStep(p,traffic,q=>clear(q)&&personalSpace(q,.47),dt);
-      const target=motion&&!reduced?stepTarget(p,traffic,dt,pace,signal):motion?p:p.home;
+      // A walker passing a stroller or queue never steps blindly into the
+      // roadway, even where track, trees and curved kerb run close together.
+      const inCrossing=motion?.crossing&&!motion.waiting;
+      const legal=q=>clear(q,radius)&&(!offLane||inCrossing||offLane(q)||!offLane(p));
+      const dodge=dt>0&&sideStep(p,traffic,q=>legal(q)&&personalSpace(q,.47),dt);
+      const target=motion&&!reduced?stepTarget(p,traffic,dt,pace,signal,offLane):motion?p:p.home;
       const dx=target.x-p.x,dz=target.z-p.z;
       const d=Math.sqrt(dx*dx+dz*dz);
       const moving=motion&&p.hold<=0&&!motion.waiting;
@@ -265,7 +290,7 @@ export function streetMotion(program) {
         let vx=nx*step,vz=nz*step;
         if(vx*vx+vz*vz>.00000001){
           const safe=q=>{
-            if(!clear(q,radius)||traffic.some(v=>inside(v,q,.54)))return false;
+            if(!legal(q)||traffic.some(v=>inside(v,q,.54)))return false;
             if(pressure>.001){
               // Never let a faster walker pass straight through another.
               // The right-hand tangent gives head-on pairs a way forward.
@@ -291,6 +316,17 @@ export function streetMotion(program) {
         p.travelled+=stride;
         p.step=(p.step+stride/(p.role==='jog'?1.56:1.19)/p.look.height)%1;
       }
+      // A turning bus can sweep a kerb before its centre moves. If a
+      // pedestrian reaches that corner head-on and cannot step any farther,
+      // walk back along the same safe pavement instead of pinning the bus.
+      if(motion&&moving&&!motion.crossing&&!reduced&&!p.evading&&
+          p.speed<.05&&d>.7&&traffic.some(v=>sq(v,p)<(v.tip+2.6)**2&&Math.abs(v.speed)<.64)){
+        p.pinned=(p.pinned||0)+dt;
+        if(p.pinned>.75){
+          p.motion={from:motion.to,to:motion.from,crossing:false,waiting:false};
+          p.pinned=0;
+        }
+      }else p.pinned=0;
       p.action=action;
     }
     initialized=true;

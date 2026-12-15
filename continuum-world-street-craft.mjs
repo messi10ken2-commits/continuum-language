@@ -179,36 +179,67 @@ export function streetBatch(name, maxVertices, physical, dynamic=true) {
   };
 }
 
+// One instanced draw, at most six eight-triangle lobes per resident. Feet
+// use their sampled treads; a change in pavement height cancels the daylight
+// projection rather than letting it hang off a step or a bridge edge.
 export function streetShadows(capacity) {
-  const p=[], c=[], i=[], slices=12;
-  for(const [r,a] of [[.03,.39],[.44,.23],[1,0]]){
-    const off=p.length/3;
-    for(let j=0;j<slices;j++){
-      const a0=j*2*Math.PI/slices;
-      p.push(Math.sin(a0)*r,0,Math.cos(a0)*r);
-      c.push(.02,.023,.03,a);
-      if(off){
-        const k=off+j,q=off+(j+1)%slices;
-        i.push(k-slices,k,q-slices,q-slices,k,q);
-      }
-    }
+  const p=[0,0,0], c=[.012,.016,.023,.36], i=[], slices=8;
+  for(let j=0;j<slices;j++){
+    const a=j*2*Math.PI/slices;
+    p.push(Math.sin(a),0,Math.cos(a));
+    c.push(.024,.029,.036,0);
+    i.push(0,1+j,1+(j+1)%slices);
   }
   const geo=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(p,3))
     .setAttribute('color',new THREE.Float32BufferAttribute(c,4)).setIndex(i);
   const material=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
-  const mesh=new THREE.InstancedMesh(geo,material,capacity);
+  const mesh=new THREE.InstancedMesh(geo,material,capacity*6);
   mesh.frustumCulled=false;mesh.count=0;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.name='Pedestrian contact';
   const matrix=new THREE.Matrix4();
+  function lobe(x,y,z,yaw,rx,rz){
+    const cos=Math.cos(yaw),sin=Math.sin(yaw);
+    matrix.set(cos*rx,0,sin*rz,x, 0,1,0,y+.015, -sin*rx,0,cos*rz,z, 0,0,0,1);
+    mesh.setMatrixAt(mesh.count++,matrix);
+  }
+  const direction=Math.atan2(25,-18);
   return {
     mesh,
     reset(){mesh.count=0;},
-    add(p){
-      matrix.makeScale(.44*p.look.height,1,.42*p.look.height);
-      matrix.setPosition(p.x,p.y+.018,p.z);
-      mesh.setMatrixAt(mesh.count++,matrix);
+    add(p,sunHeight=0,ground=null,near=true){
+      const h=p.look.height;
+      lobe(p.x,p.y,p.z,p.yaw,.411*h,.437*h);
+      if(!near||p.distanceSq>24*24)return;
+      const sin=Math.sin(p.yaw),cos=Math.cos(p.yaw);
+      if(p.footContacts)for(const k of [0,4]){
+        const f=p.footContacts;
+        if(f[k+3]>.045)continue;
+        lobe(p.x+h*(f[k]*cos+f[k+1]*sin),p.y+h*f[k+2],p.z+h*(f[k+1]*cos-f[k]*sin),
+          p.yaw,.116*h,.216*h);
+      }
+      if(!sunHeight||p.sheltered||p.origin==='terrace')return;
+      const dx=25*h/sunHeight,dz=-18*h/sunHeight;
+      const seated=p.seatY!==undefined;
+      const tall=seated?1.29:1.71;
+      const end={x:p.x+dx*tall,z:p.z+dz*tall};
+      if(ground&&Math.abs(ground(end)-p.y)>.06)return;
+      const size=Math.hypot(dx,dz);
+      function part(y,width,length){
+        lobe(p.x+y*dx,p.y,p.z+y*dz,direction,width*h,size*length);
+      }
+      part(tall*.28,.158,tall*.36);
+      part(tall*.678,.292,tall*.334);
+      part(tall*.949,.145,.144);
     },
-    finish(){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;},
+    get triangles(){return mesh.count*slices;},
+    finish(){
+      mesh.visible=mesh.count>0;
+      mesh.instanceMatrix.clearUpdateRanges();
+      if(mesh.count){
+        mesh.instanceMatrix.addUpdateRange(0,mesh.count*16);
+        mesh.instanceMatrix.needsUpdate=true;
+      }
+    },
     dispose(){mesh.dispose();geo.dispose();material.dispose();mesh.removeFromParent();},
   };
 }

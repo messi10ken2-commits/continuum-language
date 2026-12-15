@@ -50,7 +50,8 @@ function localScenes({district:id,stand,walk,pair,seat,photo,meeting}) {
     walk('commute',-4.82,-6.46,-4.9,-23.47);
     walk('shopping',-24.89,-4.88,-18.65,-4.88);
     walk('commute',-10.82,6.45,-10.7,25.6);
-    walk('stroll',-5.69,29.36,-5.73,5.1);
+    if(id==='madrid')walk('stroll',-5.69,29.36,-5.73,5.1);
+    else walk('stroll',5.11,24.01,5.08,11.02);
     walk('stroll',-8.19,6.17,-8.17,24.15);
     walk('shopping',8.96,24.1,8.9,8.94);
     walk('stroll',15.39,8.29,15.35,22.32,'day');
@@ -235,6 +236,10 @@ export function createStreetProgram({plan,navigation,stops=[],sidewalkPairs}) {
   const spawn=({role,x,z,yaw,schedule='all',origin='core',seatY,group,motion})=>{
     const id=actors.length;
     const look=wardrobe(random,role);
+    if(role==='commute'&&origin==='local'&&z<0&&Math.abs(x)<10) {
+      look.case=true;
+      look.pack=false;
+    }
     const actor={id,radius:.35,x,z,yaw,y:ground({x,z}),role,schedule,origin,seatY,group,
       home:{x,z,yaw},motion,look,seed:random()*TAU,
       step:random(),pace:(role==='jog'?2.35:role==='commute'?1.45:1.12)*(.91+random()*.2),
@@ -318,6 +323,7 @@ export function createStreetProgram({plan,navigation,stops=[],sidewalkPairs}) {
   for(const [i,c] of (plan.crossings||[]).entries()){
     route(i%2?'commute':'stroll',c.a,c.b,i%5===0?'day':'all',true,'zebra');
   }
+  if(district==='london')walk('commute',-8.1,19.15,8.1,19.15,'all',true);
   const overStreet=p=>plan.segments?.some(s=>{
     const x=p.x-s.a.x,z=p.z-s.a.z;
     const t=x*s.tx+z*s.tz;
@@ -355,5 +361,6 @@ export function createStreetProgram({plan,navigation,stops=[],sidewalkPairs}) {
       actor.hold=crossing?random()*5:0;
     }
   }
-  return {actors,clear,ground,district,nodes};
+  const offLane=p=>p.z<34||!overStreet(p);
+  return {actors,clear,ground,district,nodes,offLane};
 }

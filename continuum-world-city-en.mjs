@@ -1,3 +1,5 @@
+import {londonCrossingZ} from './continuum-world-station-layout.mjs';
+
 // Observational studies only: Picture This Photography's SoHo fire escapes;
 // Cogent Heritage's Southwark Street study. Every pixel here is procedural.
 export const tenants = {
@@ -39,7 +41,7 @@ function elevation(c,n,ny){
   }
 }
 
-export function addCityDetail({district,meshes,root,THREE}){
+export function addCityDetail({district,meshes,root,THREE,glass,glow}){
   const ny=district==='new-york';
   if(!ny&&district!=='london')return;
   const wall=meshes.canvasMaterial('street-bays-'+district,(c,n)=>elevation(c,n,ny),{roughness:.79});
@@ -67,6 +69,30 @@ export function addCityDetail({district,meshes,root,THREE}){
       }
     }
     if(scenic)continue;
+    if(name==='osaka_station_hall'&&glass&&glow){
+      // Seen head-on from the South Bank crossing. The real entrance is on
+      // the next face, so use a route board, not another non-working door.
+      // Everything sits within 20 cm of the wall and reuses the shop atlas.
+      const flank=new THREE.Group();flank.name='southbank-terminal-approach';
+      flank.position.set(-w/2,0,0);flank.rotation.y=-Math.PI/2;lot.add(flank);
+      box(flank,limestone,0,.28,.047,d-.03,.38,.11);
+      for(const x of [-3.15,3.15]){
+        box(flank,iron,x,2.1,.035,2.26,2.92,.094);
+        box(flank,glass,x,2.10,.089,2.05,2.70,.029);
+        box(flank,iron,x,2.1,.118,.064,2.75,.031);
+        box(flank,iron,x,2.83,.12,2.12,.066,.04);
+        box(flank,limestone,x,.64,.081,2.47,.16,.206);
+        box(flank,limestone,x,3.59,.067,2.49,.17,.192);
+      }
+      // Keep the bottom line above the avatar in the straight-on phone view.
+      box(flank,limestone,0,3.125,.045,3.35,2.026,.103);
+      box(flank,iron,0,3.125,.105,3.19,1.902,.056);
+      box(flank,iron,0,4.164,.095,3.51,.124,.188);
+      box(flank,glow,0,4.078,.137,2.86,.049,.045);
+      meshes.sign(flank,'DEPARTURES →',[0,3.742,.147],3,'#182f34','#ffe4ac',{height:.58});
+      meshes.sign(flank,'NEW YORK',[0,3.104,.147],3,'#182f34','#fff7e4',{height:.56});
+      meshes.sign(flank,'Check-in →',[0,2.518,.147],3,'#284640','#fff7e4',{height:.46});
+    }
     const front=d/2;
     box(lot,iron,0,h-.39,front+.09,w,.12,.22);
     box(lot,limestone,0,h-.2,front+.19,w+.36,.26,.47);
@@ -103,19 +129,22 @@ export function addCityDetail({district,meshes,root,THREE}){
     const line=(x,z,w,d,finish=paint)=>{
       const mark=box(root,finish,x,.073,z,w,.004,d);mark.castShadow=false;return mark;
     };
-    for(const x of [-2.5,-1.5,-.5,.5,1.5,2.5])line(x,21,.49,2.73);
+    // The lamp standards at z=21 belong beside, not in, the zebra.
+    const crossing=londonCrossingZ;
+    for(const x of [-2.5,-1.5,-.5,.5,1.5,2.5])line(x,crossing,.49,2.73);
     const amber=meshes.special('station-beacon-en',{color:0xefb347,emissive:0xf99322,emissiveIntensity:.26,roughness:.37});
     amber.userData.tokyoNight={day:.26,night:.95};
     for(const side of [-1,1]){
-      const caution=meshes.sign(root,'LOOK RIGHT →',[side*3.41,.079,21],2.67,'#00000000','#f4f2dc',{height:.47});
+      const caution=meshes.sign(root,'LOOK RIGHT →',[side*3.41,.079,crossing],2.67,'#00000000','#f4f2dc',{height:.47});
       caution.rotation.set(-Math.PI/2,0,side*Math.PI/2);
       for(const sign of [-1,1]){
-        for(let i=0;i<4;i++){
-          const zig=line(side*3.59,21+sign*(2.67+i*1.53),.097,1.60);
+        const stride=sign<0?1.40:1.53;
+        for(let i=0;i<(sign<0?3:4);i++){
+          const zig=line(side*3.59,crossing+sign*(2.67+i*stride),.097,stride*1.045);
           zig.rotation.y=side*sign*(i%2?.242:-.242);
         }
-        if(side===-sign)line(side*1.93,21+sign*1.81,3.03,.12);
-        for(const x of [3.73,3.89])line(side*x,sign>0?31.63:5.44,.057,sign>0?4.62:2.72,yellow);
+        if(side===-sign)line(side*1.93,crossing+sign*1.81,3.03,.12);
+        for(const x of [3.73,3.89])line(side*x,sign>0?30.69:5.44,.057,sign>0?6.54:2.72,yellow);
       }
       box(root,iron,side*5.37,2.73,21,1.29,.085,.105);
       for(let k=0;k<5;k++)box(root,k%2?paint:iron,side*4.75,2.755+.121*k,21,.085,.122,.089);
