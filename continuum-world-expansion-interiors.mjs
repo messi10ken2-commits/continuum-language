@@ -1,3 +1,4 @@
+import {roomFloor} from './continuum-world-japan-room-light.mjs';
 import {finishRoom} from './continuum-world-room-finish.mjs';
 import {shopProductFactory,dressShopStock} from './continuum-world-shop-products.mjs';
 import {makeAirportBoarding} from './continuum-world-airport.mjs';
@@ -13,7 +14,7 @@ export function makeExpansionInterior(id,meshes,override=null){
  const wood=surface('wood',4,0x937354),steel=surface('metal',1,0x697777),wall=surface('concrete',5,0xdcd7c9);
  const box=(mat,p,s)=>shape(root,'box',mat,p,s);
  const panel=(text,p,w=3,bg='#294a49')=>sign(root,text,p,w,bg,['#e5daca','#e7dfcb'].includes(bg)?'#344843':'#faf4e5');
- box(surface('tile',8,0xd8d2c3),[0,-.1,0],[14,.2,12]);
+ box(roomFloor(meshes,place.style),[0,-.1,0],[14,.2,12]);
  if(place.style==='station'){
   box(wall,[-1.75,2.6,-6.15],[10.5,5.2,.3]).name='boarding-lobby-wall';
   box(wall,[6.75,2.6,-6.15],[.5,5.2,.3]).name='boarding-lobby-right';
@@ -32,9 +33,22 @@ export function makeExpansionInterior(id,meshes,override=null){
   box(steel,[x,5.12,z],[1.9,.08,.8]);
   shape(root,'box',0xffefd5,[x,5.06,z],[1.75,.025,.64],true);
  }
+ // Suspended ceiling rails, recessed reflectors and joinery use existing
+ // material batches. Keep the original route, sign and collision envelopes.
+ for(let i=-5;i<=5;i++)box(steel,[i*1.2,5.186,0],[.016,.024,11.96]);
+ for(let i=-4;i<=4;i++)box(steel,[0,5.183,i*1.2],[13.98,.024,.016]);
+ for(const side of [-1,1]){
+  box(wood,[side*6.88,3.47,0],[.1,.08,11.8]);
+  box(steel,[side*6.88,3.38,0],[.08,.035,11.8]);
+ }
  const counterMat=place.style==='food'?steel:wood;
  box(counterMat,[0,.52,-3.6],[8,1.04,1.4]);box(surface('stone',2,0x454e4a),[0,1.08,-3.6],[8.15,.08,1.48]);
  panel(place.style==='books'?'本のご相談 ・ お会計':place.style==='station'?'きっぷ ・ ご案内':'ご案内 / INFORMATION',[0,.6,-2.88],3.1,'#e5daca');
+ for(const side of [-1,1])for(let i=0;i<14;i++){
+  box(counterMat,[side*(1.68+i*.17),.56,-2.876],[.077,.91,.063]);
+ }
+ box(steel,[0,.072,-2.894],[7.96,.12,.048]);
+ box(steel,[0,1.017,-2.89],[8.02,.028,.06]);
  // POS, receipt printer, card reader and a bag shelf below the till.
  box(0x26383c,[2.8,1.4,-3.62],[.65,.46,.1]);box(steel,[2.8,1.17,-3.65],[.35,.18,.3]);
  box(0x314e52,[2.8,1.4,-3.555],[.54,.33,.015]);box(0xe2ded4,[3.4,1.23,-3.55],[.32,.22,.4]);

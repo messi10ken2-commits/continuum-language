@@ -25,10 +25,32 @@ export function makeTokyoTower(meshes,parent){
  }
  for(const x of[-7.2,7.2])for(const z of[-7.2,7.2])b(meshes.surface('concrete',2,0x92968d),[x,.04,z],[1.7,.6,1.7]);
  b(white,[0,11.2,0],[.48,22,.48]);
+ // Paired walkway girders and a service cage behind the main trusses.
+ for(const side of [-1,1]){
+  for(const x of [-.54,.54])b(orange,[x,14,side*.54],[.085,17,.085]);
+  for(const y of [8,11,14,17,20]){
+   beam([-.54,y,side*.54],[.54,y+1.5,side*.54],.065,white);
+   beam([.54,y+1.5,side*.54],[-.54,y+3,side*.54],.065,white);
+  }
+  for(const [y,r] of levels.slice(1,5)){
+   b(orange,[0,y+.29,side*r],[r*2,.085,.09]);
+   b(orange,[side*r,y+.29,0],[.09,.085,r*2]);
+  }
+ }
  function deck(y,r,h){
   const ring=(material,yy,rr,hh)=>{const o=meshes.custom(root,new THREE.CylinderGeometry(rr,rr,hh,8),material);o.position.y=yy;return o;};
   ring(white,y-h/2-.1,r+.18,.18);ring(glass,y,r,h);ring(orange,y+h/2+.12,r+.2,.18);
-  for(let n=0;n<16;n++){const a=n*Math.PI/8;b(white,[Math.sin(a)*r,y,Math.cos(a)*r],[.07,h+.08,.07]);}
+  // Two stacked glazing bands, underslung braces and an inset plant penthouse.
+  ring(white,y-.08,r+.025,.075);
+  ring(white,y+h/2+.32,r*.74,.24);
+  ring(orange,y-h/2-.31,r*.79,.19);
+  for(let n=0;n<8;n++){
+   const a=n*Math.PI/4, x=Math.sin(a)*r,z=Math.cos(a)*r;
+   const mid=a+Math.PI/8;
+   b(white,[x,y,z],[.08,h+.08,.08]);
+   b(white,[Math.sin(mid)*r*.924,y,Math.cos(mid)*r*.924],[.06,h+.08,.06]);
+   beam([x*.48,y-h/2-r*.46,z*.48],[x,y-h/2-.15,z],.105,orange);
+  }
  }
  deck(52*150/333,4.25,1.25);deck(52*250/333,1.72,1.1);
  for(let n=0;n<9;n++){const y=40+n*1.35,r=.37-n*.036;const mast=meshes.shape(root,'cylinder',n%2?orange:white,[0,y,0],[r,1.4,r]);mast.name='Tokyo Tower antenna';if(n<7)for(const side of[-1,1])beam([0,y,0],[side*(.6-n*.055),y+.25,0],.04,white);}

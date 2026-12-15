@@ -246,6 +246,7 @@ export async function createWorldEngine(
   if (!isWorldWalkable(navigation, companionPosition))
     companionPosition = { ...position };
   let disposed = false,
+    accelerator = false,
     active = false,
     contextLost = false,
     frame = 0,
@@ -378,7 +379,7 @@ export async function createWorldEngine(
   const keyup = (event) => {
       if (keys.delete(event.code)) publish();
     },
-    clear = () => { keys.clear(); velocity = {x:0,z:0}; if(car)car.speed=0; };
+    clear = () => { accelerator=false; keys.clear(); velocity = {x:0,z:0}; if(car)car.speed=0; };
   host.addEventListener("keydown", keydown);
   host.addEventListener("keyup", keyup);
   host.addEventListener("blur", clear, true);
@@ -442,6 +443,7 @@ export async function createWorldEngine(
     let travel=0;
     const before=position;
     if(car?.driving){
+      vector.accelerate=!settings.talking && (accelerator || keys.has("ShiftLeft") || keys.has("ShiftRight"));
       travel=advanceDrive(car,vector,dt,hazards(),clearDrive);
       position={x:car.x,z:car.z};yaw=car.yaw;companionPosition={...position};
     } else {
@@ -734,6 +736,9 @@ export async function createWorldEngine(
         const context=preview.getContext('2d');if(!context)return null;
         context.drawImage(canvas,0,0,preview.width,preview.height);return preview;
       }catch{return null;}
+    },
+    setAccelerator(held) {
+      accelerator = !!(held && car?.driving && active && !disposed && !contextLost && !options().talking);
     },
     toggleDrive(){
       if(!car||!active||disposed||contextLost||options().talking)return false;
