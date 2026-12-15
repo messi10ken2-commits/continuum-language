@@ -29,10 +29,10 @@ function clip(poly,axis,edge,sign){
  return out;
 }
 
-// Direction matches the world sun at (-25,23,18) in Tokyo and (-25,36,18) in Osaka. Shorter effective
+// Direction matches the world sun at (-25,23,18) in Tokyo and (-25,27,18) in Osaka. Shorter effective
 // heights avoid piling shadows from three closely spaced stylized towers.
 export function japanShadeFootprints(osaka){
- const sunY=osaka?36:23;
+ const sunY=osaka?27:23;
  const lots=osaka?[-1,1].flatMap(side=>[-17,-5,16].map(z=>({
   x:side*15,z,width:8,depth:7,height:9,bank:side
  }))):tokyoLots.filter(p=>Math.abs(p.x)!==29).map(p=>({...p,height:[18,13,24][p.variant]}));

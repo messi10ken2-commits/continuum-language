@@ -50,6 +50,7 @@ export function makeOsakaWorld(meshes){
  }
  for(const end of[-1,1])shape(root,'box',special('osaka-distant-water',{color:0x246573,roughness:.24,metalness:.45}),[0,-.18,end*49],[8,.08,42]);
  for(const side of [-1,1])shape(root,'box',surface('paving',24,0x8a9189),[side*17,-.01,0],[26,.14,58]);
+ const glints=[];
  const water=special('osaka-water',{color:0x385e62,roughness:.29,metalness:.40});
  shape(root,'box',water,[0,-.18,0],[8,.08,56]);
  for(const side of [-1,1]){
@@ -77,6 +78,19 @@ export function makeOsakaWorld(meshes){
  wake.computeVertexNormals();
  const reflection=special('akari-wake',{vertexColors:true,transparent:true,opacity:.48,depthWrite:false});
  const strip=meshes.custom(root,wake,reflection);strip.castShadow=strip.receiveShadow=false;
+ // Broken low-angle highlights on the surface, not a second mirror or light.
+ const glintGeometry=new THREE.BufferGeometry();
+ for(let j=0;j<30;j++){
+   const phase=Math.sin(j*29),z=6+j*.61,x=.8+phase*(.48+j*.035),w=.07+(1+phase)*.37;
+   for(const [i,k] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])
+     glints.push(x+i*w,-.129,z+k*.042);
+ }
+ glintGeometry.setAttribute('position',new THREE.Float32BufferAttribute(glints,3));
+ const gold=meshes.custom(root,glintGeometry,special('akari-sun-glints',{
+   color:0x22373a,emissive:0xf6af73,emissiveIntensity:.32,transparent:true,opacity:.34,depthWrite:false,side:THREE.DoubleSide
+ }));
+ gold.castShadow=gold.receiveShadow=false;
+ gold.material.userData.tokyoNight={day:.32,night:0};
  // Walkable bridge matches the gap in the canal collision volumes.
  shape(root,'box',surface('tile',6,0xc8bba2),[0,-.04,0],[8,.2,8]);
  for(const z of [-3.9,3.9]){
@@ -87,6 +101,14 @@ export function makeOsakaWorld(meshes){
  // Shared bank/deck top=.06; neither an overlapping paving slab nor a
  // retaining kerb crosses the bridge opening.
  for(const x of [-4.6,4.6])shape(root,'box',0x7f8981,[x,.015,0],[1,.07,7.7]);
+ // Small re-laid pavement bands and worn guide paint at the bridge mouths.
+ const repaired=surface('asphalt',2,0x737e79);
+ for(const side of [-1,1]){
+   for(const [offset,z,w,d] of [[5.5,-2.8,.47,1.85],[6.13,2.14,.31,1.35],[7.1,-.7,.6,.9]])
+     shape(root,'box',repaired,[side*offset,.062,z],[w,.004,d]);
+   for(const z of [-3.12,3.12])for(let n=0;n<3;n++)
+     shape(root,'box',0xa5a38b,[side*(4.6+n*.14),.055,z+(n%2)*.015],[.095,.004,.07]);
+ }
  for(const p of expansionLocations.filter(l=>l.district==='osaka')){
   shopBuilding(meshes,root,p);
   // The canal sees the side elevations, not only the front door. Give those

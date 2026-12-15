@@ -211,7 +211,7 @@ export async function createWorldEngine(
   scene.add(fill);
   const physical = meshes.physical;
   const tokyoStreet = !!japanSkyline && !osaka;
-  const backdrops = indoor ? null : makeCitySkyBackdrops(meshes, tokyoStreet);
+  const backdrops = indoor ? null : makeCitySkyBackdrops(meshes, japanSkyline ? (osaka ? "osaka" : "tokyo") : "");
   const skyTexture = physical&&!session ? makeWorldSky() : null;
   let reflection = null;
   if(physical&&session)scene.environment=session.environment(makeWorldSky);
@@ -583,20 +583,20 @@ export async function createWorldEngine(
     const sky = indoor ? 0xb4b4ab : night ? 0x172638 : 0xc6d7e0;
     if (backdrops) scene.background = night ? backdrops.night : backdrops.day;
     else scene.background.set(sky);
-    scene.fog.color.set(japanSkyline&&!night?(tokyoStreet ? 0xe1d5ca : 0xb6c8d2):sky);
+    scene.fog.color.set(japanSkyline&&!night?(tokyoStreet ? 0xe1d5ca : 0xcebab2):sky);
     const japanDay=!!japanDayShade&&!night;
     scene.environmentIntensity = night && !indoor ? 0.15 : indoor ? (convenienceStore ? .65 : .4) : japanDay ? .61 : .7;
     hemisphere.intensity = night && !indoor ? 0.95 : indoor ? (convenienceStore ? 1.9 : 1.35) : japanDay ? 1.03 : 1.2;
     sun.intensity = night && !indoor ? 0.25 : indoor ? (convenienceStore ? 1.1 : 1.6) : japanDay ? 3.29 : 3.1;
-    sun.color.set(night && !indoor ? 0xb9cfff : tokyoStreet ? 0xffdfbc : japanDay ? 0xfff0d7 : 0xffefce);
+    sun.color.set(night && !indoor ? 0xb9cfff : tokyoStreet ? 0xffdfbc : japanDay ? 0xffd5a5 : 0xffefce);
     renderer.toneMappingExposure =
       night && !indoor ? 1.2 : indoor ? 1.05 : 0.94;
     if (lightingKey !== String(night)) {
       lightingKey = String(night);
-      if (tokyoStreet) {
-        sun.position.y = night ? 36 : 23;
-        hemisphere.color.set(night ? 0xc9e3f1 : 0xbcdffe);
-        hemisphere.groundColor.set(night ? 0x686151 : 0x9c765b);
+      if (japanSkyline) {
+        sun.position.y = night ? 36 : osaka ? 27 : 23;
+        hemisphere.color.set(night ? 0xc9e3f1 : osaka ? 0xbbd4e4 : 0xbcdffe);
+        hemisphere.groundColor.set(night ? 0x686151 : osaka ? 0x9a7970 : 0x9c765b);
       }
       setTokyoNight(nightMaterials,night);
       sun.shadow.needsUpdate = true;
