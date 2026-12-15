@@ -14,7 +14,9 @@ export function installTactileInterface(doc){
  const control=target=>{
   const element=target?.closest?.('button,a[href],summary,[role="button"]');
   if(!element?.closest('.continuum-ui,.native-privacy-sheet')||element.closest('.cw-world,canvas,[data-tactile="off"]')||element.matches(':disabled,[aria-disabled="true"]'))return null;
-  return element;
+  // Studio cards use a transparent overlay button. Move the visible card,
+  // while leaving activation and accessibility on the original button.
+  return element.matches('.studio-choice-open')?element.closest('.studio-choice')||element:element;
  };
  const restore=element=>{element.removeAttribute('data-ui-pressed');element.removeAttribute('data-ui-touch');element.style.removeProperty('--ui-touch-scale');};
  const tick=time=>{
@@ -59,7 +61,7 @@ export function installTactileInterface(doc){
   keyboard=element;setPressed(element,true);
  };
  const keyup=event=>{if(['Enter',' '].includes(event.key)&&keyboard){setPressed(keyboard,false);keyboard=null;}};
- const focusout=event=>{if(keyboard===event.target){setPressed(keyboard,false);keyboard=null;}};
+ const focusout=event=>{if(keyboard&&keyboard===control(event.target)){setPressed(keyboard,false);keyboard=null;}};
  const reset=()=>{
   pointers.clear();keyboard=null;
   if(frame!==null)view.cancelAnimationFrame(frame);frame=null;last=null;

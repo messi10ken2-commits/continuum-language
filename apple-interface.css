@@ -30,8 +30,8 @@
 :is(.app.app-polished,.entry-shell,.public-shell).continuum-ui .outline-button {min-height:2.75rem;padding:.625rem 1rem;border:1px solid transparent;border-radius:.75rem;background:var(--ui-secondary);color:var(--ui-primary-deep);font-size:.9375rem;font-weight:600;box-shadow:none}
 :is(.app.app-polished,.entry-shell,.public-shell).continuum-ui :is(.text-button,.back) {color:var(--ui-primary);font-size:.9375rem;font-weight:550;min-height:2.75rem}
 :is(.app.app-polished,.entry-shell,.public-shell).continuum-ui :is(button,a,summary,[role=button]) {touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.continuum-ui [data-ui-touch] {scale:var(--ui-touch-scale,1);transform-origin:center;transition-property:background-color,border-color,color,opacity}
-.continuum-ui [data-ui-pressed] {filter:brightness(.94)}
+.continuum-ui [data-ui-touch],.native-privacy-sheet [data-ui-touch] {scale:var(--ui-touch-scale,1);transform-origin:center;transition-property:background-color,border-color,color,opacity}
+.continuum-ui [data-ui-pressed],.native-privacy-sheet [data-ui-pressed] {filter:brightness(.94)}
 .continuum-ui :is(button,a,summary,[role=button]):active:not(:disabled,[aria-disabled=true]) {filter:brightness(.94)}
 .app.app-polished.continuum-ui :is(.primary,.town-cta,.outline-button):disabled {filter:none;scale:1;box-shadow:none}
 :is(.app.app-polished,.entry-shell,.public-shell).continuum-ui :is(button,a,summary,input,select,textarea):focus-visible {outline:3px solid var(--ui-primary);outline-offset:3px}
