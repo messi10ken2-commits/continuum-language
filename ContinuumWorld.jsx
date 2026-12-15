@@ -381,6 +381,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
       if (!active || dialogue) input.current = idleWorldStick;
       engine.current?.setActive(active);
       ambience.current?.setActive(!isAppHidden()&&!list&&focused.current);
+      ambience.current?.setStreetPaused(!!panel||!!railTrip||!!profileError||!!failure);
       ambience.current?.setDucked(!!dialogue||railSpeaking);
       if (isAppHidden() && !save()) setStorageFailed(true);
     };
@@ -406,7 +407,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
       document.removeEventListener("visibilitychange", sync);
       window.removeEventListener("continuum-native-visibility", sync);
     };
-  }, [panel, dialogue, list, ready, save, worldProfile?.enabled,railTrip,railSpeaking,profileError]);
+  }, [panel, dialogue, list, ready, save, worldProfile?.enabled,railTrip,railSpeaking,profileError,failure]);
   const canRenderScene=districtForScene(settings.scene)!=='osaka'||!!worldProfile?.journey?.districts?.find(d=>d.id==='osaka')?.unlocked;
   useEffect(() => {
     let live = true;
@@ -428,6 +429,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
           input: () => input.current,
           options: () => options.current,
           signal: controller.signal,
+          onSoundFrame: frame => { if (live) ambience.current?.soundFrame(frame); },
           onSnapshot: (value) => {
             if (live) {
               last.current = value;
@@ -476,7 +478,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
   }, [settings.scene, settings.quality, retry, kind, companionReady, list, save,canRenderScene]);
   useEffect(() => {
     engine.current?.refresh();
-    ambience.current?.setScene?.(settings.scene,settings.weather);
+    ambience.current?.setScene(settings.scene);
     ambience.current?.setEnabled(settings.sound, settings.volume);
     ambience.current?.setMusicEnabled(settings.music,settings.volume);
     if (!save()) setStorageFailed(true);

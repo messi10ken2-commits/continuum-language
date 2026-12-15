@@ -1,3 +1,5 @@
+import {commercialRises,commercialTower} from './continuum-world-parcels.mjs';
+import {courtyardLight} from './continuum-world-courtyard-light.mjs';
 // One vertex stream per finish, not one material or draw call per building.
 // Physical fronts, party walls and roof plant are positioned in the same OBB
 // as navigation. Street pitch, climate and construction vary by district.
@@ -26,20 +28,21 @@ function tint(c){
   return tintCache.get(c);
 }
 const grey=0x58636a, dark=0x2e3742, stone=0xd8d3c7, lead=0x666d72;
-function writer(m,root,material,name,shadows=true) {
+function positionWriter(m,root,material,name,shadows=true,exposure=null) {
   const pos=[],indices=[],uv=[],colors=[];
   let sine=0,cosine=1,ox=0,oz=0;
   function origin(x,z,turn){
     ox=x;oz=z;sine=Math.sin(turn);cosine=Math.cos(turn);
   }
   function point(x,y,z,u,v,color){
-    pos.push(ox+x*cosine+z*sine,y,oz-x*sine+z*cosine);
+    const wx=ox+x*cosine+z*sine,wz=oz-x*sine+z*cosine;
+    pos.push(wx,y,wz);
     uv.push(u,v);
     if(material.vertexColors){
       // Street-level ambient occlusion under eaves, lifting gradually to
       // diffuse sky light at the roofline, without multiplying draw calls.
       const openSky=Math.min(1,Math.max(0,y/12));
-      const bounce=.76+openSky*.26;
+      const bounce=(.83+openSky*.24)*(exposure?exposure(wx,y,wz):1);
       colors.push(color.r*bounce,color.g*bounce,color.b*(bounce+.014));
     }
   }
@@ -116,7 +119,7 @@ function towerBlocks(m,root,glass,placements,resources){
       const pivot=new T.Object3D();
       lots.forEach((p,i)=>{
         pivot.position.set(p.x,.009,p.z);pivot.rotation.y=p.turn;
-        pivot.scale.set((p.width-.1)/12,p.height/[38,21,55][variant],(p.depth-.1)/10);
+        pivot.scale.set((p.width-.1)/12,p.height/commercialRises[variant],(p.depth-.1)/10);
         pivot.updateMatrix();inst.setMatrixAt(i,pivot.matrix);
       });
       inst.name='Shibuya commercial towers · '+src.name;inst.receiveShadow=true;
@@ -128,6 +131,8 @@ function towerBlocks(m,root,glass,placements,resources){
 }
 export function makeFrontages({m,root,plan,sign,glass,resources}){
   const id=plan.district, palette=palettes[id];
+  const exposure=courtyardLight(plan);
+  const writer=(m,root,material,name,shadows)=>positionWriter(m,root,material,name,shadows,exposure);
   const japan=id==='tokyo'||id==='osaka',iberia=plan.language==='es'||id==='lisboa';
   const ny=id==='new-york', london=id==='london', brazil=id==='sao-paulo';
   const wall=writer(m,root,masonry(m,id),'Local masonry and party walls');
@@ -151,16 +156,29 @@ export function makeFrontages({m,root,plan,sign,glass,resources}){
     const modern=(brazil&&v!==1)||(japan&&v%3===0)||(ny&&v===6)||(london&&v===5);
     const front=d/2,top=modern?3.92:3.62;
     set(p);
-    if(id==='tokyo'&&p.height>17&&p.width>8.15&&v%2===0){
+    if(commercialTower(id,p.width,p.height,v)){
       towers.push(p);
       // The original Blender towers modelled a glazed entrance but blank
       // returns. Here kiosks meet cross-streets, so finish all three other
       // faces in the same wall / glass draws as adjacent frontage. Local
       // dimensions account for the 12 x 10 metre Blender plinth recesses.
-      const vh=H/[38,21,55][v%3];
+      const vh=H/commercialRises[v%3];
       // Roof slab and housing offsets are the local Blender bounds, not
       // the beacon's top. Keep the raised perimeter frame and set-back.
       const sx=(p.width-.1)/12,sz=(p.depth-.1)/10;
+      // A narrow metal reveal caps the original illuminated box, and a
+      // tenant panel faces exactly along its normal. Do not stretch the
+      // glyphs over the entire width of the entrance.
+      const tenant=new T.Group();
+      tenant.position.set(p.x,.009,p.z);tenant.rotation.y=p.turn||0;root.add(tenant);
+      const fascia=9.42*sx,label=Math.min(4.12*vh,fascia*.76),cy=3.447*vh;
+      sign(tenant,(i*5+v)%12,0,cy,4.943*sz,label,.846*vh);
+      for(const side of [-1,1]){
+        const mid=side*(fascia+label)*.25;
+        coping.panel(0x273843,mid,.009+cy,4.936*sz,(fascia-label)*.5+.03,.85*vh);
+        for(const y of [-.15,0,.15])coping.panel(0x7e9096,mid,.009+cy+y*vh,4.945*sz,
+          (fascia-label)*.5-.25,.037);
+      }
       const deck=.009+H-2.718*vh;
       roofs.pitch((i+v)%8,0,deck+.03,0,sx*[9.20,10.4,8.72][v%3],sz*[7.07,8.3,6.53][v%3]);
       roofs.pitch(9,0,deck+1.668*vh+.026,-1.07*sz,4.13*sx,2.69*sz);

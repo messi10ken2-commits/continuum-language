@@ -79,7 +79,7 @@ export function createJapanDayShade(osaka,profile,plan){
   positions.push(p.x,plan ? .082 : .053,p.z);colors.push(1,1,1,a);
  };
  const triangle=(a,aa,b,ba,c,ca)=>{vertex(a,aa);vertex(b,ba);vertex(c,ca);};
- const alpha=osaka?.155:.19;
+ const alpha=osaka?.215:.255;
  for(const source of japanShadeFootprints(osaka,profile,plan)){
   const {points}=source;
   const inner=shore(points,source,osaka,plan);

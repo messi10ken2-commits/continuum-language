@@ -28,6 +28,8 @@ video frame, map SDK or 3D city tile is shipped by this feature.
   [Queen's Walk](https://southbank.london/see-and-do/queens-walk)
   and [crossing signs](https://www.gov.uk/government/publications/know-your-traffic-signs/pedestrian-cycle-and-equestrian-crossings)
   inform the embankments, contrasting bridges and rail approaches.
+  The [Low Line](https://lowline.london/) informed the shadowed brick
+  railway bays behind the station shops.
 - **Madrid.** Successive turns of [Gran Vía](https://www.madrid.es/UnidadesDescentralizadas/UDCMedios/noticias/2010/05Mayo/11Martes/NotasPrensa/VillanuevaMapaGranV%C3%ADa/ficheros/Plano%20GV.PDF)
   animate the cinema plaza, clock and projecting storefronts.
 - **Barcelona.** [Historic inner courtyards](https://ajuntament.barcelona.cat/eixample/ca/coneixeu-el-districte/interiors-dilla),
@@ -42,6 +44,9 @@ video frame, map SDK or 3D city tile is shipped by this feature.
   [Ribeira das Naus](https://www.visitlisboa.com/en/places/ribeira-das-naus)
   and [CARRIS trams](https://www.carris.pt/descubra/frota/eletricos-historicos/)
   inform the paving patterns, descending streets, stair returns and vehicle proportions.
+  The [Lisbon Municipal Archive's study of Rua Augusta](https://arquivomunicipal.lisboa.pt/fileadmin/arquivo_municipal/servicos/servico_educativo/explorar_a_cidade/baixa_pombalina_impressao_01.pdf#page=11)
+  informed the pale stone portal and miniature civic silhouettes; the
+  compressed façade faces the court, not the river in real-world coordinates.
 
 The [Sapporo aerial benchmark](https://x.com/matsulabo_/status/2132696186851385415)
 is a density, illumination and atmosphere reference, not a ninth destination
@@ -75,6 +80,28 @@ a flyover cannot establish curb or step behavior.
   car, public service and crossing actors share ground and traffic information.
   Protected speech and travel triggers are separate from ambient residents.
 
+## Light and sound
+
+- The daylight sky is a seeded azimuth-continuous cloud canopy. The lighting
+  pass evaluates nearby wall masses, not just a height gradient. Blender
+  commercial shells have human-scale entrance clearance, and the lit strip
+  behind the tenant lettering is checked on each real instanced mesh.
+- The bank reflection model projects a locally generated 512 × 2 RGBA8
+  section (4 KiB) for each river city. A wet road creates a 384 × 512 RGBA8
+  lane and light field once (768 KiB); tire tracks, gutter wash, station
+  lamps and market lights feed a single forward shading pass. The two
+  nearest dipped beams use the real front axle direction. This is a
+  projected approximation, not a camera render or ray-traced mirror.
+  Indoor backgrounds are unchanged. International display backs use one
+  shared 512² atlas per exterior when present (1.33 MiB including mipmaps).
+- Street audio is synthetic. It uses the same Web Audio context, ambient
+  volume switch, pause and dialogue state as the rest of World. The mixer
+  follows the listener orientation, actual traffic and nearby residents;
+  footfalls advance with travel, not a perpetual metronome. No recorded
+  speech, microphone, live tracking request or downloaded clip is involved.
+- The default renderer remains WebGL. A separate software-adapter WebGPU
+  experiment is not a device benchmark and is not part of this build.
+
 ## Repeatable checks
 
 Use the project's pinned Node version and installed dependencies. Use the
@@ -90,8 +117,9 @@ node scripts/qa-world-foot-support.mjs
 node scripts/qa-world-foot-support.mjs --physical
 WORLD_CROWD_STEPS=12000 node --test continuum-world-dailylife.test.mjs
 QA_RUN=street QA_QUALITY=low QA_WIDTHS=390,1280 node scripts/qa-world-district-views.mjs
-QA_RUN=night QA_TIME=night QA_QUALITY=auto QA_WIDTHS=390 node scripts/qa-world-district-views.mjs
+QA_RUN=night QA_TIME=night QA_WEATHER=rain QA_QUALITY=auto QA_WIDTHS=390 node scripts/qa-world-district-views.mjs
 QA_RUN=survey QA_SURVEY=1 QA_QUALITY=low QA_WIDTHS=1080 node scripts/qa-world-district-views.mjs
+QA_RUN=street-sound QA_WIDTHS=390,1280 node scripts/qa-world-district-sound.mjs
 QA_RUN=controls QA_RELOAD=1 QA_WIDTHS=390,1280 node scripts/qa-world-district-inputs.mjs
 QA_BROWSERS=chromium QA_WORLD_WIDTHS=1280,390 node scripts/qa-continuum-world.mjs
 VITE_CONTINUUM_WORLD_TOKYO_BETA=true npm run build

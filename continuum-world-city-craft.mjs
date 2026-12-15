@@ -1,3 +1,4 @@
+import {agePavers} from './continuum-world-arrivals.mjs';
 import * as THREE from 'three';
 import {walkTread} from './continuum-world-ground.mjs';
 import {addCitySurfaceDetail,paintOccupiedWindow,dressCityStorefront} from './continuum-world-city-detail.mjs';
@@ -32,6 +33,7 @@ export function cityCraft(meshes,root,city,{interior=false}={}){
   else if(city.id==='barcelona'){ctx.strokeStyle='#8b8c7c';ctx.lineWidth=2;for(let i=0;i<8;i++)for(let j=0;j<8;j++){const s=n/8,x=i*s,y=j*s;ctx.strokeRect(x,y,s,s);for(let k=0;k<4;k++){const a=k*Math.PI/2;ctx.beginPath();ctx.arc(x+s/2+Math.cos(a)*s*.17,y+s/2+Math.sin(a)*s*.17,s*.2,0,Math.PI*2);ctx.stroke();}}}
   else if(city.id==='sao-paulo'){for(let i=0;i<1700;i++){ctx.fillStyle=['#797f73','#e5dfc8','#aaa78e'][i%3];ctx.fillRect((i*137)%n,(i*293)%n,3+(i%5),2+(i%4));}}
   else {ctx.strokeStyle=city.id==='madrid'?'#e4c29a':'#787e74';ctx.lineWidth=2;for(let r=0;r<16;r++)for(let col=-1;col<9;col++)ctx.strokeRect((col+(r%2)*.5)*n/8,r*n/16,n/8,n/16);}
+  if(!interior)agePavers(ctx,n,city.id);
  },{roughness:.88});
  for(const material of [brick,tile,floor]){material.map.wrapS=material.map.wrapT=THREE.RepeatWrapping;material.map.needsUpdate=true;}
  addCitySurfaceDetail(meshes,city,{brick,tile,floor,glass},interior);

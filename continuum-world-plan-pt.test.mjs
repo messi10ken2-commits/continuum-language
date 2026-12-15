@@ -50,6 +50,12 @@ test('Lisboa: no old bridge or kiosk cuts through the city road, and built bridg
   const oldArt=new T.Group(),newArt=new T.Group(),nav=worldNavigation('pt','osaka');
   makeDistrictLandmarks(oldArt,m,worldCatalog('pt').city('osaka'));
   assert.equal(oldArt.getObjectByName('tagus-suspension-bridge'),undefined);
+  oldArt.updateMatrixWorld(true);
+  const arch=oldArt.getObjectByName('rua-augusta-arch');
+  const cross=(x,y)=>new T.Raycaster(new T.Vector3(x,y,-69),new T.Vector3(0,0,-1),0,11).intersectObject(arch).length;
+  assert.equal(cross(0,2),0,'the Rua Augusta lintel has an open central passage');
+  assert.ok(cross(4,2)&&cross(0,11.6),'the portal has two real supports and a head');
+  assert.equal(oldArt.children.filter(x=>x.name==='Terreiro arcade').length,12);
   for(const o of oldArt.children.filter(o=>o.isMesh)){
    const box=new T.Box3().setFromObject(o);
    const coreLane=new T.Box3(new T.Vector3(-3.5,.2,4),new T.Vector3(3.5,2.5,24));

@@ -129,7 +129,8 @@ export function worldMeshes({ quality = "auto" } = {}) {
       }
     }
     const result=materials.get(name);
-    if(/^(osaka-(distant-)?water|identity-river-)/.test(name))weather.apply(result,'water');
+    if(/^(identity-pavement-|pt-street-)/.test(name))weather.apply(result,'forecourt');
+    if(/^(osaka-(distant-)?water|identity-river-|ribeira-ripples)/.test(name))weather.apply(result,'water');
     if(physical && parameters.transparent && /glass|glazing/i.test(name) && !result.userData.edgeReflection){
       // Glazing reflects more light at grazing angles. Keep the central view clear.
       result.userData.edgeReflection=true;
@@ -386,7 +387,7 @@ export function worldMeshes({ quality = "auto" } = {}) {
         "foliage",
         new THREE.MeshLambertMaterial({
           map: surfaces.texture("leaves"),
-          alphaTest: 0.4,
+          alphaTest: 0.295,
           side: THREE.DoubleSide,
         }),
       );
@@ -441,6 +442,7 @@ export function worldMeshes({ quality = "auto" } = {}) {
   };
   return {
     updateWeather:weather.update,
+    setChannel:plan=>weather.setChannel(plan,t=>textures.add(t)),
     paintSurface:surfaces.paintSurface,
     get pendingTextures() {
       return surfaces.pending;

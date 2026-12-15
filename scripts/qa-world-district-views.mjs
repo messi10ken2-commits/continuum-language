@@ -83,7 +83,7 @@ try{
       if(!isWorldWalkable(nav,position))throw Error('View blocked in '+name+': '+JSON.stringify(position));
       const time=process.env.QA_TIME||'day';
       const options={language,scene,position,time,yaw:process.env.QA_SPAWN?0:pose.yaw,
-        reduced:!process.env.QA_MOTION,quality:process.env.QA_QUALITY||'auto'};
+        weather:process.env.QA_WEATHER||'auto',reduced:!process.env.QA_MOTION,quality:process.env.QA_QUALITY||'auto'};
       if(process.env.QA_SURVEY)options.survey=process.env.QA_SURVEY==='1'
         ?{eye:[44,61,36],target:[0,4,112],fov:54}:JSON.parse(process.env.QA_SURVEY);
       const start=performance.now();

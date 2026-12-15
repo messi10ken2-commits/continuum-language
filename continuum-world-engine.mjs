@@ -1,5 +1,6 @@
 import {hasCityDrive, cityBay, makeDrive, advanceDrive, dismount, containsCar, canEnterCar} from './continuum-world-drive.mjs';
 import {clearCameraFraction} from './continuum-world-camera.mjs';
+import {citySoundField} from './continuum-world-soundfield.mjs';
 import {makeStreetLife} from './continuum-world-dailylife.mjs';
 import {registerCityGround} from './continuum-world-ground.mjs';
 import {worldNavigation} from './continuum-world-model.mjs';
@@ -30,7 +31,7 @@ import {
   worldDestinationPoint,
   worldLocations,
   locationsForScene,
-  isOutdoorScene,
+  isOutdoorScene,districtForScene,
   worldPath,
   worldCompanionSpawn,
 } from "./continuum-world-model.mjs";
@@ -60,6 +61,7 @@ export async function createWorldEngine(
     input,
     options,
     onSnapshot,
+    onSoundFrame,
     onFailure,
     signal,
     capture = false,
@@ -93,6 +95,8 @@ export async function createWorldEngine(
   const convenienceStore = language==='ja' && initial.scene === "tokyo_konbini";
   const navigation=worldNavigation(language,initial.scene);
   const soleSupport=worldSoleSampler(navigation);
+  const soundCity=world.city(initial.scene)?.id||districtForScene(initial.scene);
+  let lastSound=-Infinity;
   const osaka=initial.scene==='osaka', clearDrive=driveSurface(navigation);
   const car=hasCityDrive(language,initial.scene)?makeDrive(initial.parkedCar,clearDrive,cityBay(language,initial.scene)):null;
   let environment, south, japanSkyline, japanDayShade;
@@ -575,7 +579,7 @@ export async function createWorldEngine(
       if(!car?.driving)nearby.push(companionPosition);
       south.update(dt,walkTime,reduced,car,position,wet,quietHours,travel,nearby);
     }
-    meshes.updateWeather(dt,reduced,wet);
+    meshes.updateWeather(dt,reduced,wet,quietHours,position,vehicles,car);
     host.dataset.weather=life.root.userData.weather;host.dataset.customers=String(customers.length);host.dataset.traffic=String(south?south.count:life.root.userData.traffic);
     for (const [npcIndex,npc] of npcs.entries()) {
       if(settings.talking&&Math.hypot(npc.root.position.x-settings.talking.x,npc.root.position.z-settings.talking.z)<.1){
@@ -724,13 +728,22 @@ export async function createWorldEngine(
       companion.visible=!car?.driving&&!nearCompanion;
     }
     camera.lookAt(easedAim);
+    const locals=streetLife?streetPeople():null,traffic=south?.hazards();
     if(streetLife){
       streetLife.update(dt,walkTime,{position,companion:companionPosition,car,
-        people:streetPeople(),vehicles:south.hazards(),
+        people:locals,vehicles:traffic,
         hour:hourForCrowd,wet,reduced,camera,paint,casters:shadeActors});
       host.dataset.streetLife=streetLife.report();
     }
     if(!paint)return;
+    if(active&&onSoundFrame&&settings.sound&&settings.volume>0&&now-lastSound>=90){
+      lastSound=now;
+      onSoundFrame(citySoundField({
+        city:soundCity,scene:initial.scene,plan:navigation.plan,locations:worldLocations,
+        position,yaw:cameraYaw,wet,hour:hourForCrowd,time:walkTime,reduced,speed,car,
+        traffic,residents:streetLife?.hazards(),people:locals||[...customers,...npcs].map(p=>(p.actor||p).root.position),
+      }));
+    }
     const started = performance.now();
     renderer.render(scene, camera);
     renderMs = performance.now() - started;

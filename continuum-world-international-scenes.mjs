@@ -1,3 +1,4 @@
+import {makeMarketArches,seatStreets} from './continuum-world-arrivals.mjs';
 import * as en from './continuum-world-city-en.mjs';
 import * as es from './continuum-world-city-es.mjs';
 import * as pt from './continuum-world-city-pt.mjs';
@@ -113,8 +114,10 @@ export function makeInternationalCity(meshes,language,scene='outdoors'){
   c.b(finish,[x,y-thickness/2,z],[width,thickness,depth]);
  }
  foreground(c,city,secondary);
+ if(city.id==='london')makeMarketArches(c);
  const places=world.locations.filter(p=>(p.district||'tokyo')===(secondary?'osaka':'tokyo')&&p.id!=='tokyo_park'&&p.model!==false);
  for(const p of places){const baseHeight=p.height||10,height=city.id==='new-york'?Math.max(12,baseHeight):city.id==='sao-paulo'?Math.max(16,baseHeight*1.3):city.id==='madrid'?Math.max(11,Math.min(19,baseHeight)):city.id==='lisboa'?Math.max(12,baseHeight):Math.max(13,baseHeight);const facade=p.id==='tokyo_station'?{...p,sign:world.locations.find(l=>l.id==='tokyo_station_hall').sign}:p;makeCityBuilding(meshes,root,{...facade,height},city);}
+ seatStreets(c,city,places,secondary);
  skyline(c,city,secondary);if(secondary)makeDistrictLandmarks(root,meshes,city);else landmark(root,meshes,city);
  const details={en,es,pt}[language];
  const [height,palette,lights]=profiles[city.id];

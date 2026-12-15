@@ -75,9 +75,10 @@ export function makeStreetLife(options){
     // maps, and no midday streaks under umbrellas, rain or night lighting.
     const sunHeight=hour>=6&&hour<19&&!state.wet?(district==='osaka'?27:23):0;
     // Use the same projected sun lobes on the close skinned rigs and the
-    // learner, even on a phone with no realtime shadow map. Never burn the
+    // learner, even on a phone with no realtime shadow map. In rain and
+    // darkness only the near-field contact remains. Never burn the
     // shadow into a water panel or a neighbouring terrace.
-    if(sunHeight&&state.casters)for(let i=0;i<state.casters.length&&i<24;i++){
+    if(state.casters)for(let i=0;i<state.casters.length&&i<24;i++){
       const o=state.casters[i];
       if(!o?.visible)continue;
       rig.x=o.position.x;rig.z=o.position.z;rig.y=o.position.y;rig.yaw=o.rotation.y;

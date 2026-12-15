@@ -1,3 +1,4 @@
+import {makeComercio} from './continuum-world-comercio.mjs';
 import {makeThames} from './continuum-world-en-thames.mjs';
 import * as THREE from 'three';
 import {barcelonaCourt} from './continuum-world-plan-es.mjs';
@@ -13,8 +14,6 @@ export function makeDistrictLandmarks(root,meshes,city){
  const window=(x,y,z,w=1,h=2)=>b(glass,[x,y,z],[w,h,.08]);
  const vistaStart=root.children.length;
  const deepenVista=()=>{for(const o of root.children.slice(vistaStart))o.position.z-=34;};
- function columns(x,z,w,h,count,paint=stone){for(let i=0;i<count;i++){const xx=x-w/2+w*i/(count-1);b(paint,[xx,h/2,z],[.35,h,.5]);b(paint,[xx,h,z],[.7,.28,.8]);}}
- function clock(x,y,z,r){const face=c.c(c.glow,[x,y,z],[r,.1,r]);face.rotation.x=Math.PI/2;for(let n=0;n<12;n++){const a=n*Math.PI/6;const tick=b(0x334345,[x+Math.sin(a)*r*.8,y+Math.cos(a)*r*.8,z+.07],[.07,.2,.04]);tick.rotation.z=-a;}bar(0x334345,[x,y,z+.12],[x+.6*r,y+.2*r,z+.12],.09);bar(0x334345,[x,y,z+.13],[x-.15*r,y+.65*r,z+.13],.065);}
  if(city.id==='london'){
   makeThames(root,meshes,THREE,c);
   // Both kiosks occupy the raised, blocked median, not the car approach.
@@ -113,10 +112,7 @@ export function makeDistrictLandmarks(root,meshes,city){
   for(const part of root.children.slice(medianStart))part.position.y+=.36;
  }else if(city.id==='lisboa'){
   // Praça do Comércio: yellow arcades and an open triumphal arch in the vista.
-  for(const x of[-14,14]){named(b(0xd6ad50,[x,6,-44],[18,12,7]),'comercio-frontage');b(stone,[x,3.6,-40.4],[18,.5,.6]);for(let dx=-7;dx<=7;dx+=3.5){window(x+dx,8,-40.44,1.3,2.5);window(x+dx,2,-40.44,2.3,3);arch(x+dx,3,-40.28,1.15,stone);}}
-  for(const x of[-4.4,4.4]){named(b(stone,[x,6,-42],[2.6,12,5]),'rua-augusta-arch');b(stone,[x,1,-39.3],[3.2,2,1]);}
-  arch(0,8,-39.2,3.1,stone);b(stone,[0,12,-42],[11.5,2.2,5]);for(const x of[-4.4,4.4])columns(x,-39.2,1.6,11,2);b(stone,[0,14,-42],[12.6,.8,5.7]);
-  clock(0,13,-39.1,.85);for(const x of[-4.4,0,4.4]){c.c(stone,[x,16,-42],[.4,2,.4]);c.ball(stone,[x,17.3,-42],[.45,.45,.45]);}cone(stone,[0,18.1,-42],[1.7,1.7,1.3]);
+  makeComercio(c);
   deepenVista();const riverStart=root.children.length;
   // Belém's crenellations, loggia and corner turrets look back across the river.
   b(stone,[-22,-.4,38],[14,.8,15]);

@@ -113,6 +113,13 @@ const frontage={
   'sao-paulo':[12.2,13.5,3,10,1.9],
   lisboa:     [8.4,10.4,2,4,.37],
 };
+// The three commercial shells are baked with occupied entrance doors and
+// full-height shop fascias. Vary their storey heights within a human range
+// rather than compressing a 55m model into a six-storey parcel.
+export const commercialRises=[38,21,55];
+export function commercialTower(district,width,height,variant){
+  return district==='tokyo'&&height>17&&width>8.15&&variant%2===0;
+}
 function parcelize(plan) {
   const {district,segments}=plan;
   const rng=randomFor(district);
@@ -140,7 +147,9 @@ function parcelize(plan) {
       if(!valid(lot)){start+=1.8;continue;}
       const variant=Math.floor(rng()*7),floors=minFloors+Math.floor(rng()*range);
       const rise=(s.width<8||pass===1)?.74:1;
-      const height=3.65+3.05*Math.max(1,Math.round(floors*rise)-1);
+      const target=3.65+3.05*Math.max(1,Math.round(floors*rise)-1);
+      const height=commercialTower(district,width,target,variant)
+        ? commercialRises[variant%3]*(.93+clamp01((target-18)/11)*.10) : target;
       lots.push({...lot,variant,height,kind:'infill',street:s.id,shop:pass!==2});
       start+=width+gap+rng()*.42;
     }

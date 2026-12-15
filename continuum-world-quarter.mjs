@@ -153,6 +153,7 @@ export function makeQuarter(m,makePerson,navigation,environment){
   const root=new T.Group(),staticArt=new T.Group(),resources=new Set();
   root.name=district+' · street network';root.add(staticArt);
   const glass=occupiedGlass(m),sign=makeTenantAtlas(m,profile);
+  m.setChannel?.(plan);
   makeStreetSurfaces(T,m,staticArt,plan);
   markStationBay(m,staticArt,plan);
   makeFrontages({m,root:staticArt,plan,sign,glass,resources});
