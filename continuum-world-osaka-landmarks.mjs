@@ -1,47 +1,53 @@
 import * as THREE from 'three';
 
-// Original canal lantern poster and inflated fugu. No remote images.
+// Original canal festival poster and inflated fugu. No remote images.
 export function makeDotonboriLandmarks(root,meshes){
  const {shape,surface,sign}=meshes;
  const box=(m,p,s)=>shape(root,'box',m,p,s),metal=surface('metal',1,0x596465);
- const lantern=meshes.canvasMaterial('suito-lantern-koi',(c,n)=>{
-  const sky=c.createLinearGradient(0,0,0,n);
-  sky.addColorStop(0,'#061833');sky.addColorStop(.58,'#144b65');sky.addColorStop(1,'#041832');
+ const lantern=meshes.canvasMaterial('suito-taiko',(c,n)=>{
+  const blue='#0636a0',cream='#fff8dc',red='#ff3b22',gold='#ffcd47';
+  const sky=c.createLinearGradient(0,120,0,n);
+  sky.addColorStop(0,'#002881');sky.addColorStop(.62,'#0067c9');sky.addColorStop(1,'#031d69');
   c.fillStyle=sky;c.fillRect(0,0,n,n);
-  const path=(color,start,...curves)=>{
-   c.fillStyle=color;c.beginPath();c.moveTo(...start);
-   for(const curve of curves)c.bezierCurveTo(...curve);
-   c.fill();
-  };
   const disc=(x,y,r,col)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=col;c.fill();};
-  for(let i=0;i<54;i++)disc(44+i*197%934,167+i*113%622,2+i%4,'#ffe4ae88');
-  // A curved gold-and-vermilion koi leaping toward the left.
-  path('#ef772f',[679,601],[768,569,864,571,947,480],[934,568,883,629,808,659],[899,679,930,723,954,794],[839,743,757,773,670,663]);
-  path('#f5ab4d',[441,354],[521,246,656,233,698,251],[635,298,624,392,563,405]);
-  path('#fff0be',[147,319],[211,200,455,222,590,384],[677,489,649,575,772,653],[655,660,511,621,395,535],[259,434,148,440,147,319]);
-  path('#ee592c',[148,317],[257,195,412,256,455,303],[368,304,414,381,318,363],[228,336,179,401,148,317]);
-  path('#d44b24',[429,416],[516,412,499,300,581,390],[605,429,663,492,618,533],[538,544,538,474,429,416]);
-  path('#df6b30',[327,422],[387,453,455,491,460,576],[358,535,316,482,327,422]);
-  for(let i=0;i<6;i++)for(let j=0;j<3;j++){
-   c.beginPath();c.arc(365+45*i-12*j,331+34*i+35*j,23,-.8,1.5);c.strokeStyle='#c384437a';c.lineWidth=3;c.stroke();
+  const stroke=(color,w,...p)=>{
+   c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
+   c.strokeStyle=color;c.lineWidth=w;c.stroke();
+  };
+  c.lineCap='round';c.lineJoin='round';
+  // Bursts of light, a festival drummer in profile and an offset lacquer drum.
+  for(let i=0;i<26;i++){
+   const a=i*2*Math.PI/26,r=242+i%4*30;
+   stroke(i%3?'#80daff':gold,7,[500+Math.cos(a)*r,557+Math.sin(a)*r],[500+Math.cos(a)*449,557+Math.sin(a)*346]);
   }
-  disc(241,312,28,'#ffc755');disc(241,312,18,'#11263e');disc(234,305,6,'#ffffff');
-  for(let row=0;row<4;row++)for(let i=-1;i<5;i++){
-   c.beginPath();c.arc(i*254+row*60,743+row*38,133,Math.PI,2*Math.PI);
-   c.strokeStyle=row%2?'#56d5cf':'#bbf5eb';c.lineWidth=10;c.stroke();
-  }
-  c.textAlign='center';c.fillStyle='#ffdd91';c.font='bold 134px sans-serif';c.fillText('水都の灯',512,149);
-  c.fillStyle='#c7f7ee';c.font='bold 62px sans-serif';c.fillText('OSAKA  /  SUITO',512,943);
-  c.strokeStyle='#ffd98a';c.lineWidth=10;c.strokeRect(18,18,n-36,n-36);
+  stroke(cream,72,[355,641],[241,729],[139,873]);
+  stroke(cream,74,[364,642],[529,715],[533,869]);
+  stroke(cream,97,[418,464],[346,626]);
+  stroke(cream,48,[409,472],[240,406],[253,302]);
+  stroke(gold,22,[238,309],[462,211]);
+  stroke(cream,54,[426,480],[482,528],[620,480]);
+  stroke(gold,22,[607,476],[754,565]);
+  disc(452,367,70,cream);
+  stroke(red,25,[381,350],[516,337]);
+  stroke(red,25,[389,351],[341,323],[315,331]);
+  stroke(red,39,[286,563],[427,602]);
+  stroke(blue,17,[431,440],[408,490],[359,448]);
+  for(const x of [675,850])stroke(gold,30,[765,739],[x,881]);
+  disc(770,683,167,blue);disc(770,683,151,red);disc(770,683,120,cream);
+  for(let i=0;i<18;i++)disc(770+135*Math.cos(i*Math.PI/9),683+135*Math.sin(i*Math.PI/9),6,gold);
+  c.fillStyle=cream;c.fillRect(0,0,n,178);
+  c.textAlign='center';c.fillStyle=red;c.font='900 155px sans-serif';c.fillText('浪花太鼓',512,149);
+  c.fillStyle=cream;c.font='bold 78px sans-serif';c.fillText('OSAKA  /  TAIKO',512,981);
+  c.strokeStyle=cream;c.lineWidth=23;c.strokeRect(11,11,n-22,n-22);
   c.fillStyle='#0c20351c';
   for(let i=0;i<n;i+=5)c.fillRect(0,i,n,1);
   for(let i=0;i<n;i+=128)c.fillRect(i,0,2,n);
- },{emissive:0xffffff,emissiveIntensity:.12,roughness:.6});
- lantern.emissiveMap=lantern.map;lantern.userData.tokyoNight={day:.12,night:1.25};
+ },{emissive:0xffffff,emissiveIntensity:.39,roughness:.6});
+ lantern.emissiveMap=lantern.map;lantern.userData.tokyoNight={day:.39,night:1.52};
  // Set back from the movement bounds; clear of the two enterable shops.
  box(surface('concrete',6,0x958c80),[5,9,-28],[9.5,18,5]);
  box(metal,[5,12,-25.38],[8,12.5,.3]);
- const panel=meshes.custom(root,new THREE.PlaneGeometry(7.7,12.2),lantern);panel.name='水都の灯 / Suito Lantern';panel.position.set(5,12,-25.2);
+ const panel=meshes.custom(root,new THREE.PlaneGeometry(7.7,12.2),lantern);panel.name='浪花太鼓 / Osaka Taiko';panel.position.set(5,12,-25.2);
  // Galvanised maintenance rails, panel returns, roof supports and storefront glazing.
  for(const side of [-1,1]){
   box(metal,[5+side*4.07,12,-25.39],[.11,12.65,.58]);

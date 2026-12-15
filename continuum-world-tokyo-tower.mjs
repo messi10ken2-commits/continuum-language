@@ -1,21 +1,21 @@
 import * as THREE from 'three';
-// Asahi Spire: a fictional copper diagrid with a narrow waist, a flared
+// Asahi Spire: a fictional copper diagrid with a narrow waist, a terraced
 // glazed lantern and two unequal broadcast fins. Preserve the scene key.
 export function makeTokyoTower(meshes,parent){
- const root=new THREE.Group();root.name='あさひ光塔 / Asahi Spire';root.position.set(0,0,-120);parent.add(root);
- const copper=meshes.special('asahi-brushed-copper',{color:0xb76338,roughness:.53,metalness:.48,emissive:0xf39c43,emissiveIntensity:0}),steel=meshes.special('asahi-gunmetal',{color:0x364c56,roughness:.49,metalness:.32,emissive:0x5ebaca,emissiveIntensity:0}),glass=meshes.special('asahi-lantern-glass',{color:0x2b5962,roughness:.18,metalness:.4,emissive:0xa2f6fa,emissiveIntensity:.02});
- for(const m of[copper,steel])m.userData.tokyoNight={day:0,night:m===copper?.38:.2};glass.userData.tokyoNight={day:.02,night:.62};
+ const root=new THREE.Group();root.name='あさひ光塔 / Asahi Spire';root.position.set(0,0,-120);root.scale.setScalar(1.21);parent.add(root);
+ const copper=meshes.special('asahi-brushed-copper',{color:0xeb4925,roughness:.53,metalness:.48,emissive:0xff651c,emissiveIntensity:0}),steel=meshes.special('asahi-gunmetal',{color:0xffefce,roughness:.49,metalness:.32,emissive:0xffc375,emissiveIntensity:0}),glass=meshes.special('asahi-lantern-glass',{color:0x233d56,roughness:.18,metalness:.4,emissive:0xffc579,emissiveIntensity:.02});
+ for(const m of[copper,steel])m.userData.tokyoNight={day:0,night:m===copper?1.26:.74};glass.userData.tokyoNight={day:.02,night:1.05};
  const b=(m,p,s)=>meshes.shape(root,'box',m,p,s),beam=(a,z,w=.13,material=null)=>{
-  const pa=new THREE.Vector3(...a),pz=new THREE.Vector3(...z),y=(a[1]+z[1])/2,paint=material||(y>36?steel:copper),part=b(paint,pa.clone().add(pz).multiplyScalar(.5).toArray(),[w,pa.distanceTo(pz),w]);
+  const pa=new THREE.Vector3(...a),pz=new THREE.Vector3(...z),y=(a[1]+z[1])/2,paint=material||(y>30&&y<34?steel:copper),part=b(paint,pa.clone().add(pz).multiplyScalar(.5).toArray(),[w,pa.distanceTo(pz),w]);
   part.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),pz.sub(pa).normalize());return part;
  };
- const levels=[[.2,7.2],[6,5.6],[12,3.4],[18,2.2],[23,1.48],[28,1.12],[33,1.42],[37,2.13],[41,3.1]];
+ const levels=[[.2,7.2],[6,5.6],[12,3.4],[18,3.1],[23,2.6],[28,2.08],[33,1.56],[37,1.1],[41,.87]];
  for(let n=0;n<levels.length-1;n++){
-  const[y,r]=levels[n],[yy,rr]=levels[n+1],width=n<4?.22:.12;
+  const[y,r]=levels[n],[yy,rr]=levels[n+1],width=n<4?.29:.22;
   for(const sx of[-1,1])for(const sz of[-1,1])beam([sx*r,y,sz*r],[sx*rr,yy,sz*rr],width);
   for(const side of[-1,1]){
    beam([-r,y,side*r],[r,y,side*r],.11);beam([side*r,y,-r],[side*r,y,r],.11);
-   if(n>0){beam([-r,y,side*r],[rr,yy,side*rr],.085);beam([r,y,side*r],[-rr,yy,side*rr],.085);beam([side*r,y,-r],[side*rr,yy,rr],.085);beam([side*r,y,r],[side*rr,yy,-rr],.085);}
+   if(n>0){beam([-r,y,side*r],[rr,yy,side*rr],.12);beam([r,y,side*r],[-rr,yy,side*rr],.12);beam([side*r,y,-r],[side*rr,yy,rr],.12);beam([side*r,y,r],[side*rr,yy,-rr],.085);}
    if(n<5){const my=(y+yy)/2,mr=(r+rr)/2;beam([-mr,my,side*mr],[mr,my,side*mr],.07);beam([side*mr,my,-mr],[side*mr,my,mr],.07);}
   }
  }
@@ -48,17 +48,23 @@ export function makeTokyoTower(meshes,parent){
    beam([x*.48,y-h/2-r*.46,z*.48],[x,y-h/2-.15,z],.105,copper);
   }
  }
- deck(28,2.8,1.05);deck(41,4.55,2.1);
+ deck(23,4.18,1.68);deck(41,1.92,1.1);
  // Slender split masts are supported by the cap of the sky lantern.
  for(const side of [-1,1]){
   const h=side===1?9.4:6.2;
-  b(steel,[side*1.18,42.6+h*.5,0],[.29,h,.31]);
-  for(const z of [-1.7,1.7])beam([side*2.6,42.5,z],[side*1.18,46,0],.14,copper);
-  for(let i=0;i<4;i++)b(glass,[side*1.18,43.5+i*1.31,0],[.45,.16,.48]);
+  b(steel,[side*.86,41.9+(h+.7)*.5,0],[.38,h+.7,.38]);
+  for(const z of [-1.7,1.7])beam([side*1.38,41.86,z*.65],[side*.86,46,0],.14,copper);
+  for(let i=0;i<4;i++)b(copper,[side*.86,43.5+i*1.31,0],[.5,.55,.52]);
+ }
+ // Paired stepped antenna bridge and underlit lower gallery.
+ for(const y of [43.5,45,46.5,48])beam([-.86,y,0],[.86,y,0],.11,copper);
+ for(const side of [-1,1])for(const x of [-1,1]){
+  beam([side*2.65,20,x*2.65],[side*4,22,x*1.37],.16);
+  beam([side*2.65,20,x*2.65],[side*1.37,22,x*4],.16);
  }
  const beacon=meshes.special('tokyo-tower-warning-light',{color:0xf19d69,emissive:0xff4930,emissiveIntensity:.2});beacon.userData.tokyoNight={day:.2,night:1.5};
- meshes.shape(root,'sphere',beacon,[1.18,52,0],[.09,.09,.09]);
- for(const x of[-3.1,3.1])for(const z of[-3.1,3.1])meshes.shape(root,'sphere',beacon,[x,42.28,z],[.08,.08,.08]);
- root.userData={landmark:'tokyo-tower',realism:'open-steel-lattice',identity:'asahi-spire',mainDeckRatio:28/52,topDeckRatio:41/52};
+ meshes.shape(root,'sphere',beacon,[.86,52,0],[.19,.19,.19]);
+ for(const x of[-2.87,2.87])for(const z of[-2.87,2.87])meshes.shape(root,'sphere',beacon,[x,24.06,z],[.08,.08,.08]);
+ root.userData={landmark:'tokyo-tower',realism:'open-steel-lattice',identity:'asahi-spire',mainDeckRatio:23/52,topDeckRatio:41/52};
  parent.userData.landmark='tokyo-tower';return root;
 }
