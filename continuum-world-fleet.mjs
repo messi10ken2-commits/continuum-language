@@ -3,7 +3,7 @@ import {createTokyoHatch} from './tokyo-blender-assets.mjs';
 import {carsTouch,containsCar} from './continuum-world-drive.mjs';
 
 // A single pooled burst. No strobe, camera shake, sound or per-contact mesh allocation.
-export function makeFleet(m,osaka=false){
+export function makeFleet(m,osaka=false,rightHand=false){
   const root=new T.Group(),resources=new Set();
   function hatch(x,z,yaw,paint){
     const body=createTokyoHatch(T,paint);
@@ -14,7 +14,7 @@ export function makeFleet(m,osaka=false){
   }
   const car=hatch(0,0,0);
   const traffic=osaka?[hatch(16,-1.45,Math.PI/2,'#407588')]:
-    [hatch(-62,67,Math.PI,'#547e9b'),hatch(62,166,0,'#d1b375')];
+    [hatch(rightHand?-66:-62,67,Math.PI,'#547e9b'),hatch(rightHand?66:62,166,0,'#d1b375')];
   const geometry=new T.BufferGeometry(),points=new T.BufferAttribute(new Float32Array(36),3);
   geometry.setAttribute('position',points);
   const paint=new T.PointsMaterial({color:0xffca65,size:.115,transparent:true,depthWrite:false});

@@ -5,13 +5,13 @@ import {clearWorldSegment,worldNavigation,isWorldWalkable,worldScenes,worldFloor
 
 const tokyo=worldNavigation('ja','outdoors');
 const straight={x:0,z:-1},reverse={x:0,z:1},release={x:0,z:0};
-test('only Japanese outdoor Tokyo expands, not shared outdoor IDs or gated interiors',()=>{
+test('unknown languages do not gain expanded bounds or vehicle persistence',()=>{
  const p={x:2,z:109};
  assert.equal(isWorldWalkable(tokyo,p),true);
  assert.ok(tokyoLots.length>=60);
  assert.equal(hasTokyoDrive('ja','osaka'),false);
  assert.equal(hasTokyoDrive('ja','tokyo_cafe'),false);
- for(const language of ['es','en','pt','fr',undefined]){
+ for(const language of ['fr',undefined]){
    const nav=worldNavigation(language,'outdoors');
    assert.equal(nav,'outdoors');assert.equal(isWorldWalkable(nav,p),false);
    const restored=restoreWorldState({scene:'outdoors',position:p,parkedCar:homeBay},language);
@@ -155,3 +155,26 @@ test('pedal ramps above cruise, eases off and yields to reverse on both surfaces
     assert.equal(car.speed,0);
   }
 });
+
+import {hasCityDrive,cityBay} from './continuum-world-drive.mjs';
+for (const language of ['en','es','pt']) for(const scene of ['outdoors','osaka']){
+ test(language+' '+scene+' expands, accelerates, and restores a parked vehicle',()=>{
+  const nav=worldNavigation(language,scene),clear=driveSurface(nav),bay=cityBay(language,scene);
+  assert.ok(hasCityDrive(language,scene));
+  assert.ok(isWorldWalkable(nav,{x:9,z:98}),'no invisible Japanese gantry posts');
+  assert.ok(!hasCityDrive(language,'tokyo_cafe'));
+  const car=makeDrive(null,clear,bay);
+  assert.ok(safePose(car,[],clear));
+  assert.ok(canEnterCar(car,worldScenes[scene].spawn,(a,b)=>clearWorldSegment(nav,a,b)));
+  for(let i=0;i<88;i++)advanceDrive(car,{...straight,accelerate:true},.1,[],clear);
+  assert.ok(car.z>78);
+  const exit=dismount(car,p=>isWorldWalkable(nav,p));
+  assert.ok(exit);
+  const restored=restoreWorldState({scene,position:exit,parkedCar:car},language);
+  assert.equal(restored.parkedCar.z,car.z);
+  assert.deepEqual(restored.position,exit);
+  assert.equal(restored.parkedCar.driving,false);
+  assert.ok(tokyoLots.every(l=>!isWorldWalkable(nav,l)));
+  if(scene==='osaka')assert.ok(!isWorldWalkable(nav,{x:12,z:30}));
+ });
+}

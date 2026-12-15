@@ -1,4 +1,4 @@
-import {hasJapanDrive, osakaBay, hasTokyoDrive, tokyoBounds, tokyoObstacles, makeDrive} from './continuum-world-drive.mjs';
+import {hasCityDrive, cityBay, tokyoBounds, tokyoObstacles, makeDrive} from './continuum-world-drive.mjs';
 import {stationBoarding,worldRailRoutes} from './continuum-world-transit.mjs';
 import {expansionLocations,expansionScenes,worldDistricts,districtForScene,outdoorForLocation} from './continuum-world-districts.mjs';
 export {worldDistricts,districtForScene,outdoorForLocation} from './continuum-world-districts.mjs';
@@ -106,7 +106,7 @@ export const worldLocations = [
 ];
 worldLocations.push(...expansionLocations);
 export const locationsForScene=scene=>worldLocations.filter(l=>(l.district||'tokyo')===districtForScene(scene));
-export const isOutdoorScene=scene=>scene===tokyoNavigation||worldDistricts.some(d=>d.scene===scene);
+export const isOutdoorScene=scene=>scene===internationalNorth||scene===internationalSouth||scene===tokyoNavigation||worldDistricts.some(d=>d.scene===scene);
 const outdoorBuildings = worldLocations
   .filter(l=>(l.district||'tokyo')==='tokyo'&&l.id!=='tokyo_park'&&l.model!==false)
   .map(l=>({x:l.x,z:l.z,width:l.rotation?l.depth:l.width,depth:l.rotation?l.width:l.depth}));
@@ -147,10 +147,30 @@ export const tokyoNavigation = {
   bounds: tokyoBounds, spawn: worldScenes.outdoors.spawn,
   obstacles: [...worldScenes.outdoors.obstacles, ...tokyoObstacles],
 };
-export const worldNavigation = (language,scene) => hasTokyoDrive(language,scene)?tokyoNavigation:scene;
+// A southern boulevard replaces only the south median in international second cities.
+// The waterfront crossing is fenced; the original north court and doors stay clear.
+// Only the Japanese gantries use these post colliders. International
+// boulevard lighting is mounted on buildings, outside the drive lanes.
+const cityObstacles=tokyoObstacles.filter(o=>o.width>1);
+const internationalNorth={...tokyoNavigation,obstacles:[...worldScenes.outdoors.obstacles,...cityObstacles]};
+const internationalSouth = {
+  bounds:{...tokyoBounds,minZ:-25},spawn:worldScenes.osaka.spawn,
+  obstacles:[
+    ...worldScenes.osaka.obstacles.filter(o=>o.x!==0||o.z<0),
+    ...cityObstacles,
+    ...[-1,1].flatMap(s=>[
+      {x:s*31,z:0,width:10,depth:50},
+      {x:s*21,z:29.5,width:30,depth:9},
+    ]),
+  ],
+};
+export const worldNavigation = (language,scene) => !hasCityDrive(language,scene)?scene:
+  scene==='outdoors'?(language==='ja'?tokyoNavigation:internationalNorth):language==='ja'?scene:internationalSouth;
 const osakaPosts=[...[-5.5,5.5].flatMap(x=>[-5,9,20].map(z=>({x,z}))),
   ...[-23,23].flatMap(x=>[6,18].map(z=>({x,z}))),{x:11.2,z:-8},{x:22.8,z:-8}];
 export function driveSurface(nav){
+  if(nav===internationalSouth)return (p,r)=>isWorldWalkable(nav,p,r)&&
+    (p.z>=34+r||(p.z>=4+r&&Math.abs(p.x)<=5.4-r));
   return (p,radius)=>isWorldWalkable(nav,p,radius)&&
     (nav==='osaka' ? !(Math.abs(p.x)<4.4+radius&&Math.abs(p.z)>3.78-radius)&&
        !osakaPosts.some(o=>(o.x-p.x)**2+(o.z-p.z)**2<(radius+.27)**2)
@@ -193,7 +213,7 @@ export function worldCompanionSpawn(scene, position) {
   );
 }
 export function isWorldWalkable(scene, position, radius = PLAYER_RADIUS) {
-  const definition = scene===tokyoNavigation ? tokyoNavigation : worldScenes[scene];
+  const definition = scene===internationalNorth||scene===internationalSouth||scene===tokyoNavigation ? scene : worldScenes[scene];
   if (
     !definition ||
     !Number.isFinite(position?.x) ||
@@ -395,7 +415,7 @@ export function restoreWorldState(value, language) {
   return {
     version: WORLD_VERSION,
     scene,
-    ...(hasJapanDrive(language,scene) && state.parkedCar ? {parkedCar: makeDrive(state.parkedCar,driveSurface(worldNavigation(language,scene)),scene==="osaka"?osakaBay:undefined)} : {}),
+    ...(hasCityDrive(language,scene) && state.parkedCar ? {parkedCar: makeDrive(state.parkedCar,driveSurface(worldNavigation(language,scene)),cityBay(language,scene))} : {}),
     position: isWorldWalkable(worldNavigation(language,scene), state.position)
       ? { x: state.position.x, z: state.position.z }
       : { ...worldScenes[scene].spawn },
@@ -416,7 +436,8 @@ export function restoreWorldState(value, language) {
 
 // Visible walkable surfaces use metre heights; actors and contact shadows follow.
 export function worldFloorHeight(scene, {x,z}) {
-  if(scene===tokyoNavigation){
+  if(scene===internationalSouth)return z>=34?.025:.06;
+  if(scene===tokyoNavigation||scene===internationalNorth){
     if(z>=34)return .025;
     scene='outdoors';
   }

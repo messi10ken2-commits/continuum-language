@@ -1,4 +1,4 @@
-import {hasJapanDrive, osakaBay, makeDrive, advanceDrive, dismount, containsCar, canEnterCar} from './continuum-world-drive.mjs';
+import {hasCityDrive, cityBay, makeDrive, advanceDrive, dismount, containsCar, canEnterCar} from './continuum-world-drive.mjs';
 import {worldNavigation} from './continuum-world-model.mjs';
 import {makeCitySkyBackdrops} from './continuum-world-city-sky.mjs';
 import {worldCatalog} from './continuum-world-catalog.mjs';
@@ -90,7 +90,7 @@ export async function createWorldEngine(
   const convenienceStore = language==='ja' && initial.scene === "tokyo_konbini";
   const navigation=worldNavigation(language,initial.scene);
   const osaka=initial.scene==='osaka', clearDrive=driveSurface(navigation);
-  const car=hasJapanDrive(language,initial.scene)?makeDrive(initial.parkedCar,clearDrive,osaka?osakaBay:undefined):null;
+  const car=hasCityDrive(language,initial.scene)?makeDrive(initial.parkedCar,clearDrive,cityBay(language,initial.scene)):null;
   let environment, south, japanSkyline, japanDayShade;
   try {
     environment = language!=='ja' ? indoor?(await import('./continuum-world-city-interiors.mjs')).makeCityInterior(meshes,language,initial.scene):(await import('./continuum-world-international-scenes.mjs')).makeInternationalCity(meshes,language,initial.scene) : indoor
@@ -108,7 +108,18 @@ export async function createWorldEngine(
         japanDayShade=createJapanDayShade(osaka);
       }
     }
-    if(car&&osaka){
+    if(car&&language!=='ja'){
+      const [{makeShibuya},{createJapanDayShade},{makeJapanSkyline}]=await Promise.all([
+        import('./continuum-world-shibuya.mjs'),import('./continuum-world-japan-daylight.mjs'),import('./continuum-world-japan-skyline.mjs')
+      ]);
+      if(!signal.aborted){
+        south=makeShibuya(meshes,makeWorldPerson,environment.userData.streetProfile);
+        const profile=environment.userData.streetProfile;
+        japanSkyline=makeJapanSkyline(false,profile);
+        japanSkyline.root.scale.y=profile.height;
+        japanDayShade=createJapanDayShade(false,profile);
+      }
+    }else if(car&&osaka){
       const {makeFleet}=await import('./continuum-world-fleet.mjs');
       if(!signal.aborted)south=makeFleet(meshes,true);
     }else if(car){
@@ -211,7 +222,7 @@ export async function createWorldEngine(
   scene.add(fill);
   const physical = meshes.physical;
   const tokyoStreet = !!japanSkyline && !osaka;
-  const backdrops = indoor ? null : makeCitySkyBackdrops(meshes, japanSkyline ? (osaka ? "osaka" : "tokyo") : "");
+  const backdrops = indoor ? null : makeCitySkyBackdrops(meshes, language==="ja" ? (osaka ? "osaka" : "tokyo") : environment.userData.worldCity||"");
   const skyTexture = physical&&!session ? makeWorldSky() : null;
   let reflection = null;
   if(physical&&session)scene.environment=session.environment(makeWorldSky);
@@ -274,7 +285,7 @@ export async function createWorldEngine(
   const hazards=()=>[...south.hazards(),...streetPeople()];
   const parking=()=>car?{parkedCar:{x:car.x,z:car.z,yaw:car.yaw}}:{};
   const exitPoint=()=>dismount(car,p=>isWorldWalkable(navigation,p)&&clearWorldSegment(navigation,car,p),hazards());
-  if(car&&hazards().some(p=>containsCar(car,p,p.radius??.65)))Object.assign(car,makeDrive(null,clearDrive,osaka?osakaBay:undefined));
+  if(car&&hazards().some(p=>containsCar(car,p,p.radius??.65)))Object.assign(car,makeDrive(null,clearDrive,cityBay(language,initial.scene)));
   if(car&&containsCar(car,position)){
     position=exitPoint()||position;
     companionPosition=worldCompanionSpawn(navigation,position);
@@ -571,7 +582,7 @@ export async function createWorldEngine(
     cameraYaw+=turn*(reduced?1:1-Math.exp(-dt/.07));
     cameraPitch+=(pitch-cameraPitch)*(reduced?1:1-Math.exp(-dt/.07));
     const night=quietHours;
-    if(south&&!osaka){
+    if(south&&(!osaka||language!=='ja')){
       const nearAsahi=position.z<174;
       // The legacy scene is behind the learner as they head to the south side.
       // Keep it when looking back; avoid drawing its many pooled skinned rigs.
@@ -593,8 +604,8 @@ export async function createWorldEngine(
       night && !indoor ? 1.2 : indoor ? 1.05 : 0.94;
     if (lightingKey !== String(night)) {
       lightingKey = String(night);
-      if (japanSkyline) {
-        sun.position.y = night ? 36 : osaka ? 27 : 23;
+      if (japanDayShade) {
+        sun.position.y = night ? 36 : osaka && language==="ja" ? 27 : 23;
         hemisphere.color.set(night ? 0xc9e3f1 : osaka ? 0xbbd4e4 : 0xbcdffe);
         hemisphere.groundColor.set(night ? 0x686151 : osaka ? 0x9a7970 : 0x9c765b);
       }

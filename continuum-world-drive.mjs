@@ -43,6 +43,10 @@ export function containsCar(car,p,padding=.45) {
   const dx=p.x-car.x, dz=p.z-car.z, s=Math.sin(car.yaw), c=Math.cos(car.yaw);
   return Math.abs(dx*c-dz*s)<.94+padding && Math.abs(dx*s+dz*c)<2.13+padding;
 }
+export const hasCityDrive=(language,scene)=>hasJapanDrive(language,scene)||
+  (['en','es','pt'].includes(language)&&['outdoors','osaka'].includes(scene));
+export const cityBay=(language,scene)=>scene!=='osaka'?homeBay:
+  language==='ja'?osakaBay:{x:-2.4,z:10,yaw:Math.PI};
 export const osakaBay={x:-8,z:1.45,yaw:-Math.PI/2};
 export const hasJapanDrive=(language,scene)=>hasTokyoDrive(language,scene)||(language==='ja'&&scene==='osaka');
 

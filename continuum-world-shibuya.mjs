@@ -1,4 +1,5 @@
 // A fictional Tokyo neighbourhood, not a map or a recreation of a game.
+import {dressBoulevard} from './continuum-world-boulevard.mjs';
 import * as T from 'three';
 import {makeFleet} from './continuum-world-fleet.mjs';
 import {createTokyoTower} from './tokyo-blender-assets.mjs';
@@ -6,9 +7,9 @@ import {tokyoLots,streets,avenues,roads,containsCar,evadeCar} from './continuum-
 
 import {occupiedGlass,glazeTower} from './continuum-world-bays.mjs';
 
-function makeTenantAtlas(m){
+function makeTenantAtlas(m,profile){
  const mat=m.canvasMaterial('shibuya-tenant-atlas',(ctx,size)=>{
-   const names=['みらい書房','渋谷通り','星空レコード','映画館','花の市場','珈琲店','青空カメラ','ラーメン',
+   const names=profile?.tenants||['みらい書房','渋谷通り','星空レコード','映画館','花の市場','珈琲店','青空カメラ','ラーメン',
      '旅行案内所','たこ焼き','夜の喫茶室','いろは薬局','東口 →','← 西口','↑ あさひ駅','渋谷中央通り'];
    names.forEach((name,i)=>{
      const x=i%2*512,y=Math.floor(i/2)*128;
@@ -28,16 +29,33 @@ function makeTenantAtlas(m){
    face.position.set(x,y,z);face.rotation.y=yaw;face.castShadow=false;
  };
 }
-export function makeShibuya(m,makePerson){
+export function makeShibuya(m,makePerson,profile){
  const root=new T.Group(),staticArt=new T.Group(),rainGlints=new T.Group(),resources=new Set();
- root.name='Shibuya · South Loop';root.add(staticArt,rainGlints);
+ root.name=profile?.district||'Shibuya · South Loop';root.add(staticArt,rainGlints);
  const box=(color,x,y,z,w,h,d,group=staticArt)=>{
    const obj=m.shape(group,'box',color,[x,y,z],[w,h,d]);obj.castShadow=false;return obj;
  };
  const batches=[];let lodCell=null;
+ // Far lots still have floor divisions and a broken window rhythm. Share one
+ // texture instead of adding geometry per storey to every distant block.
+ const distantFacade=profile&&m.canvasMaterial('district-far-'+profile.district,(ctx,n)=>{
+   const rows=Math.max(5,Math.round(profile.height*12));
+   ctx.fillStyle='#'+profile.finishes[1].toString(16).padStart(6,'0');ctx.fillRect(0,0,n,n);
+   for(let j=0;j<rows;j++)for(let i=0;i<5;i++){
+     const x=(i+.09)*n/5,y=(j+.12)*n/rows;
+     ctx.fillStyle='#434647';ctx.fillRect(x,y,n*.16,n*.73/rows);
+     ctx.fillStyle=['#718189','#89989d','#bab4a5','#57646d'][(j*3+i*11+j*i)%4];
+     ctx.fillRect(x+n*.008,y+n*.07/rows,n*.143,n*.61/rows);
+   }
+ });
+
  const dark=0x26333c,white=0xe4e3d2,yellow=0xe0b54c,steel=0x58656a;
  const pavement=m.surface('paving',[88,90],0xbabbbc);
  box(pavement,0,-.089,122,188,.2,176);
+ if(profile){
+   box(pavement,0,-.09,226,200,.2,32);
+   for(const side of [-1,1])box(pavement,side*110,-.09,122,32,.2,176);
+ }
  const asphalt=m.surface('asphalt',[4,40],0xc2c9d0);
  for(const [i,r] of roads.entries()){
    if(!i)continue;
@@ -62,12 +80,13 @@ export function makeShibuya(m,makePerson){
      const arm=new T.Group();arm.position.set(x,0,z);arm.rotation.y=turn;staticArt.add(arm);
      for(let i=-5;i<=5;i++)stripe(arm,i,major,turn);
    }
-   if(major)for(const angle of [Math.PI/4,-Math.PI/4]){
+   if(major&&!profile)for(const angle of [Math.PI/4,-Math.PI/4]){
      const arm=new T.Group();arm.position.set(x,0,z);arm.rotation.y=angle;staticArt.add(arm);
      for(let i=-10;i<=10;i++)if(Math.abs(i)>1)box(white,0,.034,i*.81,2.45,.012,.4,arm);
    }
  }
  for(const x of avenues){
+   if(profile&&x===0)continue;
    for(let z=39;z<180;z+=5){
      if((x&&z<58)||streets.some(c=>Math.abs(z-c)<11))continue;
      box(white,x,.033,z,.105,.01,2.6);
@@ -82,17 +101,18 @@ export function makeShibuya(m,makePerson){
    box(white,x,.033,z,2.6,.01,.105);
    for(const s of [-1,1])box(yellow,x,.028,z+s*(z===120?8.3:6.3),4.98,.014,.31);
  }
- const sign=makeTenantAtlas(m),glass=occupiedGlass(m);
+ if(profile)dressBoulevard(m,staticArt,profile,tokyoLots.filter(l=>Math.abs(l.x)===16));
+ const sign=makeTenantAtlas(m,profile),glass=occupiedGlass(m);
  const register=group=>group.traverse(obj=>{if(obj.userData.tokyoAsset){resources.add(obj.geometry);resources.add(obj.material);}});
  // One batch per mesh per design, reusing Blender geometry. Background towers
  // have no independent materials/shadows or per-frame matrix updates.
  for(let variant=0;variant<3;variant++){
-   const tower=createTokyoTower(T,variant),lots=tokyoLots.filter(l=>l.variant===variant);
+   const tower=createTokyoTower(T,variant),lots=tokyoLots.filter(l=>l.variant===variant&&(!profile||Math.abs(l.x)!==16));
    glazeTower(tower.children.find(mesh=>mesh.name.endsWith('.glass')),variant,glass);
    register(tower);
    const matrices=lots.map(({x,z,turn},i)=>{
      const pivot=new T.Group();pivot.position.set(x,.015,z);pivot.rotation.y=turn;
-     const sy=.76+((i*5+variant)%7)*.08;pivot.scale.y=sy;
+     const sy=.76+((i*5+variant)%7)*.08;pivot.scale.y=sy*(profile?.height??1);
      staticArt.add(pivot);
      sign(pivot,(i*5+variant*4)%12,0,3.45,5.025,7.65,.8);
      // Small shops on the lane: layered eaves, frosted edge, split entrance,
@@ -109,7 +129,7 @@ export function makeShibuya(m,makePerson){
      pivot.updateMatrix();return pivot.matrix.clone();
    });
    const close=[];
-   const finishes=[0xffffff,0xd8c6af,0xabc4d5,0xb4b6bb].map(c=>new T.Color(c));
+   const finishes=(profile?.finishes??[0xffffff,0xd8c6af,0xabc4d5,0xb4b6bb]).map(c=>new T.Color(c));
    const finish=i=>finishes[((Math.imul(lots[i].x|0,37)^Math.imul(lots[i].z|0,83))>>>0)%finishes.length];
    tower.children.forEach(mesh=>{
      const instanced=new T.InstancedMesh(mesh.geometry,mesh.material,lots.length);
@@ -119,12 +139,12 @@ export function makeShibuya(m,makePerson){
    });
    const lowGeometry=new T.BoxGeometry(12,[38,21,55][variant],10);
    lowGeometry.translate(0,[19,10.5,27.5][variant],0);
-   const far=new T.InstancedMesh(lowGeometry,m.material([0x81949e,0x8a8079,0x677c8b][variant]),lots.length);
+   const far=new T.InstancedMesh(lowGeometry,distantFacade||m.material([0x81949e,0x8a8079,0x677c8b][variant]),lots.length);
    resources.add(lowGeometry);resources.add(far);root.add(far);
    batches.push({lots,matrices,close,far,finish,neutral:finishes[0]});
  }
  // Restrained neon, lit at the source with narrow broken wet-road glints.
- const colors=[0x72deed,0xf76b8f,0xffc26f];
+ const colors=profile?.lights??[0x72deed,0xf76b8f,0xffc26f];
  const tubes=colors.map((color,i)=>{
    const material=m.special('shibuya-tube-'+i,{color,emissive:color,roughness:.36});
    material.userData.tokyoNight={day:.08,night:1.75};return material;
@@ -135,12 +155,13 @@ export function makeShibuya(m,makePerson){
      const spill=new T.PointLight(colors[n%3],0,17,2);
      spill.position.set(s*6.5,4.5,z);spill.userData.worldLamp=true;
      spill.userData.worldLampIntensity=91;spill.userData.worldLampDistance=17;root.add(spill);
-     box(tubes[n%3],x,7.3,z,.08,.19,10.7);
-     box(tubes[n%3],x,10.25,z+5,.08,5.8,.19);
+     if(!profile)box(tubes[n%3],x,7.3,z,.08,.19,10.7);
+     if(!profile)box(tubes[n%3],x,10.25,z+5,.08,5.8,.19);
      const highlight=m.special('shibuya-glow-'+n%3,{color:colors[n%3],emissive:colors[n%3],emissiveIntensity:1.08,roughness:.2,transparent:true,opacity:.47,depthWrite:false});
      for(let j=0;j<11;j++)box(highlight,s*(4.35+.08*(j%3)),.039,z-2+j*.46,.12+(j*7%11)*.15,.003,.07+(j*13%5)*.027,rainGlints);
    }
    // Distant silhouettes are provided by the textured Japanese skyline layer.
+   if(profile)continue;
    for(let i=0;i<9;i++){
      const x=s*9.38,z=42+i*18;
      if(streets.some(c=>Math.abs(z-c)<8))continue;
@@ -162,7 +183,7 @@ export function makeShibuya(m,makePerson){
    const lamp=new T.PointLight(0xffdfae,0,18,2);lamp.position.set(s*4.5,5.8,120);
    lamp.userData.worldLamp=true;lamp.userData.worldLampDistance=19;lamp.userData.worldLampIntensity=130;root.add(lamp);
  }
- for(const z of [39,98,146]){
+ if(!profile)for(const z of [39,98,146]){
    for(const x of [-9,9])box(steel,x,3.5,z,.19,7,.19);
    box(steel,0,7,z,18.2,.2,.35);
    box(dark,0,6.4,z,7.6,1.26,.21);
@@ -192,7 +213,7 @@ export function makeShibuya(m,makePerson){
    Object.assign(lamp.userData,{worldLamp:true,worldLampDistance:7,worldLampIntensity:13});root.add(lamp);
  }
  m.batch(staticArt);m.batch(rainGlints);rainGlints.visible=false;
- const fleet=makeFleet(m);root.add(fleet.root);
+ const fleet=makeFleet(m,false,!!profile&&profile.district!=='london');root.add(fleet.root);
  const walkers=[
    [-9,-9,9,9],[-9,9,9,-9],[-8,-38,-8,-15],[8,15,8,42],[-53,-8,-16,-8],[18,8,49,8],
  ].slice(0,m.physical?6:4).map(([x0,z0,x1,z1],i)=>{
@@ -213,7 +234,8 @@ export function makeShibuya(m,makePerson){
          let count=0,distant=0;
          for(let i=0;i<lots.length;i++){
            const lot=lots[i];
-           if(Math.hypot(lot.x-player.x,lot.z-player.z)<(m.physical?83:63)){
+           const dx=lot.x-player.x,dz=lot.z-player.z;
+           if(dx*dx+dz*dz<(m.physical?83*83:63*63)){
              for(const mesh of close){
                mesh.setMatrixAt(count,matrices[i]);
                mesh.setColorAt(count,mesh.userData.uncolored?neutral:finish(i));
