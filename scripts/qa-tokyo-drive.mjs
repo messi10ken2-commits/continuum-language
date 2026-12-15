@@ -59,16 +59,20 @@ try{
   assert.ok(bounds.width>=44&&bounds.height>=44&&bounds.y+bounds.height<=viewport.height&&stick.x+stick.width<=bounds.x);
   const cdp=await page.context().newCDPSession(page);
   const axis=osaka?'x':'z',startZ=(await state()).position[axis];
+  const pedal=await page.locator('.cw-accelerator').boundingBox();
+  assert.ok(pedal.width>=44 && pedal.height>=44 && pedal.y+pedal.height<=viewport.height);
+  const gas={x:pedal.x+pedal.width/2,y:pedal.y+pedal.height/2,id:1};
   if(mobile){
     const x=stick.x+stick.width/2,y=stick.y+stick.height/2;
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
     await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-40,id:0}]});
-    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:y-40,id:0},{x:155,y:332,id:1}]});
-    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-40,id:0},{x:195,y:340,id:1}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:y-40,id:0},gas]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-40,id:0},gas]});
     assert.equal(await page.locator('.cw-stick').getAttribute('data-running'),'true');
-  }else await page.keyboard.down('w');
+  }else {await page.keyboard.down('w');await page.keyboard.down('Shift');}
+  await page.waitForFunction(limit=>Number(document.querySelector('.cw-renderer').dataset.driveSpeed)>limit,osaka?5:10);
   await page.waitForFunction(([axis,z])=>JSON.parse(document.querySelector('.cw-renderer').dataset.position)[axis]>z+1.6,[axis,startZ]);
-  if(mobile)await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});else await page.keyboard.up('w');
+  if(mobile)await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});else {await page.keyboard.up('Shift');await page.keyboard.up('w');}
   await page.waitForFunction(()=>Number(document.querySelector('.cw-renderer').dataset.driveSpeed)===0);
   const driven=await state();assert.ok(driven.position[axis]>startZ+1);
   await page.screenshot({path:dir+'/'+(osaka?'osaka-':'')+(mobile?'mobile':'desktop')+'-drive.png'});
