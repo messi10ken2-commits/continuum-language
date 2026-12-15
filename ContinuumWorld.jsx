@@ -19,7 +19,6 @@ import {
   worldStorageKey,
   worldInteraction as worldInteractionBase,
   worldDestinationPoint,
-  locationsForScene,
   isOutdoorScene,
   districtForScene,
   outdoorForLocation,
@@ -186,7 +185,7 @@ function WorldMinimap({ snapshot, language }) {
       );
     }
     if (isOutdoorScene(snapshot.scene))
-      for (const location of locationsForScene(snapshot.scene)) {
+      for (const location of worldCatalog(language).locations.filter(l=>(l.district||'tokyo')===districtForScene(snapshot.scene))) {
         ctx.fillStyle =
           location.id === snapshot.destination ? "#bd5b39" : "#36675b";
         const point = worldDestinationPoint(location.id);
@@ -734,7 +733,7 @@ export default function ContinuumWorld({ user, onBack, language='ja' }) {
               />
               <div className="cw-action-panel">
                 <p id="cw-action-target" className="cw-action-target">
-                  {rideAction ? <span dir="ltr"><span lang="ja">{snapshot.scene==='osaka'?'戎橋':'渋谷中央通り'}</span>{snapshot.driving&&<> · <bdi>{speedFormat.format(snapshot.kmh)}</bdi></>}</span> : actionType === "talk" ? <span lang={language}>{targetLocation?.npc.name} · {targetLocation?.npc.role}</span> : t(targetLocation?.title)}
+                  {rideAction ? <span dir="ltr"><span lang={currentCity?.locale||language}>{language==='ja'?(snapshot.scene==='osaka'?'戎橋':'渋谷中央通り'):currentCity.area}</span>{snapshot.driving&&<> · <bdi>{speedFormat.format(snapshot.kmh)}</bdi></>}</span> : actionType === "talk" ? <span lang={language}>{targetLocation?.npc.name} · {targetLocation?.npc.role}</span> : t(targetLocation?.title)}
                 </p>
                 <button
                   type="button"

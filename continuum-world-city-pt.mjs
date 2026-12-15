@@ -66,6 +66,22 @@ export function addCityDetail({district,meshes,root,THREE}){
    block(x+2,h+1.34,z,.67,1.8,.62,cream);
    for(let y=h-2;y>14;y-=3.1)for(const dx of[-2.3,0,2.3])block(x+dx,y,z+3.55,1,1.7,.14,dark);
   }
+  // Deep tiled reveals on the walls framing the east-west walk.
+  for(const [x,side] of [[17,1],[-17,1],[17,-1]]){
+   const z=-side*9;
+   block(x,3.84,z+side*.16,11,.25,.39,cream);
+   for(const dx of [-3.6,0,3.6]){
+    block(x+dx,1.87,z+side*.05,2.81,3.58,.12,cream);
+    block(x+dx,1.83,z+side*.13,2.42,3.37,.07,0x335057);
+    for(const y of [.34,2.66])block(x+dx,y,z+side*.2,2.45,.1,.09,0x665342);
+    for(const j of [-1,0,1])block(x+dx+j*.78,1.65,z+side*.2,.055,2.9,.09,0x5b4f43);
+    block(x+dx,3.26,z+side*.47,2.92,.13,.97,0xa95841,.22*side);
+   }
+   for(const dx of [-5.27,-1.8,1.8,5.27]){
+    block(x+dx,1.93,z+side*.085,.34,3.69,.19,0xd6e0da);
+    for(let j=0;j<10;j++)block(x+dx,.22+j*.33,z+side*.19,.25,.18,.045,0x395c81);
+   }
+  }
   // Closed side walls facing the pedestrian corridors: lintels and iron galleries.
   for(const [side,z] of [[1,14],[1,-14],[-1,-14]]){
    const x=side*11.5;
@@ -95,6 +111,13 @@ export function addCityDetail({district,meshes,root,THREE}){
    for(const dz of [-1.6,0,1.6])block(side*14,16.94,-14+dz,.09,1.05,1.28,dark);
    block(side*17,20.2,-14,.09,7,.09,dark);
    for(let i=0;i<3;i++)block(side*17,23-i*.62,-14,1.4,.05,.05,dark);
+  }
+  for(const side of [-1,1]){
+   const x=side*9.5;
+   block(x-side*.13,2.04,-13,.3,3.95,12.9,0x324e56);
+   for(let j=-6;j<=6;j++)block(x-side*.32,2.04,-13+j,.1,3.97,.065,0x9b9d96);
+   for(const y of [.39,2.94,4.1])block(x-side*.31,y,-13,.13,.13,12.9,0xb8b6a6);
+   block(x-side*.56,4.33,-13,1.22,.23,13,0xb8b6a6);
   }
   // Twin lamps attached to the existing roadside posts; keep the cycleway clear.
   for(const z of [8,27])for(const s of [-1,1]){

@@ -35,6 +35,19 @@ export function makeShibuya(m,makePerson,profile){
    const obj=m.shape(group,'box',color,[x,y,z],[w,h,d]);obj.castShadow=false;return obj;
  };
  const batches=[];let lodCell=null;
+ // Far lots still have floor divisions and a broken window rhythm. Share one
+ // texture instead of adding geometry per storey to every distant block.
+ const distantFacade=profile&&m.canvasMaterial('district-far-'+profile.district,(ctx,n)=>{
+   const rows=Math.max(5,Math.round(profile.height*12));
+   ctx.fillStyle='#'+profile.finishes[1].toString(16).padStart(6,'0');ctx.fillRect(0,0,n,n);
+   for(let j=0;j<rows;j++)for(let i=0;i<5;i++){
+     const x=(i+.09)*n/5,y=(j+.12)*n/rows;
+     ctx.fillStyle='#434647';ctx.fillRect(x,y,n*.16,n*.73/rows);
+     ctx.fillStyle=['#718189','#89989d','#bab4a5','#57646d'][(j*3+i*11+j*i)%4];
+     ctx.fillRect(x+n*.008,y+n*.07/rows,n*.143,n*.61/rows);
+   }
+ });
+
  const dark=0x26333c,white=0xe4e3d2,yellow=0xe0b54c,steel=0x58656a;
  const pavement=m.surface('paving',[88,90],0xbabbbc);
  box(pavement,0,-.089,122,188,.2,176);
@@ -119,7 +132,7 @@ export function makeShibuya(m,makePerson,profile){
    });
    const lowGeometry=new T.BoxGeometry(12,[38,21,55][variant],10);
    lowGeometry.translate(0,[19,10.5,27.5][variant],0);
-   const far=new T.InstancedMesh(lowGeometry,m.material([0x81949e,0x8a8079,0x677c8b][variant]),lots.length);
+   const far=new T.InstancedMesh(lowGeometry,distantFacade||m.material([0x81949e,0x8a8079,0x677c8b][variant]),lots.length);
    resources.add(lowGeometry);resources.add(far);root.add(far);
    batches.push({lots,matrices,close,far,finish,neutral:finishes[0]});
  }
@@ -213,7 +226,8 @@ export function makeShibuya(m,makePerson,profile){
          let count=0,distant=0;
          for(let i=0;i<lots.length;i++){
            const lot=lots[i];
-           if(Math.hypot(lot.x-player.x,lot.z-player.z)<(m.physical?83:63)){
+           const dx=lot.x-player.x,dz=lot.z-player.z;
+           if(dx*dx+dz*dz<(m.physical?83*83:63*63)){
              for(const mesh of close){
                mesh.setMatrixAt(count,matrices[i]);
                mesh.setColorAt(count,mesh.userData.uncolored?neutral:finish(i));

@@ -109,12 +109,15 @@ export async function createWorldEngine(
       }
     }
     if(car&&language!=='ja'){
-      const [{makeShibuya},{createJapanDayShade}]=await Promise.all([
-        import('./continuum-world-shibuya.mjs'),import('./continuum-world-japan-daylight.mjs')
+      const [{makeShibuya},{createJapanDayShade},{makeJapanSkyline}]=await Promise.all([
+        import('./continuum-world-shibuya.mjs'),import('./continuum-world-japan-daylight.mjs'),import('./continuum-world-japan-skyline.mjs')
       ]);
       if(!signal.aborted){
         south=makeShibuya(meshes,makeWorldPerson,environment.userData.streetProfile);
-        japanDayShade=createJapanDayShade(false);
+        const profile=environment.userData.streetProfile;
+        japanSkyline=makeJapanSkyline(false);
+        japanSkyline.root.scale.y=profile.height;
+        japanDayShade=createJapanDayShade(false,profile);
       }
     }else if(car&&osaka){
       const {makeFleet}=await import('./continuum-world-fleet.mjs');
@@ -219,7 +222,7 @@ export async function createWorldEngine(
   scene.add(fill);
   const physical = meshes.physical;
   const tokyoStreet = !!japanSkyline && !osaka;
-  const backdrops = indoor ? null : makeCitySkyBackdrops(meshes, japanSkyline ? (osaka ? "osaka" : "tokyo") : environment.userData.worldCity||"");
+  const backdrops = indoor ? null : makeCitySkyBackdrops(meshes, language==="ja" ? (osaka ? "osaka" : "tokyo") : environment.userData.worldCity||"");
   const skyTexture = physical&&!session ? makeWorldSky() : null;
   let reflection = null;
   if(physical&&session)scene.environment=session.environment(makeWorldSky);
