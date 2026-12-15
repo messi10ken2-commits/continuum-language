@@ -26,15 +26,37 @@ export function occupiedGlass(m){
           halo.addColorStop(0,'#ffda8688');halo.addColorStop(1,'#e4a06100');
           rect(halo,x-29,0,58,58);
         }
-        for(let r=0;r<3;r++){
-          const y=61+r*17;
-          for(let j=0;j<17;j++){
-            const h=5+(j*7+seed+r*3)%10;
-            rect(['#946042','#513a36','#d0b37c','#577272','#903e2f'][(seed+j+r)%5],8+j*6,y-h,5,h);
+        if(col%3===0){
+          // Noren, counter and a row of stools. Preserve dark reveals between bays.
+          rect('#542725',6,33,115,21);
+          for(let j=0;j<5;j++){
+            rect(j%2?'#7f3430':'#8e4238',8+j*22,35,20,17);
+            rect('#c8b69a',16+j*22,39,4,7);
           }
-          rect('#392c29',4,y,113,3);
+          rect('#bc936d',13,83,101,5);rect('#392826',13,88,101,11);
+          for(let j=0;j<4;j++){
+            rect('#dac9a9',19+j*24,74,13,3);
+            rect('#ba8b62',19+j*24,101,15,5);rect('#3b312c',25+j*24,106,3,16);
+          }
+        }else if(col%3===1){
+          // Café glazing frames a service counter, coffee equipment and seating.
+          rect('#685347',10,56,104,38);rect('#d2b194',11,56,108,4);
+          for(let j=0;j<5;j++)rect('#ddd6c1',15+j*15,50,10,5);
+          rect('#444649',74,69,37,14);rect('#938980',77,72,31,4);
+          for(let j=0;j<3;j++){
+            rect('#a38061',14+j*37,96,26,4);rect('#473b34',25+j*37,100,3,20);
+          }
+        }else{
+          for(let r=0;r<3;r++){
+            const y=61+r*17;
+            for(let j=0;j<17;j++){
+              const h=5+(j*7+seed+r*3)%10;
+              rect(['#946042','#513a36','#d0b37c','#577272','#903e2f'][(seed+j+r)%5],8+j*6,y-h,5,h);
+            }
+            rect('#392c29',4,y,113,3);
+          }
+          rect('#312325',0,97,128,31);rect('#d0aa73',0,96,128,3);
         }
-        rect('#312325',0,97,128,31);rect('#d0aa73',0,96,128,3);
       }else{
         if(lit)rect('#ffffe0',21,21,69,3);
         rect('#10212a88',72+seed%27,0,3,101);
@@ -54,7 +76,7 @@ export function occupiedGlass(m){
       c.restore();
     }
   },{color:0xffffff,roughness:.27,metalness:.15,emissive:0xffffff});
-  mat.emissiveMap=mat.map;mat.userData.tokyoNight={day:.09,night:.92};
+  mat.emissiveMap=mat.map;mat.userData.tokyoNight={day:.045,night:.92};
   return mat;
 }
 

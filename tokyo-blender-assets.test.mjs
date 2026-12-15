@@ -87,3 +87,14 @@ test('Blender Osaka shop bay leaves the pane clear and stays inside the shop fro
   assert.equal(ray.intersectObject(new T.Mesh(geo)).length,0);
   assert.equal(geo,machiyaBayGeometry(T));
 });
+
+test('Blender Osaka river roof replaces one 12-triangle roof without extending its footprint',async()=>{
+ const {riverRoofGeometry}=await import('./tokyo-blender-assets.mjs');
+ const g=riverRoofGeometry(T);
+ assert.equal(g.getAttribute('position').count,36);
+ assert.ok(g.getAttribute('normal').array.every(Number.isFinite));
+ g.computeBoundingBox();
+ const b=g.boundingBox;
+ assert.ok(Math.abs(b.min.y)<.001&&Math.abs(b.max.y-1)<.001);
+ assert.ok(b.max.x<=.501&&b.min.x>=-.501&&b.max.z<=.501&&b.min.z>=-.501);
+});
