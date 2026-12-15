@@ -140,6 +140,32 @@ export function makeFrontages({m,root,plan,sign,glass,resources}){
     set(p);
     if(id==='tokyo'&&p.height>17&&p.width>8.15&&v%2===0){
       towers.push(p);
+      // The original Blender towers modelled a glazed entrance but blank
+      // returns. Here kiosks meet cross-streets, so finish all three other
+      // faces in the same wall / glass draws as adjacent frontage. Local
+      // dimensions account for the 12 x 10 metre Blender plinth recesses.
+      const vh=H/[38,21,55][v%3];
+      for(const side of [1,2,3]){
+        const back=side===2;
+        const span=back?(p.width-.1)*.89:(p.depth-.1)*.84;
+        const z=back?(p.depth-.1)*.453:(p.width-.1)*.487;
+        const count=Math.max(2,Math.round(span/2)),step=span/count;
+        set(p,(p.turn||0)+side*Math.PI/2);
+        coping.box(grey,0,1.78*vh,z-.075,span,3.12*vh,.19);
+        for(let k=0;k<count;k++){
+          const x=(k+.5-count/2)*step;
+          if(back&&k===1){
+            coping.panel(lead,x,1.55*vh,z+.045,step*.88,3*vh);
+            for(let slat=0;slat<5;slat++)
+              coping.panel(dark,x,(2.15+.09*slat)*vh,z+.052,step*.62,.045*vh);
+          }else{
+            windows.panel(0xffffff,x,1.61*vh,z+.045,step-.11,2.6*vh,(k+3*i+side)%8,back?5:0);
+            coping.panel(0x929693,x,1.1*vh,z+.055,step-.11,.062*vh);
+          }
+        }
+        coping.box(dark,0,3.18*vh,z+.09,span+.04,.19*vh,.31,true);
+        coping.box(0xc4c4ba,0,.18*vh,z+.015,span+.06,.33*vh,.14);
+      }
       continue;
     }
     wall.box(base,0,H/2,0,w,H,d);
@@ -154,8 +180,8 @@ export function makeFrontages({m,root,plan,sign,glass,resources}){
       for(let j=0;j<levels;j++){
         const y=top+(j+.5)*levelHeight;
         const h=levelHeight*(modern?.86:iberia?.75:.62);
-        const row=1+(j*13+i*3+side*5)%7;
         for(let n=0;n<count;n++){
+          const row=1+(j*13+i*3+side*5+Math.floor(n/2)*3+((n+j+i)%3===1?2:0))%7;
           const x=(n+.5-count/2)*interval,width=interval*(modern?.974:london?.59:iberia?.62:.77);
           if(!modern&&side!==0&&(j+3*n+v)%13===1)continue;
           if(modern){

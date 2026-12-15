@@ -30,6 +30,21 @@ function poseVehicle(node,p,floor,service=false){
   node.position.set(p.x,p.y,p.z);
   node.rotation.set((service?-1:1)*Math.atan2(front-rear,2*half),p.yaw+(service?Math.PI:0),0,'YXZ');
 }
+// A pedestrian who has actually stepped out owns the crossing. Reserve
+// their next stride and a half before turning into the next lane, but do
+// not block through traffic for people waiting on a kerb or at a stop.
+function crossingStrides(people){
+  const strides=[];
+  for(const p of people){
+    if(!p.motion?.crossing||p.motion.waiting||!p.motion.to)continue;
+    const dx=p.motion.to.x-p.x,dz=p.motion.to.z-p.z;
+    const d=Math.hypot(dx,dz);
+    if(d<.01)continue;
+    const t=Math.min(1,(p.pace||1.4)*1.4/d);
+    for(const k of [.5,1])strides.push({x:p.x+dx*t*k,z:p.z+dz*t*k});
+  }
+  return strides;
+}
 export function makeFleet(m,osaka=false,rightHand=false,plan=null,groundY=null){
   const root=new T.Group(),resources=new Set(),traffic=[];
   root.name='Street vehicles';
@@ -47,7 +62,7 @@ export function makeFleet(m,osaka=false,rightHand=false,plan=null,groundY=null){
     const node=service?.root||hatch(options.paint);
     if(service)root.add(node);
     poseVehicle(node,driver.state,floor,!!service);
-    traffic.push({driver,node,service});
+    traffic.push({driver,node,service,options});
   }
   let stops=[],vehicleModel='';
   if(plan){
@@ -73,9 +88,34 @@ export function makeFleet(m,osaka=false,rightHand=false,plan=null,groundY=null){
   let age=1,force=0;
   const states=traffic.map(item=>item.driver.state);
   const hazards=()=>states.map(p=>({...p}));
+  // A saved walker may be standing where the first bus starts, or a saved
+  // car may be parked in its lane. Resolve that once, before the first frame
+  // (including reduced motion), never re-seed a bus in view while playing.
+  let firstFrame=!!plan;
+  function reserveSpawn(driver,player,people){
+    for(const [i,item] of traffic.entries()){
+      const {route,state}=item.driver;
+      const occupied=p=>carsTouch(p,driver)||containsCar(p,player,.9)||
+        states.some((q,j)=>j!==i&&carsTouch(p,q))||people.some(q=>containsCar(p,q,.68));
+      if(!occupied(state))continue;
+      for(let k=1;k<route.length;k+=3){
+        const d=(state.d+k+route.length)%route.length;
+        const next={...state,...route.at(d)};
+        if(occupied(next))continue;
+        item.driver=roadDriver(route,{...item.options,start:d});
+        states[i]=item.driver.state;
+        poseVehicle(item.node,states[i],floor,!!item.service);
+        break;
+      }
+    }
+  }
   return {
     root,hazards,actors:[],count:traffic.length,stops,vehicleModel,
     update(dt,time,reduced,driver,player,wet,night,travel,people=[]){
+      if(firstFrame){
+        reserveSpawn(driver,player,people);
+        firstFrame=false;
+      }
       poseVehicle(car,{x:driver.x,z:driver.z,yaw:driver.yaw},floor);
       for(const wheel of car.userData.wheels)wheel.rotation.x-=travel/.318;
       if(driver.impact){
@@ -95,13 +135,14 @@ export function makeFleet(m,osaka=false,rightHand=false,plan=null,groundY=null){
         car.rotation.x+=Math.sin(age*16)*paint.opacity*.052*force;
       }
       if(reduced)return;
+      const strides=crossingStrides(people);
       for(const {driver:motion,node,service} of traffic){
         const p=motion.state;
         const step=motion.advance(dt,next=>{
           next.width=p.width;next.length=p.length;
           return carsTouch(next,driver)||containsCar(next,player,.55)||
             states.some(q=>q!==p&&carsTouch(next,q))||
-            people.some(q=>containsCar(next,q,.48));
+            people.some(q=>containsCar(next,q,.48))||strides.some(q=>containsCar(next,q,.69));
         },time);
         poseVehicle(node,p,floor,!!service);
         if(service)service.update(dt,time,false,p,step);

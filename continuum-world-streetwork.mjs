@@ -81,7 +81,6 @@ export function streetPatches(plan){
   const limits=[envelope(rect(0,south-50,300,100))];
   const base=[envelope(rect(0,139,258,210))];
   if(south===24)base.push(envelope(rect(0,29,52,10)));
-  if(plan.scene==='osaka'&&south===34)base.push(envelope(rect(0,29.5,12,9)));
   const asphalt=ribbons(plan,0),curb=ribbons(plan,.23),walks=ribbons(plan,plan.pavement);
   return {
     base:base.flatMap(p=>subtract(p,water)).map(q=>q.poly),
@@ -144,15 +143,35 @@ function meshWriter(T,m,root,material,name,uvStep=4) {
   };
   return {patch,flush};
 }
+function ribeiraCalçada(T,m){
+ const tiled=m.canvasMaterial('ribeira-calcada-setts',(c,n)=>{
+  c.fillStyle='#9a9387';c.fillRect(0,0,n,n);
+  const cells=26,d=n/cells;
+  const limestone=['#e7ddc5','#dcd3be','#eee4d1','#d6cbb5','#e0d9ca'];
+  const basalt=['#535457','#5d5d57','#4f5151','#575a56','#62635e'];
+  for(let z=0;z<cells;z++)for(let x=0;x<cells;x++){
+   const diagonal=Math.min((x+z)%cells,(x-z+2*cells)%cells);
+   const ridge=Math.abs(x-12.5)+Math.abs(z-12.5), dark=(diagonal===0||ridge>20);
+   c.fillStyle=(dark?basalt:limestone)[(x*7+z*11+x*z)%5];
+   const left=x*d,right=left+d,top=z*d,end=top+d;
+   const inset=d*(.04+((x*13+z*7)%4)*.009);
+   c.beginPath();c.moveTo(left+inset+1,top+inset);c.lineTo(right-inset,top+inset+1);
+   c.lineTo(right-inset-1,end-inset);c.lineTo(left+inset,end-inset+1);c.fill();
+  }
+ },{roughness:.88});
+ tiled.map.wrapS=tiled.map.wrapT=T.RepeatWrapping;
+ return tiled;
+}
 export function makeStreetSurfaces(T,m,root,plan) {
   const pavement=plan.district==='lisboa'?0xf1e4c9:plan.district==='barcelona'?0xd3c3af:0xc4c2b9;
   const floor=meshWriter(T,m,root,m.surface('paving',1,0xbdb9ae),'Court paving',3.5);
   const road=meshWriter(T,m,root,m.surface('asphalt',1,0xc4c7c8),'Carriageways',6);
   const curb=meshWriter(T,m,root,m.surface('concrete',1,0xc3bfb2),'Kerb stones',1.6);
-  const walks=meshWriter(T,m,root,m.surface('paving',1,pavement),'Pedestrian footways',2.5);
+  const walks=meshWriter(T,m,root,plan.district==='lisboa'?ribeiraCalçada(T,m):m.surface('paving',1,pavement),'Pedestrian footways',2.5);
   const paint=meshWriter(T,m,root,m.surface('concrete',1,0xfff9df),'Street paint',1.5);
   const yellow=meshWriter(T,m,root,m.surface('concrete',1,0xfcc66b),'Lane separation',1.3);
   const drain=meshWriter(T,m,root,m.surface('metal',1,0x54595a),'Drain grates and access covers',1);
+  const cycle=plan.cycleway&&meshWriter(T,m,root,m.surface('concrete',1,0xbb5142),'Paulista red cycleway',2.5);
   const patches=streetPatches(plan);
   for(const p of patches.base)floor.patch(p,.005);
   for(const p of patches.asphalt)splitDeck(plan,p,(q,h)=>road.patch(q,h?h+.003:.022));
@@ -171,7 +190,16 @@ export function makeStreetSurfaces(T,m,root,plan) {
       const h=deckY(plan,p);
       writer.patch(rect(p.x,p.z,w,d,s.box.turn),h?h+.003+y:.022+y);
     };
-    if(width>=6.5)for(let i=2;i<s.length-1;i+=5.35){
+    if(cycle&&s.id===plan.cycleway.roadId){
+      const w=plan.cycleway.width;
+      // One near-continuous red bidirectional strip, broken correctly at zebra
+      // crossings/junctions. Paint geometry doesn't create a curb or collision.
+      for(let t=.75;t<s.length-.75;t+=1.5){
+        stroke(cycle,t,0,w,1.499,.005);
+        for(const side of [-1,1])stroke(paint,t,side*(w*.5-.11),.055,1.499,.006);
+        if(Math.round((t-.75)/1.5)%4===0)stroke(yellow,t,0,.075,1.22,.006);
+      }
+    }else if(width>=6.5)for(let i=2;i<s.length-1;i+=5.35){
       if(lane===yellow&&width>=10) {
         stroke(lane,i,-.105,.085,2.95);stroke(lane,i,.105,.085,2.95);
       }else stroke(lane,i,0,.115,2.65);
@@ -202,5 +230,5 @@ export function makeStreetSurfaces(T,m,root,plan) {
     // Two pedestrian diagonals at the heart of the Shibuya-inspired crossing.
     for(const turn of [Math.PI/4,-Math.PI/4])stripe(0,120,14.1,turn,2.12);
   }
-  for(const writer of [floor,road,curb,walks,paint,yellow,drain])writer.flush();
+  for(const writer of [floor,road,curb,walks,paint,yellow,drain,cycle])writer?.flush();
 }

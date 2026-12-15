@@ -11,7 +11,7 @@ const rect=(x,z,width,depth)=>({x,z,width,depth});
 const lot=(kind,x,z,width,depth,height,turn=0)=>({kind,x,z,width,depth,height,turn});
 const anchor=(id,x,z,width,depth)=>({id,turn:0,...rect(x,z,width,depth)});
 const lawnTrees=[[15,61],[22,62],[39,62],[47,63],[53,60],[26,81],[40,80],[48,80],[54,79]];
-const signs=[[-9,100.6],[11,83]];
+const signs=[[-8.42,100.6],[8.58,83]];
 const cafe=[[12,80],[18,80],[13,64]];
 const quayTrees=[[-64,130],[-58,131],[-38,132],[-7,133],[4,133],[14,134],[43,128.5],[54,128.5],[66,128.5]];
 const railAbutments=[-49,28];
@@ -189,7 +189,21 @@ function flatiron({meshes,root,THREE},b,glass,iron,trim){
      [34.91,.26,.42],[40.22,.21,.46],[42.23,.35,.62],[42.69,.42,1.18],[43.1,.23,1.42]]){
    b(g,trim,0,y,d*.25,length+.15,h,d);
   }
-  if(length<1)continue;
+  if(length<1){
+   // The nose cannot take a whole tiled bay; turn the vertical flutes and
+   // recessed black window bands around it one ray at a time.
+   const frame=Math.min(.057,length*.1);
+   b(g,limestone,-length/2,22.56,.032,.096,36.62,.124);
+   for(let row=0;row<14;row++){
+    const y=6.65+2.694*row;
+    b(g,glass,0,y,.049,length-frame,.98*1.86,.044);
+    b(g,iron,0,y+.39,.078,length-frame,.058,.03);
+    b(g,trim,0,y-.97,.065,length,.116,.18);
+   }
+   b(g,glass,0,2.13,.086,length-frame,3.18,.087);
+   b(g,iron,0,2.93,.149,length-frame,.092,.06);
+   continue;
+  }
   for(let k=0;k<bays;k++){
    const xp=length*((k+.5)/bays-.5),w=length/bays;
    b(g,glass,xp,2.16,.08,w-.18,3.34,.107);
@@ -216,6 +230,16 @@ function flatiron({meshes,root,THREE},b,glass,iron,trim){
   }
   meshes.sign(g,i===4?'BROADWAY':i===6?'FIFTH AVENUE':'WEST 22nd ST',[0,4.61,.29],6.15,'#29433d','#f5e4c3',{height:.51});
  }
+ const marquee=meshes.shape(blade,'cylinder',iron,[9.23,3.59,118.03],[1.56,.24,1.47]);
+ marquee.name='flatiron-corner-canopy';
+ meshes.shape(blade,'cylinder',0xb39468,[9.23,3.48,118.03],[1.56,.052,1.47]);
+ // Cornice brackets and two brass rails, kept over the occupied wedge.
+ for(const x of [8.51,9.73]){
+  b(blade,iron,x,3.26,117.68,.11,.73,.48);
+  b(blade,0xc59960,x,1.56,117.41,.044,.61,.044);
+  for(const y of [1.26,1.86])b(blade,0xc59960,x,y,117.54,.045,.045,.29);
+ }
+
 }
 
 function madisonSquare(ctx,b,iron,trim){
@@ -254,9 +278,13 @@ function madisonSquare(ctx,b,iron,trim){
   b(park,iron,x,2.79,z,.13,5.58,.13);
   b(park,iron,x-s*1.68,5.48,z,3.42,.13,.14);
   const head=b(park,yellow,x-s*3.3,4.99,z,.58,1.35,.44);head.name='avenue-signal';
+  b(park,iron,x-s*3.3,4.99,z-s*.22,.55,1.3,.05);
+  for(const edge of [-1,1])b(park,0xb67b27,x-s*3.3+edge*.186,4.99,z+s*.222,.053,1.05,.052);
+  for(const h of [4.64,5.07,5.46])b(park,0xb67b27,x-s*3.3,h,z+s*.23,.44,.028,.043);
   for(let k=0;k<3;k++){
-   const lens=meshes.shape(park,'cylinder',[0x99433a,0x93653c,0x448d58][k],[x-s*3.3,5.39-.4*k,z-s*.244],[.137,.079,.137]);
+   const lens=meshes.shape(park,'cylinder',[0x99433a,0x93653c,0x448d58][k],[x-s*3.3,5.39-.4*k,z-s*.253],[.137,.079,.137]);
    lens.rotation.x=Math.PI/2;
+   b(park,iron,x-s*3.3,5.56-.4*k,z-s*.327,.32,.032,.24);
   }
   const plaque=meshes.sign(park,s<0?'W 23 ST':'BROADWAY',[x,4.11,z-s*.087],2.65,'#244c3d','#f0efe6',{height:.44});
   if(s>0)plaque.rotation.y=Math.PI;

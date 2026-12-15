@@ -54,6 +54,13 @@ const madrid={
 };
 
 export const barcelonaCourt={
+ // The market is an open-sided hall, not a building-sized box collider.
+ marketAisles:[-29,-22,-15],
+ get marketPosts(){return this.marketAisles.flatMap(x=>sides.map(s=>zone(x+s*3.3,25.2,.37,.4)));},
+ get marketCounters(){return this.marketAisles.map(x=>zone(x,26.24,5.34,.91));},
+ marketGlass:zone(-22,33.42,20.9,.56),
+ // Keep the diagonal from the entry spawn to the driver's door clear.
+ benches:sides.flatMap(s=>[-19,-7,s<0?13.25:7,19].map(z=>zone(s*6,z,1.02,2.7))),
  seats:Array.from({length:15},(_,i)=>{
   const turn=(i/14-.5)*Math.PI;
   return zone(-16+Math.sin(turn)*2.6,15+Math.cos(turn)*2.6,.69,.8,turn);
@@ -105,14 +112,14 @@ const barcelona={
  surfaces:[{...zone(0,77.25,17.8,36.4),y:.077},{...zone(0,170,17,33),y:.077},
   ...illes.map(b=>({...zone(b.x,b.z,16.8,17.8),y:.077}))],
  noBuild:[zone(0,49,8,12),zone(0,77.5,19,39),zone(0,171,18,35),...illes],
- exclusions:[...sides.flatMap(s=>[-19,-7,7,19].map(z=>zone(s*6,z,1.02,2.7))),
+ exclusions:[...barcelonaCourt.benches,
+  ...barcelonaCourt.marketPosts,...barcelonaCourt.marketCounters,barcelonaCourt.marketGlass,
   ...sides.flatMap(s=>[-5,9,21].map(z=>zone(s*(z===-5?9:6),z,.13,.13))),
   ...barcelonaCourt.seats,...barcelonaCourt.pots,...arcPiers,
   ...[...passeigPalms,...patioTrees,...grove].map(([x,z])=>zone(x,z,.68,.68)),
   ...illes.flatMap(b=>b.walls)],
 };
 export const plans={madrid,barcelona};
-
 
 // One daylight atlas and a second map with only lit pixels. Each street face
 // starts at a different bay. The stone remains dark when the shops light up.
@@ -331,7 +338,12 @@ export function addLocalFeatures({meshes:m,root,THREE:T,plan,district}){
  function patioTree(x,z,seed){
   const h=4.3+(seed*7%5)*.36,canopy=1.82+(seed%4)*.12;
   const base=group(root,bcn?'Plàtan del pati':'Plátano de sombra',x,z,seed);
-  box(base,iron,0,.081,0,.93,.018,.93).castShadow=false;
+  box(base,iron,0,.081,0,1.18,.018,1.18).castShadow=false;
+  for(let j=0;j<6;j++){
+   const a=j*1.047;
+   const fern=m.shape(base,'plane',foliage,[Math.cos(a)*.32,.203,Math.sin(a)*.32],[.69,.32,1]);
+   fern.rotation.set(-.32,a,Math.cos(a)*.21);
+  }
   m.shape(base,'branch',bark,[0,h*.43,0],[.172,h*.86,.172]);
   for(let j=0;j<4;j++){
    const a=1.57*j+.13;

@@ -86,6 +86,9 @@ export function makeThames(root,meshes,THREE,craft){
   const o=box(g,m,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,w,v.length(),w);
   o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());return o;
  }
+ // Streetwork subtracts the entire water polygon. The channel can sit
+ // below the street without adding a hidden floor or a steep deck ramp.
+ const waterY=-1.52;
  // Glints are modulated by the common weather shader. Night/day, rain and
  // reduced motion follow the game's clock, not an extra animation loop.
  const thames=meshes.canvasMaterial('identity-river-thames',(c,n)=>{
@@ -94,22 +97,54 @@ export function makeThames(root,meshes,THREE,craft){
   c.fillStyle=sky;c.fillRect(0,0,n,n);
   let seed=8913;
   const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-  for(let i=0;i<4300;i++){
+  // Broken, soft reflected bands under the bridges, the west-bank tower
+  // and the moored launch. World-space shader waves continue across them.
+  for(let j=0;j<n;j++){
+   const z=86+j*38/n;
+   const tidal=(x,w,opacity,colour='19,38,41')=>{
+    const shift=(rand()-.5)*.87;
+    const a=(x+150+shift)*n/300,b=w*n/300;
+    const g=c.createLinearGradient(a-b,0,a+b,0);
+    g.addColorStop(0,'rgba('+colour+',0)');
+    g.addColorStop(.26,'rgba('+colour+','+opacity+')');
+    g.addColorStop(.74,'rgba('+colour+','+opacity+')');
+    g.addColorStop(1,'rgba('+colour+',0)');
+    c.fillStyle=g;c.fillRect(a-b,j,b*2,1);
+   };
+   tidal(-49.3,12.5,.66);
+   tidal(28,12.5,.69);
+   if(z<97)tidal(-73,14,.47*(97-z)/11);
+   if(z>116)tidal(-4.1,11.35,.5*Math.min(1,(z-116)/3));
+   if(z>120)tidal(-3,7.1,.32,'228,216,198');
+   const mask=Math.max(0,1-Math.min(z-86,124-z)/3);
+   if(mask){c.fillStyle='rgba(19,31,31,'+.53*mask+')';c.fillRect(0,j,n,1);}
+  }
+  for(let i=0;i<8200;i++){
    c.fillStyle=i%3?'rgba(217,222,207,.13)':'rgba(27,44,39,.24)';
-   const x=rand()*n,y=rand()*n,w=2+rand()*31;
+   const x=rand()*n,y=rand()*n,w=.25+rand()*6.5;
    c.fillRect(x,y,w,.4+rand()*1.8);
    if(x+w>n)c.fillRect(x-n,y,w,.7);
   }
  },{roughness:.25,metalness:.23});
- thames.map.wrapS=THREE.RepeatWrapping;thames.map.repeat.set(6,1);thames.map.needsUpdate=true;
+ thames.emissiveMap=thames.map;thames.emissive.setHex(0x6c9fae);thames.userData.tokyoNight={day:.06,night:.21};
  const {z,depth}=plans.london.water[0];
- const water=meshes.shape(river,'plane',thames,[0,.013,z],[300,depth,1]);
+ const water=meshes.shape(river,'plane',thames,[0,waterY,z],[300,depth+.18,1]);
  water.name='river-thames';water.rotation.x=-Math.PI/2;water.castShadow=false;
  // All railing stretches terminate at, not across, the two deck openings.
  const [west,east]=plans.london.bridges;
  const sections=[[-112,west.x-west.width/2],[west.x+west.width/2,east.x-east.width/2],[east.x+east.width/2,112]];
  for(const side of [-1,1]){
   const zz=z+side*(depth/2-.12);
+  // Continuous ashlar wall behind rails and both abutments. The dark
+  // strips at the tidal mark are below pavement and never snag a foot.
+  box(river,stone,0,-.79,zz,258,1.6,.35);
+  box(river,0x434b40,0,-1.38,zz,258,.36,.365);
+  box(river,edgings,0,-.21,zz,258,.13,.435);
+  for(let i=-15;i<=15;i++){
+   if(Math.abs(i*7.6-west.x)<7||Math.abs(i*7.6-east.x)<7)continue;
+   box(river,lining,i*7.6,-.79,zz,.44,1.55,.55);
+   box(river,metal,i*7.6,-1.23,zz,.45,.51,.57);
+  }
   for(const [a,b] of sections){
    const w=b-a,mid=(a+b)/2;
    box(river,lining,mid,.11,zz,w,.22,.33);
@@ -140,6 +175,24 @@ export function makeThames(root,meshes,THREE,craft){
   box(bridge,lining,0,deck.y-.085,0,deck.width,.17,deck.depth).name='bank-to-bank-deck';
   for(const side of [-1,1]){
    const x=edge*side;
+   box(bridge,iron,x,-.083,0,.19,.28,deck.depth);
+   box(bridge,trim,x,-.223,0,.2,.048,deck.depth);
+   if(!tower){
+    // Three shallow cast-iron arches and two tidal piers at Westminster.
+    const w=deck.depth/3;
+    for(let i=0;i<3;i++){
+     const point=k=>[x,-1.25+.95*Math.sin(k*Math.PI/12),-span+w*(i+k/12)];
+     for(let k=0;k<12;k++){
+      const a=point(k),b=point(k+1);
+      strut(bridge,green,a,b,.128);
+      strut(bridge,green,a,[x,-.12,a[2]],.072);
+     }
+     if(i===2)continue;
+     const zz=-span+(i+1)*w;
+     box(bridge,green,x,-.18,zz,.37,.56,.83);
+     if(side===1)box(bridge,stone,0,-.93,zz,deck.width+.61,1.35,1.13);
+    }
+   }
    box(bridge,iron,x,.28,0,.16,.32,deck.depth);
    box(bridge,paint,x,.45,0,.19,.05,deck.depth);
    box(bridge,iron,x,1.23,0,.14,.13,deck.depth);
@@ -168,11 +221,13 @@ export function makeThames(root,meshes,THREE,craft){
    // collision footprint on a lane: inner faces start OUTSIDE the rail.
    if(tower)for(const dir of [-1,1]){
     const xx=side*8.7,zz=dir*10.8;
-    box(bridge,stone,side*7.76,.69,dir*18.29,1.32,1.38,1.39);
+    box(bridge,stone,side*7.76,-.13,dir*18.29,1.32,3.02,1.39);
     box(bridge,edgings,side*7.76,1.38,dir*18.29,1.36,.17,1.46);
     box(bridge,blue,side*7.76,1.54,dir*18.43,.81,.23,1.14);
     const pier=group(bridge,'tower-bridge-pier',xx,0,zz);
-    box(pier,lining,side*.31,.65,0,3.92,1.3,6.6);
+    box(pier,stone,side*.31,-.14,0,3.92,2.88,6.6);
+    box(pier,edgings,side*.31,.94,0,3.99,.19,6.71);
+    box(pier,0x4c534a,side*.31,-1.29,0,3.96,.63,6.65);
     box(pier,stone,0,8.8,0,3.25,17.6,4.9);
     for(const x of [-1.18,1.18])for(const z of [-2.43,2.43]){
      box(pier,edgings,x,8.68,z,.25,16.96,.19);
@@ -229,16 +284,33 @@ export function makeThames(root,meshes,THREE,craft){
     }
     box(bridge,trim,0,12.92,front,14,.21,.32);
    }
-   // A shallow pointed arch with masonry spandrels, not a billboard.
-   for(const sign of [-1,1]){
-    const edge=i=>[sign*(7-i*.7),5.6+5.58*Math.sqrt(1-((10-i)/10)**2),zz];
-    for(let k=0;k<10;k++){
-     const a=edge(k),b=edge(k+1);
-     const bottom=(a[1]+b[1])/2;
-     box(bridge,stone,(a[0]+b[0])/2,(bottom+11.4)/2,zz,.71,11.4-bottom,4.64);
-     for(const f of [-2.36,2.36])strut(bridge,trim,[a[0],a[1],zz+f],[b[0],b[1],zz+f],.42);
-     strut(bridge,blue,a,b,.32);
+   // One continuous elliptical underside including the spandrels. Sliced
+   // blocks left diagonal seams and daylight leaks from the driver's view.
+   const section=new THREE.Shape();
+   const ellipse=i=>[7.19*Math.cos(i*Math.PI/24),5.62+5.65*Math.sin(i*Math.PI/24)];
+   section.moveTo(-7.19,11.41);section.lineTo(7.19,11.41);
+   for(let k=0;k<=24;k++)section.lineTo(...ellipse(k));
+   section.closePath();
+   const skin=new THREE.ExtrudeGeometry(section,{depth:4.64,bevelEnabled:false});
+   const uv=skin.attributes.uv;
+   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/5.7,uv.getY(i)/5.7);
+   const opening=meshes.custom(bridge,skin,stone);opening.position.z=zz-2.32;
+   for(let k=0;k<24;k++){
+    const a=ellipse(k),b=ellipse(k+1);
+    for(const f of [-2.36,2.36])strut(bridge,trim,[...a,zz+f],[...b,zz+f],.32);
+    for(const f of [-1.63,1.63])strut(bridge,blue,[...a,zz+f],[...b,zz+f],.21);
+    if(k%3===0)strut(bridge,blue,[...a,zz-1.63],[...a,zz+1.63],.15);
+   }
+   for(const face of [-1,1]){
+    const z0=zz+face*2.47;
+    for(const x of [-6.81,6.81]){
+     box(bridge,metal,x,4.84,z0,.23,.47,.27);
+     box(bridge,glow,x*.98,4.84,z0,.24,.38,.26);
     }
+    box(bridge,trim,0,11.77,z0,.78,1.17,.32);
+    box(bridge,blue,0,11.89,z0+face*.18,.54,.62,.07);
+    box(bridge,gold,0,11.89,z0+face*.23,.51,.083,.03);
+    box(bridge,gold,0,11.89,z0+face*.23,.083,.55,.03);
    }
    box(bridge,blue,0,12.25,zz,14.8,.46,5.02);
   }
@@ -318,7 +390,7 @@ export function makeThames(root,meshes,THREE,craft){
  const hub=cylinder(wheel,white,0,0,0,.91,2.7);hub.rotation.x=Math.PI/2;
  for(let k=0;k<32;k++){
   const a=k*Math.PI/16,x=12*Math.cos(a),y=12*Math.sin(a);
-  strut(wheel,paint,[0,0,k%2?1:-1],[x,y,0],.029);
+  strut(wheel,paint,[0,0,k%2?1:-1],[x,y,0],.054);
   strut(wheel,white,[x,y,.22],[12*Math.cos(a+.18),12*Math.sin(a+.18),-.22],.054);
   const pod=meshes.shape(wheel,'sphere',glass,[x*1.04,y*1.04,0],[.57,.57,.89]);
   pod.castShadow=false;
@@ -334,19 +406,20 @@ export function makeThames(root,meshes,THREE,craft){
   for(let i=-3;i<=4;i++)box(boat,glass,i*1.03,1.97,s*1.326,.9,.83,.08);
   for(let i=-5;i<=5;i++)box(boat,metal,i*1.1,1.45,s*1.5,.035,.66,.036);
   box(boat,metal,0,1.78,s*1.5,11,.051,.051);
-  strut(river,metal,[-4+s*5.2,1.14,121.8],[-4+s*6.77,.38,123.8],.048);
+  strut(river,metal,[-4+s*5.2,waterY+1.14,121.8],[-4+s*6.77,.38,123.8],.048);
  }
  box(boat,paint,.46,2.61,0,9.5,.16,2.9);
  box(boat,paint,-2.8,3.12,0,2,1.04,2.41);
  box(boat,glass,-3.83,3.17,0,.08,.68,2.1);
  for(const s of [-1,1])box(boat,glass,-2.84,3.16,s*1.23,1.5,.7,.061);
  box(boat,paint,-2.75,3.68,0,2.3,.108,2.56);
+ boat.position.y=waterY;
  meshes.batch(boat);boat.traverse(o=>o.userData.worldBatch=false);
  meshes.batch(river);river.traverse(o=>o.userData.worldBatch=false);
  root.userData.updateWorldDistrict=(dt,time,reduced)=>{
   if(!reduced){
    wheel.rotation.z=time*Math.PI/900;
-   boat.position.y=Math.sin(time*.88)*.048;
+   boat.position.y=waterY+Math.sin(time*.88)*.048;
    boat.rotation.x=Math.sin(time*.67)*.014;
   }
  };

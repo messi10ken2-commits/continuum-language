@@ -51,12 +51,16 @@ export function makeDistrictLandmarks(root,meshes,city){
   bar(0xe0d2aa,[-1.2,33,-47],[1.2,33,-47],.3);bar(0xe0d2aa,[0,31.5,-47],[0,34.4,-47],.3);
   deepenVista();
   // A continuous iron truss ties each of the three market arches to the roof.
-  // The market backs onto the existing edge beyond the walkable courtyard.
+  // Leave the aisles open between the produce stands and glass wall.
   const green=0x36574f;
   named(b(green,[-22,6.46,29.55],[20.95,.24,8.76]),'boqueria-market');
   b(c.glass,[-22,3.29,33.49],[20.66,6.34,.31]);
   for(let x=-32;x<=-12;x+=2)b(green,[x,3.22,33.24],[.14,6.44,.18]);
-  for(const x of[-29,-22,-15]){
+  for(const {x,z,width,depth} of barcelonaCourt.marketCounters){
+   named(b(0x614834,[x,.31,z],[width-.14,.61,depth-.11]),'mercat-counter');
+   b(0xae7c4b,[x,.585,z],[width,.08,depth]);
+  }
+  for(const x of barcelonaCourt.marketAisles){
    arch(x,6.5,25.2,3.3,green);
    for(const side of[-1,1]){
     b(green,[x+side*3.3,3.25,25.2],[.24,6.5,.24]);
@@ -76,7 +80,7 @@ export function makeDistrictLandmarks(root,meshes,city){
    b(c.glow,[x,5.93,26.45],[2.83,.11,.37]);
   }
   for(const x of[-26.62,-17.38])b(green,[x,8.63,25.11],[.13,4.36,.13]);
-  b(green,[-22,10.72,25.05],[10.35,1,.2]);
+  named(b(green,[-22,10.72,25.05],[10.35,1,.2]),'mercat-fascia-frame');
   const marketSign=meshes.sign(root,'MERCAT · FLORS I FRUITA',[-22,10.72,24.9],10,'#3e5a48','#faf4e5',{height:.8});
   marketSign.rotation.y=Math.PI;marketSign.name='market-fascia';
   // Trencadís seating faces the flower stalls, on the west pedestrian court.

@@ -2,7 +2,7 @@ import {hasCityDrive, cityBay, makeDrive, advanceDrive, dismount, containsCar, c
 import {makeStreetLife} from './continuum-world-dailylife.mjs';
 import {registerCityGround} from './continuum-world-ground.mjs';
 import {worldNavigation} from './continuum-world-model.mjs';
-import {makeCitySkyBackdrops} from './continuum-world-city-sky.mjs';
+import {cityAir,makeCitySkyBackdrops} from './continuum-world-city-sky.mjs';
 import {worldCatalog} from './continuum-world-catalog.mjs';
 import {worldHour} from './continuum-world-international-data.mjs';
 import {makeWorldLife,customerRoute,animateWorldStaff} from './continuum-world-life.mjs';
@@ -109,7 +109,7 @@ export async function createWorldEngine(
         const profile=environment.userData.streetProfile;
         const canal=navigation.plan.district==='osaka';
         south=makeQuarter(meshes,makeWorldPerson,navigation,environment);
-        japanSkyline=makeJapanSkyline(canal,profile);
+        japanSkyline=makeJapanSkyline(canal,profile,navigation.plan.water);
         if(profile)japanSkyline.root.scale.y=profile.height;
         japanDayShade=createJapanDayShade(canal,profile,navigation.plan);
         registerCityGround(navigation.plan,environment,south.root);
@@ -139,7 +139,7 @@ export async function createWorldEngine(
   host.dataset.worldVehicle=south?.vehicleModel||environment.userData.vehicleModel||'';
   host.dataset.worldPlan=navigation.plan?.district||'';
   host.dataset.worldStreets=String(navigation.plan?.roads.length||0);
-  host.dataset.worldBuildings=String((navigation.plan?.lots.length||0)+(navigation.plan?.blocks.length||0));
+  host.dataset.worldBuildings=String((navigation.plan?.lots.length||0)+(navigation.plan?.blocks.filter(b=>!b.auto).length||0));
   host.dataset.worldDesign=environment.userData.cityDesign||"japan-original";
   host.dataset.worldArchitecture=environment.userData.cityArchitecture||"japan-original";
   host.dataset.worldStreet=environment.userData.streetProgram||"interior";
@@ -219,8 +219,8 @@ export async function createWorldEngine(
   if(indoor&&environment.userData.cityLight){fill.color.set(environment.userData.cityLight.color);fill.intensity=environment.userData.cityLight.power;}
   scene.add(fill);
   const physical = meshes.physical;
-  const tokyoStreet = !!japanSkyline && !osaka;
-  const backdrops = indoor ? null : makeCitySkyBackdrops(meshes, language==="ja" ? (osaka ? "osaka" : "tokyo") : environment.userData.worldCity||"");
+  const air=cityAir(navigation.plan?.district);
+  const backdrops = indoor ? null : makeCitySkyBackdrops(meshes,navigation.plan?.district);
   const skyTexture = physical&&!session ? makeWorldSky() : null;
   let reflection = null;
   if(physical&&session)scene.environment=session.environment(makeWorldSky);
@@ -565,7 +565,11 @@ export async function createWorldEngine(
     customers.forEach(c=>c.update(dt,walkTime,reduced,[position,companionPosition]));
     life.update(dt,walkTime,{...settings,localHour,reduced,fps,position,companion:companionPosition});
     const wet=life.root.userData.weather==='rain';
-    south?.update(dt,walkTime,reduced,car,position,wet,quietHours,travel,trafficPeople());
+    if(south){
+      const nearby=trafficPeople();
+      if(!car?.driving)nearby.push(companionPosition);
+      south.update(dt,walkTime,reduced,car,position,wet,quietHours,travel,nearby);
+    }
     meshes.updateWeather(dt,reduced,wet);
     host.dataset.weather=life.root.userData.weather;host.dataset.customers=String(customers.length);host.dataset.traffic=String(south?south.count:life.root.userData.traffic);
     for (const [npcIndex,npc] of npcs.entries()) {
@@ -595,20 +599,20 @@ export async function createWorldEngine(
     const sky = indoor ? 0xb4b4ab : night ? 0x172638 : 0xc6d7e0;
     if (backdrops) scene.background = night ? backdrops.night : backdrops.day;
     else scene.background.set(sky);
-    scene.fog.color.set(japanSkyline&&!night?(tokyoStreet ? 0xe1d5ca : 0xcebab2):sky);
+    scene.fog.color.set(japanSkyline&&!night?air.horizon:sky);
     const japanDay=!!japanDayShade&&!night;
     scene.environmentIntensity = night && !indoor ? 0.15 : indoor ? (convenienceStore ? .65 : .4) : japanDay ? .61 : .7;
-    hemisphere.intensity = night && !indoor ? 0.95 : indoor ? (convenienceStore ? 1.9 : 1.35) : japanDay ? 1.03 : 1.2;
-    sun.intensity = night && !indoor ? 0.25 : indoor ? (convenienceStore ? 1.1 : 1.6) : japanDay ? 3.29 : 3.1;
-    sun.color.set(night && !indoor ? 0xb9cfff : tokyoStreet ? 0xffdfbc : japanDay ? 0xffd5a5 : 0xffefce);
+    hemisphere.intensity = night && !indoor ? 0.95 : indoor ? (convenienceStore ? 1.9 : 1.35) : japanDay ? (physical?1.25:1.93) : 1.2;
+    sun.intensity = night && !indoor ? 0.25 : indoor ? (convenienceStore ? 1.1 : 1.6) : japanDay ? (physical?3.12:2.9) : 3.1;
+    sun.color.set(night && !indoor ? 0xb9cfff : japanDay ? air.sun : 0xffefce);
     renderer.toneMappingExposure =
-      night && !indoor ? 1.2 : indoor ? 1.05 : 0.94;
+      night && !indoor ? 1.2 : indoor ? 1.05 : physical ? .99 : 1.04;
     if (lightingKey !== String(night)) {
       lightingKey = String(night);
       if (japanDayShade) {
         sun.position.y = night ? 36 : osaka && language==="ja" ? 27 : 23;
-        hemisphere.color.set(night ? 0xc9e3f1 : osaka ? 0xbbd4e4 : 0xbcdffe);
-        hemisphere.groundColor.set(night ? 0x686151 : osaka ? 0x9a7970 : 0x9c765b);
+        hemisphere.color.set(night ? 0xc9e3f1 : air.fill);
+        hemisphere.groundColor.set(night ? 0x686151 : air.ground);
       }
       setTokyoNight(nightMaterials,night);
       sun.shadow.needsUpdate = true;

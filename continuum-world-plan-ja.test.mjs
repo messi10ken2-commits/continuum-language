@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import {worldMeshes} from './continuum-world-scenes.mjs';
+import {occupiedGlass} from './continuum-world-bays.mjs';
 import {worldNavigation,worldFloorHeight,isWorldWalkable,clearWorldSegment,driveSurface} from './continuum-world-model.mjs';
 import {safePose} from './continuum-world-drive.mjs';
 import {streetDistance,intersectLots} from './continuum-world-parcels.mjs';
@@ -96,4 +98,59 @@ test('Canal wheel: cabins stay level, pause under reduced motion and release ins
  handle.dispose();
  assert.ok(cabins.every(o=>!o.parent));
  root.traverse(o=>o.geometry?.dispose());mat.dispose();
+});
+// Run the real static renderer with a CPU canvas shim; the browser QA captures
+// actual shader output. Check every low piece, not just the parcel centers.
+for(const nav of [tokyo,osaka])test(nav.plan.district+': built street furniture stays clear of carriageways',()=>{
+ const original=globalThis.document;
+ const ctx=new Proxy({measureText:text=>({width:String(text).length*30})},{
+  get:(o,k)=>o[k]||(['createLinearGradient','createRadialGradient'].includes(k)?()=>({addColorStop(){}}):()=>{}),
+  set:()=>true,
+ });
+ globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>ctx})};
+ let meshes,local;
+ try{
+  const root=new THREE.Group(),lights=new Map();
+  meshes=worldMeshes({quality:'auto'});
+  const special=meshes.special;
+  meshes.special=(name,params)=>{
+   const m=special(name,params);
+   if(name.startsWith('shibuya-'))lights.set(name.slice(8),m);
+   return m;
+  };
+  const {plan}=nav;
+  local=addLocalFeatures({meshes,root,THREE,plan,glass:occupiedGlass(meshes)});
+  root.updateMatrixWorld(true);
+  root.traverse(node=>{
+   if(!node.isMesh)return;
+   const bounds=new THREE.Box3().setFromObject(node);
+   if(bounds.max.y<.155||bounds.min.y>4.25||bounds.min.z>207)return;
+   const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+   const footprint={x:center.x,z:center.z,width:size.x,depth:size.z};
+   assert.ok(!plan.segments.some(s=>intersectLots(s.box,footprint,.1)),
+    node.parent.name+' intrudes on a route at '+JSON.stringify(footprint));
+   if(bounds.max.y>.21&&bounds.min.y<1.65){
+    assert.ok([...plan.obstructions,...plan.water].some(o=>intersectLots(footprint,o,.27)),
+     node.parent.name+' has no physical footprint at '+JSON.stringify(footprint));
+   }
+  });
+  meshes.batch(root);
+  let draws=0,triangles=0;
+  root.traverse(o=>{
+   if(!o.isMesh)return;
+   draws++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)*(o.count||1)/3;
+  });
+  assert.ok(draws<36&&triangles<40000,JSON.stringify({draws,triangles}));
+  if(nav===tokyo){
+   const lit=()=>[...lights].filter(([,m])=>m.emissiveIntensity>0).map(([key])=>key).sort();
+   for(const [t,keys] of [[8,['ns-green','ew-red','walk-red']],
+     [15,['ns-amber','ew-red','walk-red']],[25,['ns-red','ew-green','walk-red']],
+     [45,['ns-red','ew-red','walk-green']],[59,['ns-red','ew-red','walk-red']]]){
+    local.update(.05,t,false);assert.deepEqual(lit(),keys.sort());
+   }
+   local.update(.1,45,true);assert.deepEqual(lit(),['ew-red','ns-green','walk-red']);
+  }
+ }finally{
+  local?.dispose?.();meshes?.dispose();globalThis.document=original;
+ }
 });

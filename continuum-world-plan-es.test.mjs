@@ -5,14 +5,15 @@ import {worldMeshes} from './continuum-world-scenes.mjs';
 import {worldCatalog} from './continuum-world-catalog.mjs';
 import {makeDistrictLandmarks} from './continuum-world-district-landmarks.mjs';
 import {barcelonaCourt} from './continuum-world-plan-es.mjs';
-import {worldNavigation,isWorldWalkable,worldFloorHeight,moveWorldActor,driveSurface} from './continuum-world-model.mjs';
-import {safePose,dismount} from './continuum-world-drive.mjs';
+import {worldNavigation,isWorldWalkable,worldFloorHeight,moveWorldActor,driveSurface,clearWorldSegment} from './continuum-world-model.mjs';
+import {safePose,dismount,canEnterCar} from './continuum-world-drive.mjs';
 import {intersectLots,streetDistance} from './continuum-world-parcels.mjs';
 
 const close=(a,b)=>assert.ok(Math.abs(a-b)<.001,`${a} != ${b}`);
 test('Barcelona: actual mosaic seats, planters and arch supports leave the parked car approach clear',()=>{
  const nav=worldNavigation('es','osaka'),clear=driveSurface(nav),car=nav.plan.park;
  assert.ok(safePose(car,[],clear));
+ assert.ok(canEnterCar(car,nav.spawn,(a,b)=>clearWorldSegment(nav,a,b)));
  assert.ok(dismount(car,p=>isWorldWalkable(nav,p)));
  // Test the built art as well as the abstract graph: the old obstruction had
  // no collision box, so a navigation-only test would not see the regression.
@@ -33,6 +34,15 @@ test('Barcelona: actual mosaic seats, planters and arch supports leave the parke
    assert.equal(new THREE.Box3().setFromObject(o).intersectsBox(apron),false,`object on approach: ${o.name}`);
    if(o.name==='mercat-mosaic-seat')seats.push(o);
   });
+  const canopy=root.getObjectByName('boqueria-market');
+  const sign=root.getObjectByName('market-fascia');
+  const support=root.getObjectByName('mercat-fascia-frame');
+  assert.ok(canopy&&sign&&support);
+  // The board is in front of its frame, not floating several metres away.
+  const frameBounds=new THREE.Box3().setFromObject(support);
+  const faceBounds=new THREE.Box3().setFromObject(sign);
+  assert.ok(faceBounds.max.z<frameBounds.min.z&&frameBounds.min.z-faceBounds.max.z<.1);
+  assert.ok(frameBounds.min.x<=faceBounds.min.x&&frameBounds.max.x>=faceBounds.max.x);
   assert.equal(seats.length,15);
   for(const [i,seat] of seats.entries()){
    const b=barcelonaCourt.seats[i];
@@ -40,6 +50,13 @@ test('Barcelona: actual mosaic seats, planters and arch supports leave the parke
    assert.ok(!isWorldWalkable(nav,seat.position));
   }
   for(const pot of barcelonaCourt.pots)assert.ok(!isWorldWalkable(nav,pot));
+  const stands=root.children.filter(o=>o.name==='mercat-counter');
+  assert.equal(stands.length,3);
+  for(const [i,stand] of stands.entries()){
+   close(stand.position.x,barcelonaCourt.marketCounters[i].x);
+   close(stand.position.z,barcelonaCourt.marketCounters[i].z);
+   assert.ok(!isWorldWalkable(nav,stand.position));
+  }
  }finally{
   meshes?.dispose();
   if(previous===undefined)delete globalThis.document;else globalThis.document=previous;
@@ -78,5 +95,15 @@ test('Madrid: the three Gran Vía bearings have a drivable axis and accessible l
   const point={x:b.x+Math.sin(b.turn)*(b.depth/2+1.35),z:b.z+Math.cos(b.turn)*(b.depth/2+1.35)};
   assert.ok(isWorldWalkable(nav,point),b.id);
   assert.ok(streetDistance(p,point.x,point.z)>.6,b.id);
+ }
+});
+
+test('Spanish street furnishings block only their own footprints, not car doors or the route into town',()=>{
+ for(const scene of ['outdoors','osaka']){
+  const nav=worldNavigation('es',scene),{park}=nav.plan,clear=driveSurface(nav);
+  const fixtures=scene==='osaka'?[[6,19],[-6,-7],[-16,17.6]]:[[-5.5,17],[5.5,26]];
+  for(const [x,z] of fixtures)assert.ok(!isWorldWalkable(nav,{x,z}));
+  for(const s of [-1,1])assert.ok(isWorldWalkable(nav,{x:park.x+1.65*s,z:park.z}));
+  for(let z=park.z;z<35;z+=.2)assert.ok(safePose({...park,z},[],clear));
  }
 });

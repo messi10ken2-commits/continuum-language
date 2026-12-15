@@ -73,6 +73,8 @@ test('London: both Thames portals have continuous footways, bus clearance and ph
   for(const x of [-61,-29,0,18,44,73]){
    assert.ok(!isWorldWalkable(ldn,{x,z:105}),'no crossing beside the deck');
   }
+  const surface=shoot(streets,0,5,105,0,-1,0,9);
+  assert.ok(surface&&surface.point.y< -1,'actual river channel below the decks, not a paved level crossing');
   const wheel=river.getObjectByName('eye-rotor');
   core.userData.updateWorldDistrict(.1,46,false);
   const angle=wheel.rotation.z;

@@ -153,7 +153,8 @@ function indexObstacles(obstacles) {
   const cells=new Map();
   for(const o of obstacles){
     const c=Math.abs(Math.cos(o.turn||0)),s=Math.abs(Math.sin(o.turn||0));
-    const w=(o.rx??(o.width*c+o.depth*s)/2)+2,d=(o.rz??(o.depth*c+o.width*s)/2)+2;
+    const pad=2*(c+s);
+    const w=(o.rx??(o.width*c+o.depth*s)/2)+pad,d=(o.rz??(o.depth*c+o.width*s)/2)+pad;
     for(let x=Math.floor((o.x-w)/10);x<=Math.floor((o.x+w)/10);x++){
       for(let z=Math.floor((o.z-d)/10);z<=Math.floor((o.z+d)/10);z++){
         const k=x*1024+z;
@@ -172,9 +173,10 @@ export function worldNavigation(language,scene){
   const secondary=scene==='osaka', canal=plan.district==='osaka';
   const core=secondary&&!canal?original.obstacles.filter(o=>o.x!==0||o.z<0):original.obstacles;
   const bounds={...tokyoBounds,minZ:original.bounds.minZ};
-  const end=secondary?25:34, width=87-original.bounds.maxX;
+  const end=canal?25:34, width=87-original.bounds.maxX;
   const edges=[-1,1].map(side=>({x:side*(87-width*.5),z:(end+bounds.minZ)/2,width,depth:end-bounds.minZ,edge:true}));
-  if(secondary&&!canal)for(const side of [-1,1])edges.push({x:side*46.5,z:29.5,width:81,depth:9,edge:true});
+  // International second-city courts extend continuously across the full 52m
+  // station frontage. Retiring the old funnel also opens both Lisbon landings.
   if(canal) for(const side of [-1,1])edges.push({x:side*56.5,z:29.5,width:61,depth:9,edge:true});
   const obstacles=[...core,...edges,...plan.obstructions];
   const nav={scene,plan,spawn:original.spawn,bounds,obstacles,cells:indexObstacles(obstacles)};
@@ -338,6 +340,62 @@ export function worldCameraBoom(scene,from,to,radius=.18){
  }
  return {x:from.x+(to.x-from.x)*fraction,y:from.y+(to.y-from.y)*fraction,z:from.z+(to.z-from.z)*fraction,fraction};
 }
+// Expanded districts have far more than 6,500 walkable grid cells. A FIFO
+// frontier used up the whole frame budget near the start and returned an
+// empty route to reachable banks and streets. Restrict best-first search to
+// known outdoor navigation objects; indoor quarter-metre aisles stay exact.
+function outdoorPath(scene,start,goal,to) {
+  // The original station court and its narrow gate are north of every
+  // extension. Starting on that side avoids flooding a whole waterfront in
+  // search of the gate on the way back. Trace in the requested direction.
+  const returning=goal.z<34&&start.z>=34;
+  if(returning)[start,goal]=[goal,start];
+  const stride=Math.ceil(scene.bounds.maxZ-scene.bounds.minZ)+3;
+  const key=(x,z)=>x*stride+z;
+  const best=new Map(),heap=[];
+  function offer(x,z,steps,parent) {
+    const id=key(x,z);
+    if((best.get(id)??Infinity)<=steps)return;
+    if(parent&&!clearWorldSegment(scene,parent,{x,z}))return;
+    const h=Math.abs(goal.x-x)+Math.abs(goal.z-z);
+    // A one-step cost difference always wins; favour progress on tied routes.
+    const node={x,z,id,steps,parent,rank:steps+h+h*.0001};
+    best.set(id,steps);
+    let i=heap.length;
+    while(i){
+      const p=(i-1)>>1;
+      if(heap[p].rank<=node.rank)break;
+      heap[i]=heap[p];i=p;
+    }
+    heap[i]=node;
+  }
+  offer(start.x,start.z,0,null);
+  for(let visited=0;heap.length&&visited<6500;visited++){
+    const node=heap[0],tail=heap.pop();
+    if(heap.length){
+      let i=0;
+      while(2*i+1<heap.length){
+        let c=2*i+1;
+        if(c+1<heap.length&&heap[c+1].rank<heap[c].rank)c++;
+        if(heap[c].rank>=tail.rank)break;
+        heap[i]=heap[c];i=c;
+      }
+      heap[i]=tail;
+    }
+    if(best.get(node.id)!==node.steps)continue;
+    const {x,z,steps}=node;
+    if(x===goal.x&&z===goal.z){
+      const route=[];
+      for(let p=node;p;p=p.parent)route.push({x:p.x,z:p.z});
+      if(!returning)route.reverse();
+      route.push(to);
+      return route;
+    }
+    offer(x+1,z,steps+1,node);offer(x-1,z,steps+1,node);
+    offer(x,z+1,steps+1,node);offer(x,z-1,steps+1,node);
+  }
+  return [];
+}
 // Bounded grid search is used only when the companion's direct path is obstructed.
 export function worldPath(scene, from, to) {
   if (!isWorldWalkable(scene, from) || !isWorldWalkable(scene, to)) return [];
@@ -368,6 +426,7 @@ export function worldPath(scene, from, to) {
   const start = gridPoint(from),
     goal = gridPoint(to);
   if (!start || !goal) return [];
+  if(navigations.has(scene))return outdoorPath(scene,start,goal,to);
   const key = (p) => p.x + "," + p.z,
     queue = [start],
     parents = new Map([[key(start), null]]);

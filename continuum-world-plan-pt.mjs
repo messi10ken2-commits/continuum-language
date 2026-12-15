@@ -24,6 +24,7 @@ export const ribeiraSteps=[-17,17].flatMap(x=>[
 
 export const plans={
  'sao-paulo':{
+  cycleway:{roadId:'avenida-paulista',width:2.3},
   roads:[road('avenida-paulista',14,paulista),road('vila-paraíso',8,ipiranga),road('alameda-trianon',8,parkSide),road('rua-do-museu',7,[[-20,94],[0,100],[20,105],[48,111]]),road('alameda-perdizes',7,[[-68,111],[-81,127],[-78,154],[-43,164],[-11,161]])],
   loop:[[0,54],[-9,70],[-20,94],[-21,126],[-11,161],[23,157],[43,145],[48,111],[40,79],[24,65]],
   blocks:[{...lot('cultural-span',7,83,17,10,9),open:true},lot('glass-slab',11,117,15,9,27),lot('gallery',19,134,15,10,12),lot('glass-slab',67,111,12,17,31),lot('gallery',64,139,12,14,11),lot('glass-slab',25,180,15,12,32),lot('gallery',-38,147,12,9,10),lot('glass-slab',-34,188,12,13,25)],
@@ -120,6 +121,38 @@ export function addLocalFeatures({meshes,root,THREE,plan,district,makeStreetTree
    const x=bridge.x+side*(bridge.width/2-.05);
    box(g,ferric,[x,bridge.y+.91,bridge.z],[.09,.09,bridge.depth]);
    for(let z=bridge.z-11.8;z<bridge.z+12;z+=1.1)box(g,ferric,[x,bridge.y+.45,z],[.044,.92,.055]);
+  }
+  // The compressed off-map south bank reads as a low estuary escarpment,
+  // not as a second city wall that closes the bridge's sightline.
+  const hill=new THREE.Group();hill.name='Almada south-bank hillside';root.add(hill);
+  const rgb=[],vertices=[],index=[];
+  const h=(x,z)=>{
+   const upland=Math.max(0,Math.min(1,(z-214)/77));
+   return -.12+upland*(9+2.7*Math.sin(x*.040)+3.1*Math.cos(x*.068+.8))+Math.sin(x*.13+z*.09)*.65*upland;
+  };
+  const groundA=new THREE.Color(0x71816b),groundB=new THREE.Color(0x9d9e81);
+  for(let row=0;row<=10;row++)for(let col=0;col<=38;col++){
+   const x=-152+8*col,z=214+9*row;
+   vertices.push(x,h(x,z),z);
+   const v=groundA.clone().lerp(groundB,.46+.26*Math.sin(x*.12+z*.08));rgb.push(v.r,v.g,v.b);
+   if(row>0&&col>0){
+    const i=row*39+col;index.push(i-40,i-1,i-39,i-39,i-1,i);
+   }
+  }
+  const top=new THREE.BufferGeometry();
+  top.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));top.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+  top.setIndex(index);top.computeVertexNormals();
+  const earth=meshes.custom(hill,top,meshes.special('lisboa-south-bank',{vertexColors:true,roughness:.95}));
+  earth.castShadow=false;earth.userData.worldBatch=false;
+  for(let i=0;i<39;i++){
+   const x=(i-19)*6.2+Math.sin(i*3.12)*2.25,z=237+(i%3)*15+Math.cos(i*2.2)*5;
+   if(Math.abs(x+62)<10&&z<250)continue;
+   const d=4+(i%4)*.58,w=4.1+(i%5)*.54,high=2.65+(i%6)*1.02,floor=h(x,z)-1.05;
+   box(hill,stucco[i%stucco.length],[x,floor+high/2,z],[w,high,d]);
+   for(const side of [-1,1]){
+    const roof=box(hill,terracotta,[x,floor+high+.22,z+side*d*.236],[w+.11,.17,d*.56]);roof.rotation.x=side*.34;
+   }
+   if(i%2===0)for(const dx of [-1.22,1.2])box(hill,glass,[x+dx,floor+high-.89,z-d*.5-.009],[.61,.9,.045]);
   }
   const stands=[bridge.z-7,bridge.z+7];const deckY=bridge.y;
   for(const z of stands){

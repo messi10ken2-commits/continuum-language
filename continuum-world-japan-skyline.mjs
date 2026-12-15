@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // Backdrop only: no walk targets, collisions, shadows, or per-frame transforms.
-export function japanSkylinePlan(osaka,streetProfile) {
+export function japanSkylinePlan(osaka,streetProfile,water=[]) {
  const blocks=[], random=(()=>{let n=osaka?154219:48751;return ()=>((n=Math.imul(n,1664525)+1013904223|0)>>>0)/4294967296;})();
  // Both districts extend to z=207. Do not place the former canal backdrop
  // in the expanded Osaka roads or across the southern bridge approaches.
@@ -39,7 +39,18 @@ export function japanSkylinePlan(osaka,streetProfile) {
        family:(i+8+row)%4,roof:(i+row)%3!==0});
    }
  }
- return blocks;
+ // Keep the far continuation of tidal rivers open past the player boundary.
+ // A horizon tower or tree through distant water is still visible from its banks.
+ return blocks.filter(b=>
+   // Lisbon builds its own low, terraced opposite shore behind the bridge.
+   (streetProfile?.district!=='lisboa'||b.z+b.length*.5<171)&&
+   !overChannel(b.x,b.z,b.width,b.length,water));
+}
+
+function overChannel(x,z,w,d,water){
+ return water.some(q=>q.width>=q.depth
+  ? Math.abs(z-q.z)<(d+q.depth)/2+1.3
+  : Math.abs(x-q.x)<(w+q.width)/2+1.3&&z>=q.z-q.depth/2);
 }
 
 // Canvas pixels are original facade patterns. Atlas is shared by all four
@@ -68,7 +79,7 @@ function makeAtlas() {
  atlas.anisotropy=2;return atlas;
 }
 // Leaf canopies have three irregular lobes to avoid an even row of spheres.
-export function japanSkylineTreePositions(osaka) {
+export function japanSkylineTreePositions(osaka,water=[]) {
  const trees=[];
  if(osaka) {
   for(const x of [-43,43])for(const z of [-34,-21,-8,8,21])
@@ -82,11 +93,11 @@ export function japanSkylineTreePositions(osaka) {
   for(const x of [-72,-52,-30,-13,13,30,52,72])
    trees.push([x,212+(Math.abs(x)%4)*.5]);
  }
- return trees;
+ return trees.filter(([x,z])=>!overChannel(x,z,4,4,water));
 }
-export function makeJapanSkyline(osaka,streetProfile) {
+export function makeJapanSkyline(osaka,streetProfile,water=[]) {
  const root=new THREE.Group();root.name='Japanese skyline · background only';
- const blocks=japanSkylinePlan(osaka,streetProfile), atlas=makeAtlas();
+ const blocks=japanSkylinePlan(osaka,streetProfile,water), atlas=makeAtlas();
  const material=new THREE.MeshStandardMaterial({map:atlas,color:0xe2e6e4,roughness:.91,metalness:0});
  const matrix=new THREE.Matrix4(), geometries=[], materials=[material];
  const set=(mesh,i,x,y,z,w,h,d)=>{matrix.makeScale(w,h,d);matrix.setPosition(x,y,z);mesh.setMatrixAt(i,matrix);};
@@ -104,7 +115,8 @@ export function makeJapanSkyline(osaka,streetProfile) {
   roofs.forEach((b,i)=>set(mesh,lots.length+i,b.x+b.width*.16,b.height+.65,b.z,b.width*.42,1.5,b.length*.33));
   mesh.computeBoundingSphere();root.add(mesh);
  }
- const trees=japanSkylineTreePositions(osaka);
+ const trees=japanSkylineTreePositions(osaka,water)
+   .filter(([,z])=>streetProfile?.district!=='lisboa'||z<169);
  const trunkGeo=new THREE.CylinderGeometry(.72,1,1,5), leafGeo=new THREE.IcosahedronGeometry(1,0);
  const trunkMat=new THREE.MeshStandardMaterial({color:0x625447,roughness:.92});
  const leafMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.88});
@@ -128,7 +140,7 @@ export function makeJapanSkyline(osaka,streetProfile) {
  const groundGeometry=new THREE.PlaneGeometry(530,530);
  const groundMaterial=new THREE.MeshStandardMaterial({color:osaka?0x626761:0x676968,roughness:1});
  const ground=new THREE.Mesh(groundGeometry,groundMaterial);
- ground.rotation.x=-Math.PI/2;ground.position.set(0,-.24,osaka?0:64);
+ ground.rotation.x=-Math.PI/2;ground.position.set(0,water.length?-3.9:-.24,64);
  ground.name='Japanese skyline · terrain backing';root.add(ground);
  geometries.push(groundGeometry);materials.push(groundMaterial);
  return {root,dispose(){root.removeFromParent();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());atlas.dispose();}};

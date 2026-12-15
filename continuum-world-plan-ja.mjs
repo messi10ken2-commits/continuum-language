@@ -610,7 +610,7 @@ function scrambleSignals(a,root){
    sign(board,0,0,6.56,.081,3.1,.89);
    for(const u of [-1,1])box(board,light,u*1.07,6.05,0,.057,.21,.08);
   }
-  const f=group(g,'foot-signal',-sx*.21,-sz*.28,Math.atan2(-sx,-sz));
+  const f=group(g,'foot-signal',-sx*.13,-sz*.28,Math.atan2(-sx,-sz));
   box(f,iron,0,2.63,0,.47,.91,.24);
   box(f,iron,0,2.63,-.21,.11,.1,.41);
   box(f,iron,0,3.07,.13,.51,.048,.27);

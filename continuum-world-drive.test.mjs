@@ -191,6 +191,11 @@ for (const language of ['en','es','pt']) for(const scene of ['outdoors','osaka']
   assert.deepEqual(restored.position,exit);
   assert.equal(restored.parkedCar.driving,false);
   assert.ok(nav.plan.lots.every(l=>!isWorldWalkable(nav,l)));
-  if(scene==='osaka')assert.ok(!isWorldWalkable(nav,{x:12,z:30}));
+  if(scene==='osaka'){
+    // The station apron continues flush into the ward, no invisible
+    // six-metre bottleneck through the Lisbon stairs or covered market.
+    assert.ok(isWorldWalkable(nav,{x:12,z:30}));
+    assert.ok(!isWorldWalkable(nav,{x:28,z:30}),'do not walk beyond the physical court');
+  }
  });
 }
