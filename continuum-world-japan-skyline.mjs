@@ -3,7 +3,9 @@ import * as THREE from 'three';
 // Backdrop only: no walk targets, collisions, shadows, or per-frame transforms.
 export function japanSkylinePlan(osaka,streetProfile) {
  const blocks=[], random=(()=>{let n=osaka?154219:48751;return ()=>((n=Math.imul(n,1664525)+1013904223|0)>>>0)/4294967296;})();
- const centerZ=osaka?0:64, left=osaka?47:105, front=osaka?48:157;
+ // Both districts extend to z=207. Do not place the former canal backdrop
+ // in the expanded Osaka roads or across the southern bridge approaches.
+ const centerZ=64,left=105,front=157;
  for(let row=-12;row<=12;row++)for(let col=-12;col<=12;col++){
   const x=col*14+random()*3-1.5, z=row*14+random()*3-1.5+centerZ;
   if(Math.abs(x)<left&&Math.abs(z-centerZ)<front)continue;
@@ -16,6 +18,19 @@ export function japanSkylinePlan(osaka,streetProfile) {
  }
  // The standard panorama leaves the centre column and every sixth row free.
  // Frame the three southbound vanishing points behind the pedestrian boundary.
+ if(!streetProfile){
+  // Three staggered planes instead of an empty stripe where the former
+  // col=0 skyline omission met the Shibuya street axis. Keep the channel
+  // itself unobstructed; both riverbanks recede independently.
+  for(let row=0;row<3;row++)for(let i=-7;i<=7;i++){
+   const x=i*13.45+(row===1?5.8:-.4)+random()*1.9;
+   if(osaka&&Math.abs(x)<10.8||row===0&&i%4===3)continue;
+   const z=220+row*16+random()*2.5;
+   const height=osaka?9+row*6+random()*16:11+row*11+Math.pow(random(),1.6)*26;
+   blocks.push({x,z,width:9+random()*3.45,length:8+random()*3,height,
+     family:(i+11+row)%4,roof:random()<.66});
+  }
+ }
  if(streetProfile){
    for(let row=0;row<2;row++)for(let i=-8;i<=8;i++){
      const x=i*12+row*6,z=222+row*16+random()*2;
@@ -56,8 +71,11 @@ function makeAtlas() {
 export function japanSkylineTreePositions(osaka) {
  const trees=[];
  if(osaka) {
-  for(const x of [-43,43]) for(const z of [-34,-21,-8,8,21,34])
+  for(const x of [-43,43])for(const z of [-34,-21,-8,8,21])
    trees.push([x+(z%3)*.47,z]);
+  for(const x of [-94,94])for(let i=0;i<9;i++)
+   trees.push([x+Math.sin(i)*1.1,42+i*19.5]);
+  for(const x of [-72,-50,-29,29,50,72])trees.push([x,214]);
  } else {
   for(const side of [-1,1]) for(let i=0;i<13;i++)
    trees.push([side*(92+(i%3)*1.6),47+i*11.6]);

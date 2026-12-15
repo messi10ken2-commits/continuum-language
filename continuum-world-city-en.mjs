@@ -95,9 +95,7 @@ export function addCityDetail({district,meshes,root,THREE}){
       meshes.sign(root,x<0?'Hudson St':'West Broadway',[x,4.34,5.12],2.45,'#245441','#f0efe6',{height:.45});
     }
   }else{
-    // Directional kerb markings along the existing Southbank bus corridor.
-    for(const x of[27.18,27.32,32.68,32.82])box(root,0xc9ab50,x,.102,0,.055,.012,76);
-    for(let i=-6;i<=6;i++)box(root,0xe0ddcf,30,.102,i*5.8,.1,.012,2.5);
+    // The double-yellow kerbs now belong to the actual road network.
     for(const [x,z]of[[-6,9],[6,21]])meshes.sign(root,'SOUTH BANK  SE1',[x,3.38,z+.1],2.54,'#f3eee1','#252634',{height:.42});
   }
 }
@@ -105,13 +103,13 @@ export function addCityDetail({district,meshes,root,THREE}){
 // The boulevard's navigable footprint is assigned by the expansion plan.
 // Vary section, silhouette, and depth within that footprint rather than
 // repainting the same generic tower. Put the strongest changes near the crossing.
-export function addBoulevard({meshes,root,THREE,district,lots}){
+export function addBoulevard({meshes,root,THREE,district,lots,displayGlass}){
  const ny=district==='new-york'; if(!ny&&district!=='london')return;
  const wall=meshes.canvasMaterial('street-bays-'+district,(c,n)=>elevation(c,n,ny),{roughness:.79});
  wall.map.wrapS=wall.map.wrapT=THREE.RepeatWrapping;
  const brick=ny?0x8b5745:0x966749,trim=ny?0xc2ae94:0xe0c7aa,roof=0x383e40,iron=0x283c3c;
- const glass=meshes.special('boulevard-window-'+district,{color:0x37474c,roughness:.46,emissive:0xe8b57e,emissiveIntensity:.15});
- glass.userData.tokyoNight={day:.05,night:.42};
+ const glass=displayGlass||meshes.special('boulevard-window-'+district,{color:0x37474c,roughness:.46,emissive:0xe8b57e,emissiveIntensity:.15});
+ if(!displayGlass)glass.userData.tokyoNight={day:.05,night:.42};
  const blueGlass=ny?0x657d8c:glass;
  const b=(p,m,x,y,z,w,h,d)=>meshes.shape(p,'box',m,[x,y,z],[w,h,d]);
  const cyl=(p,m,x,y,z,w,h)=>meshes.shape(p,'cylinder',m,[x,y,z],[w,h,w]);
@@ -126,17 +124,39 @@ export function addBoulevard({meshes,root,THREE,district,lots}){
  for(const lot of lots){
    const [x,z]=Array.isArray(lot)?lot:[lot.x,lot.z];
    if(!Number.isFinite(x)||!Number.isFinite(z))continue;
-   const p=new THREE.Group();p.position.set(x,0,z);p.rotation.y=x<0?Math.PI/2:-Math.PI/2;root.add(p);
+   const p=new THREE.Group();p.position.set(x,0,z);p.rotation.y=lot.turn??(x<0?Math.PI/2:-Math.PI/2);root.add(p);
    const order=Math.round(z/12),variety=(order+(x>0?1:0))%3;
-   const width=11.8,front=4.97,h=ny?15+variety*4.8:9.1+variety*2.9;
+   const width=11.8,front=4.97,h=lot.height??(ny?15+variety*4.8:9.1+variety*2.9);
+   // Reserve the full profile including exterior stairs within the parcel.
+   if(lot.kind)p.scale.set((lot.width-.16)/12,1,(lot.depth-.12)/11.9);
    p.name=district+'-boulevard-'+x+'-'+z;
    b(p,brick,0,h/2,0,width,h,9.9);
    elevationPanel(p,width-.16,h-4.05,front+.015,1,(Math.floor((h-4)/3.2))/4,4.03);
+   const back=new THREE.Group();p.add(back);back.rotation.y=Math.PI;
+   elevationPanel(back,width-.16,h-4.05,front+.012,1,Math.floor((h-4)/3.2)/4,4.03);
    for(const edge of [-1,1]){
      const q=new THREE.Group();p.add(q);q.position.x=edge*(width/2+.017);q.rotation.y=edge*Math.PI/2;
      elevationPanel(q,9.8,h-4.05,0,.75,(Math.floor((h-4)/3.2))/4,4.03);
+     // The side wall faces other streets at corner lots; continue the trim
+     // and alternate display glazing up to the delivery door.
+     b(q,trim,0,3.91,.12,9.89,.19,.23);
+     for(let j=-1;j<=1;j++){
+       b(q,iron,j*2.82,1.97,.031,2.39,3.15,.116);
+       b(q,glass,j*2.82,1.99,.113,2.17,2.86,.069);
+       b(q,iron,j*2.82,2.67,.166,2.3,.07,.055);
+     }
    }
    b(p,trim,0,4,front+.09,width,.25,.22);
+   const sign=tenants[district][lots.indexOf(lot)%12];
+   const canopy=ny?0x31473c:0x3a4755;
+   b(p,canopy,0,4.38,front+.24,8.94,.68,.23);
+   meshes.sign(p,sign,[0,4.38,front+.37],8.59,ny?'#31473c':'#3a4755','#fcf1d2',{height:.62});
+   for(const xx of [-2.88,0,2.88])b(p,iron,xx,1.78,front+.12,.12,3.48,.19);
+   for(const xx of [-1.4,1.4]){
+     b(p,iron,xx,1.6,front+.19,2.22,3.17,.07);
+     b(p,glass,xx,1.77,front+.24,2.03,2.54,.06);
+     b(p,trim,xx+.76,1.23,front+.32,.042,.44,.04);
+   }
    if(ny){
      // Cast-iron shops, tall columns, gridded glazing, balcony silhouette.
      for(const x0 of[-4.4,-1.47,1.47,4.4]){
@@ -155,9 +175,9 @@ export function addBoulevard({meshes,root,THREE,district,lots}){
      if(variety!==0){
         const waterX=x<0?-2.2:2.2;
         for(const dx of[-.6,.6])b(p,iron,waterX+dx,h+.54,-1,.12,1.05,1.34);
-        cyl(p,0x877255,waterX,h+2,-1,2.3,1.95);
-        for(const y of[1.24,2.5])cyl(p,iron,waterX,h+y,-1,2.33,.055);
-        meshes.shape(p,'cone',roof,[waterX,h+3.18,-1],[2.44,.56,2.44]);
+        cyl(p,0x877255,waterX,h+2,-1,1.13,1.95);
+        for(const y of[1.24,2.5])cyl(p,iron,waterX,h+y,-1,1.17,.055);
+        meshes.shape(p,'cone',roof,[waterX,h+3.18,-1],[1.2,.56,1.2]);
      }
    }else{
      // Southwark warehouse arches and load-bearing piers, then a raised
@@ -182,38 +202,10 @@ export function addBoulevard({meshes,root,THREE,district,lots}){
  }
  if(ny||!usedArches)quarter.dispose();
  if(ny)archGeo.dispose();
- // Set these off travel lanes and out of crossing sight lines.
- if(ny){
-   for(const [x,z] of[[-11.2,109],[11.2,131]]){
-
-     const dx=x<0?1.15:-1.15;
-     b(root,iron,x+dx/2,6.31,z,1.2,.12,.13);
-     b(root,0xe0a13d,x+dx,5.84,z,.47,1.13,.42);
-     for(const [i,c] of[0xa95042,0xc08032,0x3f8761].entries()){
-       const lens=cyl(root,c,x+dx,6.21-i*.37,z-.234,.25,.075);
-       lens.rotation.x=Math.PI/2;
-     }
-   }
-   // Multi-layered setbacks rise above the old roof line toward downtown.
-   for(const [x,z,h] of [[-33,217,32],[30,217,40],[-19,217,43],[16,217,29]]){
-      b(root,roof,x,h/2,z,13,h,12);b(root,blueGlass,x,h+3,z,9,6,8);b(root,trim,x,h+8,z,5,4,5);
-      for(let f=4;f<h-2;f+=4)b(root,blueGlass,x,f,z-6.02,12.9,.95,.045);
-   }
- }else{
-   for(let [x,z] of[[-11.2,109],[11.2,131],[-11.2,155]]){
-     const wall=x; x-=Math.sign(x)*1.12;
-     b(root,iron,(x+wall)/2,5.03,z,1.28,.12,.13);
-     b(root,glass,x,5.34,z,.49,.58,.49);
-     b(root,iron,x,5.06,z,.58,.13,.58);
-     meshes.shape(root,'cone',iron,[x,5.79,z],[.64,.39,.64]);
-   }
-   // Secondary rail arches seen beyond the traffic corridor, not drivable obstacles.
-   for(const side of[-1,1])for(let i=0;i<4;i++){
-     const x=side*(15+i*6.1),z=215;
-     b(root,brick,x,3.65,z,6.1,7.3,1.5);
-     b(root,roof,x,7.36,z,6.1,.23,1.71);
-     b(root,iron,x,2.62,z-.77,4.84,4.33,.055);
-     const a=meshes.custom(root,archGeo,trim);a.position.set(x,4.72,z-.79);a.rotation.y=Math.PI;a.scale.set(2.43,2.03,1);
-   }
+ // Multi-layered setbacks rise beyond the southern bound. Lamps and
+ // traffic signals are attached to the new route graph, not pre-set XYZs.
+ if(ny)for(const [x,z,h] of [[-33,217,32],[30,217,40],[-19,217,43],[16,217,29]]){
+    b(root,roof,x,h/2,z,13,h,12);b(root,blueGlass,x,h+3,z,9,6,8);b(root,trim,x,h+8,z,5,4,5);
+    for(let f=4;f<h-2;f+=4)b(root,blueGlass,x,f,z-6.02,12.9,.95,.045);
  }
 }

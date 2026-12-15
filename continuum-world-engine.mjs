@@ -1,4 +1,6 @@
 import {hasCityDrive, cityBay, makeDrive, advanceDrive, dismount, containsCar, canEnterCar} from './continuum-world-drive.mjs';
+import {makeStreetLife} from './continuum-world-dailylife.mjs';
+import {registerCityGround} from './continuum-world-ground.mjs';
 import {worldNavigation} from './continuum-world-model.mjs';
 import {makeCitySkyBackdrops} from './continuum-world-city-sky.mjs';
 import {worldCatalog} from './continuum-world-catalog.mjs';
@@ -46,7 +48,7 @@ export function preloadWorldInterior(){
 
 // Fetch the next scene module while account/companion requests are still running.
 export function preloadWorldScene(language,scene){
- return language!=='ja'?(isOutdoorScene(scene)?import('./continuum-world-international-scenes.mjs'):import('./continuum-world-city-interiors.mjs')):!isOutdoorScene(scene)?preloadWorldInterior():scene==='osaka'?import('./continuum-world-osaka.mjs'):import('./continuum-world-shibuya.mjs');
+ return language!=='ja'?(isOutdoorScene(scene)?import('./continuum-world-international-scenes.mjs'):import('./continuum-world-city-interiors.mjs')):!isOutdoorScene(scene)?preloadWorldInterior():scene==='osaka'?import('./continuum-world-osaka.mjs'):import('./continuum-world-quarter.mjs');
 }
 
 export async function createWorldEngine(
@@ -99,41 +101,28 @@ export async function createWorldEngine(
           meshes,
         )
       : initial.scene==='osaka' ? (await import('./continuum-world-osaka.mjs')).makeOsakaWorld(meshes) : makeOutdoorWorld(meshes);
-    if(language==='ja'&&!indoor){
-      const [{makeJapanSkyline},{createJapanDayShade}]=await Promise.all([
-        import('./continuum-world-japan-skyline.mjs'),import('./continuum-world-japan-daylight.mjs')
+    if(car){
+      const [{makeQuarter},{createJapanDayShade},{makeJapanSkyline}]=await Promise.all([
+        import('./continuum-world-quarter.mjs'),import('./continuum-world-japan-daylight.mjs'),import('./continuum-world-japan-skyline.mjs')
       ]);
       if(!signal.aborted){
-        japanSkyline=makeJapanSkyline(osaka);
-        japanDayShade=createJapanDayShade(osaka);
-      }
-    }
-    if(car&&language!=='ja'){
-      const [{makeShibuya},{createJapanDayShade},{makeJapanSkyline}]=await Promise.all([
-        import('./continuum-world-shibuya.mjs'),import('./continuum-world-japan-daylight.mjs'),import('./continuum-world-japan-skyline.mjs')
-      ]);
-      if(!signal.aborted){
-        south=makeShibuya(meshes,makeWorldPerson,environment.userData.streetProfile);
         const profile=environment.userData.streetProfile;
-        japanSkyline=makeJapanSkyline(false,profile);
-        japanSkyline.root.scale.y=profile.height;
-        japanDayShade=createJapanDayShade(false,profile);
+        const canal=navigation.plan.district==='osaka';
+        south=makeQuarter(meshes,makeWorldPerson,navigation,environment);
+        japanSkyline=makeJapanSkyline(canal,profile);
+        if(profile)japanSkyline.root.scale.y=profile.height;
+        japanDayShade=createJapanDayShade(canal,profile,navigation.plan);
+        registerCityGround(navigation.plan,environment,south.root);
       }
-    }else if(car&&osaka){
-      const {makeFleet}=await import('./continuum-world-fleet.mjs');
-      if(!signal.aborted)south=makeFleet(meshes,true);
-    }else if(car){
-      const {makeShibuya}=await import('./continuum-world-shibuya.mjs');
-      if(!signal.aborted)south=makeShibuya(meshes,makeWorldPerson);
     }
   } catch (error) {
-    japanSkyline?.dispose(); japanDayShade?.dispose();
+    south?.dispose();japanSkyline?.dispose(); japanDayShade?.dispose();
     if(!session){renderer.dispose();canvas.remove();}
     meshes.dispose();
     throw error;
   }
   if (signal.aborted) {
-    japanSkyline?.dispose(); japanDayShade?.dispose();
+    south?.dispose();japanSkyline?.dispose(); japanDayShade?.dispose();
     if(!session){renderer.dispose();canvas.remove();}
     meshes.dispose();
     return null;
@@ -142,7 +131,15 @@ export async function createWorldEngine(
   if(japanSkyline)scene.add(japanSkyline.root);
   if(japanDayShade)scene.add(japanDayShade.mesh);
   if(south)scene.add(south.root);
-  host.dataset.worldVehicle=environment.userData.vehicleModel||'';
+  const streetLife=south?makeStreetLife({
+    plan:navigation.plan,sidewalkPairs:south.sidewalkPairs,stops:south.stops,
+    navigation,physical:meshes.physical,mobile:host.clientWidth<700,
+  }):null;
+  if(streetLife)scene.add(streetLife.root);
+  host.dataset.worldVehicle=south?.vehicleModel||environment.userData.vehicleModel||'';
+  host.dataset.worldPlan=navigation.plan?.district||'';
+  host.dataset.worldStreets=String(navigation.plan?.roads.length||0);
+  host.dataset.worldBuildings=String((navigation.plan?.lots.length||0)+(navigation.plan?.blocks.length||0));
   host.dataset.worldDesign=environment.userData.cityDesign||"japan-original";
   host.dataset.worldArchitecture=environment.userData.cityArchitecture||"japan-original";
   host.dataset.worldStreet=environment.userData.streetProgram||"interior";
@@ -174,7 +171,7 @@ export async function createWorldEngine(
   const pedestrians=indoor?[]:Array.from({length:meshes.physical?4:2},(_,i)=>{
     const actor=makeWorldPerson(meshes,{npc:true,color:[0x6b7280,0xc1b2a0,0x426065,0x907275][i]});
     actor.color=[0x6b7280,0xc1b2a0,0x426065,0x907275][i];actor.variant=i%2?'traveller':'resident';
-    scene.add(actor.root);return makeTokyoPedestrian(actor,i,initial.scene);
+    scene.add(actor.root);return makeTokyoPedestrian(actor,i,initial.scene,navigation);
   });
   const customers=indoor?Array.from({length:meshes.physical?2:1},(_,i)=>{const actor=makeWorldPerson(meshes,{npc:true,color:i?0x7f8b71:0xb5a189});actor.color=i?0x7f8b71:0xb5a189;actor.variant=i?'resident':'traveller';const routine=customerRoute(actor,i,initial.scene);if(routine)scene.add(actor.root);return routine;}).filter(Boolean):[];
   const life=makeWorldLife(initial.scene,meshes,{localTraffic:!car,quality:options().quality,city:world.city(initial.scene)?.id});scene.add(life.root);
@@ -213,7 +210,8 @@ export async function createWorldEngine(
   sun.shadow.autoUpdate = false;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  scene.add(hemisphere, sun);
+  scene.add(hemisphere, sun, sun.target);
+  let shadowX=0,shadowZ=0;
   const fill = new THREE.PointLight(0xffe7cb, indoor ? 18 : 0, 22, 1.5);
   fill.position.set(0, indoor && language==="ja" && (convenienceStore || initial.scene==="tokyo_cafe") ? 3.48 : 4, .45);
   fill.visible = indoor;
@@ -282,9 +280,10 @@ export async function createWorldEngine(
     desiredCamera = new THREE.Vector3();
   const nearCar=()=>car && canEnterCar(car,position,(a,b)=>clearWorldSegment(navigation,a,b,.18));
   const streetPeople=()=>[...pedestrians.filter(p=>p.actor.root.visible).map(p=>p.actor.root.position),...npcs.map(p=>p.root.position)];
-  const hazards=()=>[...south.hazards(),...streetPeople()];
+  const trafficPeople=()=>[...streetPeople(),...(streetLife?.hazards()||[])];
+  const hazards=()=>[...south.hazards(),...trafficPeople()];
   const parking=()=>car?{parkedCar:{x:car.x,z:car.z,yaw:car.yaw}}:{};
-  const exitPoint=()=>dismount(car,p=>isWorldWalkable(navigation,p)&&clearWorldSegment(navigation,car,p),hazards());
+  const exitPoint=()=>dismount(car,p=>isWorldWalkable(navigation,p)&&clearWorldSegment(navigation,car,p),hazards(),clearDrive.onRoad);
   if(car&&hazards().some(p=>containsCar(car,p,p.radius??.65)))Object.assign(car,makeDrive(null,clearDrive,cityBay(language,initial.scene)));
   if(car&&containsCar(car,position)){
     position=exitPoint()||position;
@@ -566,7 +565,7 @@ export async function createWorldEngine(
     customers.forEach(c=>c.update(dt,walkTime,reduced,[position,companionPosition]));
     life.update(dt,walkTime,{...settings,localHour,reduced,fps,position,companion:companionPosition});
     const wet=life.root.userData.weather==='rain';
-    south?.update(dt,walkTime,reduced,car,position,wet,quietHours,travel,streetPeople(),clearDrive);
+    south?.update(dt,walkTime,reduced,car,position,wet,quietHours,travel,trafficPeople());
     meshes.updateWeather(dt,reduced,wet);
     host.dataset.weather=life.root.userData.weather;host.dataset.customers=String(customers.length);host.dataset.traffic=String(south?south.count:life.root.userData.traffic);
     for (const [npcIndex,npc] of npcs.entries()) {
@@ -582,12 +581,14 @@ export async function createWorldEngine(
     cameraYaw+=turn*(reduced?1:1-Math.exp(-dt/.07));
     cameraPitch+=(pitch-cameraPitch)*(reduced?1:1-Math.exp(-dt/.07));
     const night=quietHours;
-    if(south&&(!osaka||language!=='ja')){
+    if(south){
       const nearAsahi=position.z<174;
       // The legacy scene is behind the learner as they head to the south side.
       // Keep it when looking back; avoid drawing its many pooled skinned rigs.
       const originalVisible=nearAsahi&&(position.z<69||Math.cos(cameraYaw)>-.36);
-      environment.visible=originalVisible;
+      // The river and skyline must not blink out when looking past the
+      // original room boundary. Background scenery can extend the full map.
+      environment.visible=true;
       for(const actor of npcs)actor.root.visible=originalVisible;
       for(const pedestrian of pedestrians)if(!originalVisible)pedestrian.actor.root.visible=false;
     }
@@ -618,6 +619,17 @@ export async function createWorldEngine(
       dayShadows.forEach((shadow) => (shadow.visible = !night));
     }
     updateTokyoNeon(nightMaterials,walkTime,night,reduced);
+    // Follow the active quarter with one bounded shadow map. Reuse it
+    // between ten-metre cells instead of baking the entire city per frame.
+    if(!indoor&&sun.castShadow&&!night){
+      const sx=Math.round(position.x/10)*10,sz=Math.round(position.z/10)*10;
+      if(sx!==shadowX||sz!==shadowZ){
+        shadowX=sx;shadowZ=sz;
+        sun.position.x=sx-25;sun.position.z=sz+18;
+        sun.target.position.set(sx,0,sz);
+        sun.target.updateMatrixWorld(true);sun.shadow.needsUpdate=true;
+      }
+    }
     // Re-rank only after movement. Fade the outermost lamps near the
     // selection boundary so a change of neighbours doesn't flash the road.
     if(lamps.length && (night!==lampsActive || (night &&
@@ -640,21 +652,23 @@ export async function createWorldEngine(
     const destination = worldDestinationPoint(settings.destination);
     marker.visible = beacon.visible = !indoor && !!destination;
     if (destination) {
-      marker.position.set(destination.x, 0.11, destination.z);
+      const ground=worldFloorHeight(navigation,destination);
+      marker.position.set(destination.x, ground+.11, destination.z);
       beacon.position.set(
         destination.x,
-        2.8 + (reduced ? 0 : Math.sin(walkTime * 2) * 0.12),
+        ground + 2.8 + (reduced ? 0 : Math.sin(walkTime * 2) * 0.12),
         destination.z,
       );
     }
     // Lift the look target for upward views while keeping the camera above paving.
     const lookLift=Math.max(0,.05-cameraPitch)*(indoor?5.8:4.6);
-    cameraTarget.set(position.x, 1.25+lookLift, position.z);
+    const footHeight=worldFloorHeight(navigation,position);
+    cameraTarget.set(position.x,footHeight+1.25+lookLift,position.z);
     const distanceCamera = car?.driving ? 7.55 : indoor ? 5.8 : 4.6;
-    if(car?.driving)cameraTarget.y=1.42;
+    if(car?.driving)cameraTarget.y=footHeight+1.42;
     desiredCamera.set(
       position.x + Math.sin(cameraYaw) * distanceCamera,
-      car?.driving?3.86:1.25 + Math.sin(Math.max(.05,cameraPitch)) * distanceCamera,
+      footHeight+(car?.driving?3.86:1.25+Math.sin(Math.max(.05,cameraPitch))*distanceCamera),
       position.z + Math.cos(cameraYaw) * distanceCamera,
     );
     // Detailed rooms have a ceiling. Keep the boom inside even at maximum tilt.
@@ -684,6 +698,12 @@ export async function createWorldEngine(
     if(reduced||!draws)easedAim.copy(cameraTarget);
     else easedAim.lerp(cameraTarget,1-Math.exp(-dt/(talking ? .095:.045)));
     camera.lookAt(easedAim);
+    if(streetLife){
+      streetLife.update(dt,walkTime,{position,companion:companionPosition,car,
+        people:streetPeople(),vehicles:south.hazards(),
+        hour:hourForCrowd,wet,reduced,camera});
+      host.dataset.streetLife=streetLife.report();
+    }
     if(!paint)return;
     const started = performance.now();
     renderer.render(scene, camera);
@@ -796,6 +816,7 @@ export async function createWorldEngine(
       sun.shadow.dispose();
       people.dispose();
       life.dispose();
+      streetLife?.dispose();
       south?.dispose();
       japanSkyline?.dispose(); japanDayShade?.dispose();
       meshes.dispose();

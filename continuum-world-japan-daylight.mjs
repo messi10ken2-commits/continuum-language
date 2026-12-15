@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {tokyoLots} from './continuum-world-drive.mjs';
+import {cityPlan} from './continuum-world-layout.mjs';
 
 const cross=(a,b,c)=>(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x);
 function hull(points){
@@ -31,26 +31,35 @@ function clip(poly,axis,edge,sign){
 
 // Direction matches the world sun at (-25,23,18) in Tokyo and (-25,27,18) in Osaka. Shorter effective
 // heights avoid piling shadows from three closely spaced stylized towers.
-export function japanShadeFootprints(osaka,profile){
+export function japanShadeFootprints(osaka,profile,plan){
  const sunY=osaka?27:23;
- const lots=osaka?[-1,1].flatMap(side=>[-17,-5,16].map(z=>({
+ if(!osaka&&!plan)plan=cityPlan('ja','outdoors');
+ const legacy=osaka?[-1,1].flatMap(side=>[-17,-5,16].map(z=>({
   x:side*15,z,width:8,depth:7,height:9,bank:side
- }))):tokyoLots.filter(p=>Math.abs(p.x)!==29).map(p=>({...p,height:[18,13,24][p.variant]*(profile?.height??1)}));
- if(profile)lots.push(...profile.core);
+ }))):[];
+ // A geometric shadow must originate at the rendered footprint, including
+ // rotated frontage and the open space at bridgeheads, not the former grid.
+ const lots=plan?[
+  ...(osaka?legacy:[]),
+  ...[...plan.lots,...(plan.blocks||[]).filter(b=>!b.open&&!b.auto)].map(p=>({
+   ...p,bank:osaka?Math.sign(p.x):undefined,
+  })),
+ ]:legacy;
+ if(profile?.core)lots.push(...profile.core);
  return lots.map(p=>{
-  const points=[];
+  const points=[],c=Math.cos(p.turn||0),s=Math.sin(p.turn||0);
   for(const dx of [-p.width/2,p.width/2])for(const dz of [-p.depth/2,p.depth/2])
-   for(const h of [0,p.height])points.push({x:p.x+dx+h*25/sunY,z:p.z+dz-h*18/sunY});
+   for(const h of [0,p.height])points.push({x:p.x+c*dx+s*dz+h*25/sunY,z:p.z-s*dx+c*dz-h*18/sunY});
   return {bank:p.bank,points:hull(points)};
  });
 }
 
 // Static, soft-edged ground contact only: no new light or shadow map on mobile.
-export function createJapanDayShade(osaka,profile){
+export function createJapanDayShade(osaka,profile,plan){
  const positions=[],colors=[];
  const vertex=(p,a)=>{positions.push(p.x,profile&&p.z<34?.082:.053,p.z);colors.push(1,1,1,a);};
  const alpha=osaka?.125:.215;
- for(const {bank,points} of japanShadeFootprints(osaka,profile)){
+ for(const {bank,points} of japanShadeFootprints(osaka,profile,plan)){
   const mx=points.reduce((n,p)=>n+p.x,0)/points.length,mz=points.reduce((n,p)=>n+p.z,0)/points.length;
   const outer=points.map(({x,z})=>({x:x+(x-mx)*.065,z:z+(z-mz)*.065}));
   const triangle=(a,aa,b,ba,c,ca)=>{

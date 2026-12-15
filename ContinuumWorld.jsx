@@ -1,4 +1,5 @@
-import {roads, scramble, hasCityDrive} from './continuum-world-drive.mjs';
+import {lotCorners} from './continuum-world-parcels.mjs';
+import {hasCityDrive} from './continuum-world-drive.mjs';
 import {worldCatalog} from './continuum-world-catalog.mjs';
 import {worldRequestFor} from './continuum-world-request.mjs';
 import {worldRailRoutes} from './continuum-world-transit.mjs';
@@ -158,31 +159,49 @@ function WorldMinimap({ snapshot, language }) {
       h = 144;
     const px = (x) => ((x - bounds.minX) / (bounds.maxX - bounds.minX)) * w,
       pz = (z) => ((z - bounds.minZ) / (bounds.maxZ - bounds.minZ)) * h;
+    ctx.setTransform(2,0,0,2,0,0);
     ctx.fillStyle = "#ede1ca";
     ctx.fillRect(0, 0, w, h);
-    if(map!==worldScenes[snapshot.scene]){
-      ctx.fillStyle='#879598';
-      for(const r of roads)ctx.fillRect(px(r.x-r.width/2),pz(r.z-r.depth/2),r.width*w/(bounds.maxX-bounds.minX),r.depth*h/(bounds.maxZ-bounds.minZ));
-      ctx.fillStyle='#f6edcf';ctx.fillRect(px(scramble.x)-3,pz(scramble.z)-3,6,6);
-    }
-    if(snapshot.parkedCar&&!snapshot.driving){
-        ctx.fillStyle='#a12434';
-        ctx.fillRect(px(snapshot.parkedCar.x)-3,pz(snapshot.parkedCar.z)-3,6,6);
+    const polygon=o=>{
+      ctx.beginPath();
+      for(const [i,p] of lotCorners(o).entries()){
+        if(i===0)ctx.moveTo(px(p.x),pz(p.z));else ctx.lineTo(px(p.x),pz(p.z));
+      }
+      ctx.closePath();ctx.fill();
+    };
+    if(map.plan){
+      const plan=map.plan;
+      ctx.fillStyle='#6097aa';
+      if(plan.district==='osaka')polygon({x:0,z:0,width:8,depth:50});
+      for(const river of plan.water)polygon(river);
+      ctx.fillStyle='#f6edcf';
+      for(const deck of plan.bridges)polygon(deck);
+      // The legacy doorstep/station court is retained; beyond it the map
+      // follows the same polylines as traffic, kerbs and collision tests.
+      const roads=plan.district==='osaka'?[{width:7.5,points:[[-25,0],[25,0]]}]:
+        [{width:8,points:[[0,plan.scene==='osaka'?4:-26],[0,34]]}];
+      ctx.save();
+      ctx.translate(px(0),pz(0));ctx.scale(w/(bounds.maxX-bounds.minX),h/(bounds.maxZ-bounds.minZ));
+      ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#879598';
+      for(const r of [...roads,...plan.roads]){
+        ctx.lineWidth=r.width;ctx.beginPath();
+        for(const [i,[x,z]] of r.points.entries()){if(i===0)ctx.moveTo(x,z);else ctx.lineTo(x,z);}
+        ctx.stroke();
+      }
+      ctx.restore();
     }
     ctx.fillStyle = "#7f9691";
     for (const o of map.obstacles) {
+      if(o.edge||o.kind==='tree'||o.kind==='light')continue;
       if (o.type === "ellipse") {
         ctx.beginPath();
         ctx.ellipse(px(o.x), pz(o.z), o.rx/(bounds.maxX-bounds.minX)*w, o.rz/(bounds.maxZ-bounds.minZ)*h, 0, 0, Math.PI*2);
         ctx.fill();
-        continue;
-      }
-      ctx.fillRect(
-        px(o.x - o.width / 2),
-        pz(o.z - o.depth / 2),
-        (o.width / (bounds.maxX - bounds.minX)) * w,
-        (o.depth / (bounds.maxZ - bounds.minZ)) * h,
-      );
+      }else if(!map.plan||map.plan.district!=='osaka'||o.x!==0||Math.abs(o.z)!==14.5)polygon(o);
+    }
+    if(snapshot.parkedCar&&!snapshot.driving){
+      ctx.fillStyle='#a12434';
+      ctx.fillRect(px(snapshot.parkedCar.x)-3,pz(snapshot.parkedCar.z)-3,6,6);
     }
     if (isOutdoorScene(snapshot.scene))
       for (const location of worldCatalog(language).locations.filter(l=>(l.district||'tokyo')===districtForScene(snapshot.scene))) {
@@ -213,8 +232,8 @@ function WorldMinimap({ snapshot, language }) {
   return (
     <canvas
       ref={ref}
-      width={144}
-      height={144}
+      width={288}
+      height={288}
       className="cw-minimap"
       role="img"
       aria-label={t("World minimap")}

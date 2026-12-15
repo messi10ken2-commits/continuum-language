@@ -1,4 +1,6 @@
+import {makeThames} from './continuum-world-en-thames.mjs';
 import * as THREE from 'three';
+import {barcelonaCourt} from './continuum-world-plan-es.mjs';
 import {cityCraft,makeCityBuilding} from './continuum-world-city-craft.mjs';
 // Compressed city panoramas, authored outside the existing walkable boundary.
 // Small street furnishings stay inside the two solid, planted medians.
@@ -14,33 +16,14 @@ export function makeDistrictLandmarks(root,meshes,city){
  function columns(x,z,w,h,count,paint=stone){for(let i=0;i<count;i++){const xx=x-w/2+w*i/(count-1);b(paint,[xx,h/2,z],[.35,h,.5]);b(paint,[xx,h,z],[.7,.28,.8]);}}
  function clock(x,y,z,r){const face=c.c(c.glow,[x,y,z],[r,.1,r]);face.rotation.x=Math.PI/2;for(let n=0;n<12;n++){const a=n*Math.PI/6;const tick=b(0x334345,[x+Math.sin(a)*r*.8,y+Math.cos(a)*r*.8,z+.07],[.07,.2,.04]);tick.rotation.z=-a;}bar(0x334345,[x,y,z+.12],[x+.6*r,y+.2*r,z+.12],.09);bar(0x334345,[x,y,z+.13],[x-.15*r,y+.65*r,z+.13],.065);}
  if(city.id==='london'){
-  named(b(stone,[0,5.8,-47],[35,11.6,7]),'westminster-palace');
-  for(let x=-16;x<=16;x+=2){window(x,6,-43.44,.8,4);b(stone,[x,10,-43.1],[.24,4,.6]);cone(0x68776c,[x,13,-43.1],[.45,2,.45]);}
-  for(const x of[-16,16]){b(stone,[x,7,-47],[3,14,5]);cone(0x596c64,[x,16,-47],[2.2,4,2.2]);}
-  named(b(stone,[0,10,-41],[4.8,20,4.8]),'elizabeth-tower');
-  for(const y of[2,6,10,14,18])b(0xa89977,[0,y,-41],[5,.23,5]);
-  for(const x of[-1.8,1.8])b(stone,[x,12,-38.47],[.35,23,.4]);
-  clock(0,18,-38.5,1.6);b(0x56675d,[0,21.3,-41],[4.6,1,4.6]);cone(0x56675d,[0,24,-41],[3.4,5,3.4]);bar(0xb3a165,[0,26,-41],[0,28,-41],.1);
-  deepenVista();const riverStart=root.children.length;
-  // Eye: an open wheel with individual capsules, not a solid billboard.
-  const wheel=new THREE.Group();wheel.name='london-eye';wheel.position.set(-19,14,43);root.add(wheel);
-  const eyeLight=meshes.special('eye-architectural-light',{color:0xd1d7d0,emissive:0x799fc8,emissiveIntensity:.04});eyeLight.userData.tokyoNight={day:.04,night:.8};
-  const ring=meshes.custom(wheel,new THREE.TorusGeometry(12,.16,6,64),eyeLight);ring.name='eye-rim';
-  for(let i=0;i<24;i++){const a=i*Math.PI/12,x=Math.cos(a)*12,y=Math.sin(a)*12;const spoke=meshes.shape(wheel,'box',0xa2b6b2,[x/2,y/2,0],[.035,12,.035]);spoke.rotation.z=a-Math.PI/2;meshes.shape(wheel,'sphere',0x72959c,[x,y,0],[.75,.5,.4]);}
-  b(stone,[-19,-.3,43],[15,.6,6]);
-  bar(0xd2d6ce,[-24,0,44],[-19,14,43],.5);bar(0xd2d6ce,[-13,0,44],[-19,14,43],.5);
-  // Keep the rotating assembly separate from static material batches.
-  meshes.batch(wheel);wheel.traverse(o=>o.userData.worldBatch=false);
-  root.userData.updateWorldDistrict=(dt,time,reduced)=>{if(!reduced)wheel.rotation.z=time*.015;};
-  named(b(0x81958e,[19,4.2,45],[34,.6,6]),'tower-bridge');
-  for(const x of[8,30]){b(stone,[x,-.35,45],[6,.7,7]);b(stone,[x,8,45],[4,16,5]);window(x,10,47.55,1.4,4);for(const dx of[-1.6,1.6])cone(0x63766c,[x+dx,18,45],[1.1,4,1.1]);}
-  b(0x85a6a9,[19,13.8,45],[23,.65,2]);for(const x of[8,30])for(const end of[-1,1])bar(0x8db3b4,[x,14,45],[x+end*12,4.5,45],.16);
-  for(const o of root.children.slice(riverStart))o.position.z+=35;
-  // Red kiosk and telephone box occupy the blocked median.
+  makeThames(root,meshes,THREE,c);
+  // Both kiosks occupy the raised, blocked median, not the car approach.
+  const medianStart=root.children.length;
   named(b(0xa5362c,[-2.4,1.5,-10],[1.15,3,1.15]),'red-telephone-box');
   for(const x of[-2.65,-2.15])for(const y of[.6,1.3,2])window(x,y,-9.4,.36,.48);
   b(0xa5362c,[-2.4,3.1,-10],[1.35,.22,1.35]);meshes.sign(root,'TELEPHONE',[-2.4,2.65,-9.37],1,'#7e2924');
-  kiosk(c,'BOOKS & FLOWERS',1.2,13,0x405b4e);
+  kiosk(c,'BOOKS & FLOWERS',1.2,-18.6,0x405b4e);
+  for(const part of root.children.slice(medianStart))part.position.y+=.36;
  }else if(city.id==='barcelona'){
   // Sagrada Família: portal façade, rose, perforated bell towers, central cross.
   named(b(stone,[0,5,-44],[20,10,8]),'sagrada-familia');
@@ -67,11 +50,49 @@ export function makeDistrictLandmarks(root,meshes,city){
 
   bar(0xe0d2aa,[-1.2,33,-47],[1.2,33,-47],.3);bar(0xe0d2aa,[0,31.5,-47],[0,34.4,-47],.3);
   deepenVista();
-  // Market canopy and Modernista mosaic court frame the street.
-  named(b(0x54726b,[-22,8,30],[17,.3,9]),'boqueria-market');
-  for(const x of[-29,-22,-15]){arch(x,6.5,25.2,3.3,0x3a625b);for(const side of[-1,1])b(0x3a625b,[x+side*3.3,3.2,25.2],[.2,6.4,.2]);}
-  const marketSign=meshes.sign(root,'MERCAT · FLORS I FRUITA',[-22,10.8,25],10,'#3e5a48','#faf4e5',{height:.8});marketSign.rotation.y=Math.PI;marketSign.name='market-fascia';for(const x of[-28,-16])b(0x3a625b,[x,9.4,27],[.09,2.8,.09]);
-  for(let i=0;i<15;i++){const a=(i/14-.5)*Math.PI,x=Math.sin(a)*2.6,z=14+Math.cos(a)*2.6;const bench=b([0x478f9b,0xe1c377,0xc57a58,0x689863][i%4],[x,.65,z],[.7,.36,.8]);bench.rotation.y=a;b(c.tile,[x,1,z],[.65,.6,.22]).rotation.y=a;}
+  // A continuous iron truss ties each of the three market arches to the roof.
+  // The market backs onto the existing edge beyond the walkable courtyard.
+  const green=0x36574f;
+  named(b(green,[-22,6.46,29.55],[20.95,.24,8.76]),'boqueria-market');
+  b(c.glass,[-22,3.29,33.49],[20.66,6.34,.31]);
+  for(let x=-32;x<=-12;x+=2)b(green,[x,3.22,33.24],[.14,6.44,.18]);
+  for(const x of[-29,-22,-15]){
+   arch(x,6.5,25.2,3.3,green);
+   for(const side of[-1,1]){
+    b(green,[x+side*3.3,3.25,25.2],[.24,6.5,.24]);
+    b(green,[x+side*3.3,3.25,33.57],[.24,6.5,.24]);
+    for(const y of[.41,5.9,6.32])b(green,[x+side*3.3,y,25.2],[.37,.24,.4]);
+    const roof=b(0x587369,[x+side*1.75,8.33,29.9],[5.1,.14,7.9]);
+    roof.rotation.z=-side*.807;
+    for(const z of[25.33,29.64,33.73])bar(green,[x,10.16,z],[x+side*3.52,6.49,z],.18);
+    for(let i=0;i<3;i++){
+     const px=x+side*(.45+i*.88);
+     b(green,[px,7.1,25.27],[.075,1.3,.09]);
+     b(0x9a6544,[px,.91,26.24],[.84,.64,.83]);
+     b([0xc48e39,0x77954d,0xb55235][i],[px,1.31,26.24],[.76,.17,.67]);
+    }
+   }
+   b(green,[x,10.18,29.55],[.24,.18,8.65]);
+   b(c.glow,[x,5.93,26.45],[2.83,.11,.37]);
+  }
+  for(const x of[-26.62,-17.38])b(green,[x,8.63,25.11],[.13,4.36,.13]);
+  b(green,[-22,10.72,25.05],[10.35,1,.2]);
+  const marketSign=meshes.sign(root,'MERCAT · FLORS I FRUITA',[-22,10.72,24.9],10,'#3e5a48','#faf4e5',{height:.8});
+  marketSign.rotation.y=Math.PI;marketSign.name='market-fascia';
+  // Trencadís seating faces the flower stalls, on the west pedestrian court.
+  // The seat, back, supports, pots and collision footprints share one survey.
+  for(const [i,{x,z,turn}] of barcelonaCourt.seats.entries()){
+   const dx=Math.sin(turn),dz=Math.cos(turn);
+   const seat=b([0x478f9b,0xe1c377,0xc57a58,0x689863][i%4],[x,.43,z],[.69,.24,.8]);
+   seat.rotation.y=turn;seat.name='mercat-mosaic-seat';
+   b(c.tile,[x+dx*.285,.85,z+dz*.285],[.65,.66,.2]).rotation.y=turn;
+   b(stone,[x,.19,z],[.6,.33,.46]).rotation.y=turn;
+  }
+  for(const {x,z} of barcelonaCourt.pots){
+   c.c(0xb57c55,[x,.5,z],[.42,.9,.42]);c.c(0xd98965,[x,.91,z],[.49,.14,.49]);
+   c.ball(0x4e7b4c,[x,1.42,z],[.75,.7,.75]);
+   for(let j=0;j<5;j++)c.ball(0xdb9e4a,[x+Math.cos(j*2)*.61,1.41+.34*Math.sin(4*j),z+Math.sin(j*2)*.61],[.095,.096,.09]);
+  }
   // Arc de Triomf closes the reverse vista instead of exposing an empty map edge.
   const archBrick=meshes.special('barcelona-triumphal-brick',{map:c.brick.map,color:0xe4a078,roughness:.9,emissive:0xa86440,emissiveIntensity:0});archBrick.userData.tokyoNight={day:0,night:.15};
   const outline=new THREE.Shape();outline.moveTo(-6,0);outline.lineTo(6,0);outline.lineTo(6,14);outline.lineTo(-6,14);outline.closePath();
@@ -82,8 +103,7 @@ export function makeDistrictLandmarks(root,meshes,city){
   for(const x of[-4.8,4.8]){b(stone,[x,.5,65.5],[2.8,1,3.7]);b(archBrick,[x,6,63.78],[.6,11,.3]);c.ball(stone,[x,10.9,63.6],[.65,.65,.1]);for(const z of[64.2,66.8]){c.c(archBrick,[x,15.2,z],[.65,2,.65]);c.c(stone,[x,16.3,z],[.85,.25,.85]);cone(archBrick,[x,17.2,z],[.8,1.6,.8]);}}
   for(let x=-4;x<=4;x+=1)c.ball(stone,[x,12.7,63.7],[.32,.23,.08]);
   const archTitle=meshes.sign(root,'BARCELONA',[0,11.4,63.7],5.7,'#985e45','#faf4e5',{height:.7});archTitle.rotation.y=Math.PI;
-  kiosk(c,'FLORS · RAMBLA',0,-13,0x497d65);
-  for(const x of[-1.6,1.6]){c.c(0xb57c55,[x,.5,8],[.42,.9,.42]);c.ball(0x4e7b4c,[x,1.4,8],[.8,.7,.8]);}
+  kiosk(c,'FLORS · RAMBLA',0,-11,0x497d65);
  }else if(city.id==='lisboa'){
   // Praça do Comércio: yellow arcades and an open triumphal arch in the vista.
   for(const x of[-14,14]){named(b(0xd6ad50,[x,6,-44],[18,12,7]),'comercio-frontage');b(stone,[x,3.6,-40.4],[18,.5,.6]);for(let dx=-7;dx<=7;dx+=3.5){window(x+dx,8,-40.44,1.3,2.5);window(x+dx,2,-40.44,2.3,3);arch(x+dx,3,-40.28,1.15,stone);}}
@@ -97,12 +117,9 @@ export function makeDistrictLandmarks(root,meshes,city){
   for(const x of[-27,-22,-17])arch(x,4.1,30.4,1.3,stone);
   for(const x of[-25.5,-18.5])for(const z of[35.5,42.5]){c.c(stone,[x,13,z],[.7,5,.7]);cone(0x97937c,[x,16,z],[.9,1,.9]);}
   for(let x=-25;x<=-19;x+=1)b(stone,[x,14.6,35.4],[.5,1,.6]);for(const y of[6,10])for(const x of[-24,-20])window(x,y,35.44,1,1.8);
-  named(b(0xa65543,[13,7,55],[66,.6,4]),'tagus-suspension-bridge');
-  for(const x of[-5,31]){b(stone,[x,-.4,55],[2,.8,5]);for(const z of[53.2,56.8])b(0xa65543,[x,14,z],[.6,28,.6]);for(const y of[8,17,24])b(0xa65543,[x,y,55],[.5,.5,4]);}
-  const suspensionHeight=x=>x< -5?8+(x+18)/13*19:x<=31?10+17*((x-13)/18)**2:27-(x-31)/14*19;
-  for(const z of[53.2,56.8])for(let x=-18;x<44;x+=2){const h=suspensionHeight(x);bar(0xa65543,[x,7.3,z],[x,h,z],.045);bar(0xa65543,[x,h,z],[x+2,suspensionHeight(x+2),z],.09);}
-  for(const o of root.children.slice(riverStart))o.position.z+=35;
-  kiosk(c,'QUIOSQUE · CAFÉ',0,12,0x397b68);
+  // Belém geometry sits off the new west bank approach; the bridge is owned by the plan.
+  for(const o of root.children.slice(riverStart)){o.position.x-=56;o.position.z+=112;}
+  kiosk(c,'QUIOSQUE · CAFÉ',-18,12,0x397b68);
   for(let n=0;n<7;n++)b(c.tile,[0,.12+n*.12,-18-n*.6],[5,.24+n*.24,.7]);
   for(const x of[-2,2])bar(d.metal,[x,1,-18],[x,2,-22],.06);
  }

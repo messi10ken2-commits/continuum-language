@@ -1,0 +1,138 @@
+// Independently authored, compressed playable layouts; no copied map, building mesh, or photographic texture.
+// Paulista/Trianon: https://prefeitura.sp.gov.br/web/meio_ambiente/w/parques/regiao_centrooeste/5773
+// Baixa/Rua Augusta: https://www.visitlisboa.com/en/lisbon-stories/14-route-du-pavage-portugais/pois
+const parkTrees=[[-49,97],[-45,97],[-38,97],[-35,98],[-49,112],[-45,113],[-38,113],[-35,112]];
+const road=(id,width,points)=>({id,width,points});
+const lot=(kind,x,z,width,depth,height,turn=0)=>({kind,x,z,width,depth,height,turn});
+const zone=(x,z,width,depth)=>({x,z,width,depth});
+
+const paulista=[[0,34],[0,54],[-9,70],[-20,94],[-21,126],[-11,161],[4,193]];
+const ipiranga=[[0,54],[24,65],[40,79],[48,111],[43,145],[23,157],[-11,161]];
+const parkSide=[[-9,70],[-47,76],[-68,111],[-56,134],[-21,126]];
+const baixa=[[0,34],[0,51],[0,83],[0,107],[0,136],[0,156]];
+const west=[[0,51],[-25,64],[-44,78],[-56,101],[-62,130],[-62,156]];
+const east=[[0,51],[23,52],[36,78],[38,108],[42,131],[53,156]];
+const edge=[[-62,156],[0,156],[53,156]];
+const bridge={x:-62,z:181,width:11,depth:24,y:.08};
+export const ribeiraSteps=[-17,17].flatMap(x=>[
+ {...zone(x,24,11,3),y:.54},
+ ...[-1,1].flatMap(side=>[
+  {...zone(x,24+side*1.68,11,.36),y:.38},
+  {...zone(x,24+side*2.04,11,.36),y:.22},
+ ]),
+]);
+
+export const plans={
+ 'sao-paulo':{
+  roads:[road('avenida-paulista',14,paulista),road('vila-paraíso',8,ipiranga),road('alameda-trianon',8,parkSide),road('rua-do-museu',7,[[-20,94],[0,100],[20,105],[48,111]]),road('alameda-perdizes',7,[[-68,111],[-81,127],[-78,154],[-43,164],[-11,161]])],
+  loop:[[0,54],[-9,70],[-20,94],[-21,126],[-11,161],[23,157],[43,145],[48,111],[40,79],[24,65]],
+  blocks:[{...lot('cultural-span',7,83,17,10,9),open:true},lot('glass-slab',11,117,15,9,27),lot('gallery',19,134,15,10,12),lot('glass-slab',67,111,12,17,31),lot('gallery',64,139,12,14,11),lot('glass-slab',25,180,15,12,32),lot('gallery',-38,147,12,9,10),lot('glass-slab',-34,188,12,13,25)],
+  noBuild:[zone(-42,105,17,22),zone(7,83,20,13)],
+  landmarks:[{id:'paulista-cultural-span',...zone(7,83,17,10),turn:0}],
+  exclusions:[...parkTrees.map(([x,z])=>zone(x,z,.72,.72)),zone(7-17*.41,83,.57,1.1),zone(7+17*.41,83,.57,1.1)],
+ },
+ lisboa:{
+  roads:[road('rua-augusta',7,baixa),road('rampa-da-bica',7.8,west),road('rua-da-madalena',7.8,east),road('avenida-da-ribeira',11,edge),road('travessa-do-rossio',6,[[-44,78],[-19,83],[0,83],[20,83],[36,78]]),road('travessa-do-comércio',6,[[-56,101],[-24,107],[0,107],[20,107],[38,108]]),road('travessia-do-tejo',8,[[-62,156],[-62,169],[-62,193],[-62,205]])],
+  loop:[[0,51],[-25,64],[-44,78],[-56,101],[-62,130],[-62,156],[0,156],[53,156],[42,131],[38,108],[36,78],[23,52]],
+  blocks:[lot('pombaline',-21,94,14,7,11),lot('pombaline',19,94,14,7,12),lot('pombaline',-21,119,15,8,12),lot('pombaline',19,119,14,8,10),lot('arcades',-24,143,18,7,10),lot('arcades',24,143,18,7,10),lot('hillside',-44,120,12,10,15),lot('hillside',-39,138,10,8,13),lot('hillside',53,112,9,11,15),lot('quay-terminal',-38,166.5,12,6,5)],
+  noBuild:[zone(0,144,65,14),zone(0,181,174,28),zone(-62,200,17,12),zone(-78,151,15,19)],
+  water:[zone(0,181,174,20)],bridges:[bridge],steps:ribeiraSteps,
+  landmarks:[{id:'ribeira-terminal-quay',...zone(-38,166.5,12,6),turn:0}],
+  exclusions:[zone(-78,151,15,19),zone(-18,12.6,3.05,3.84)],
+ },
+};
+
+export function addLocalFeatures({meshes,root,THREE,plan,district,makeStreetTree}){
+ const sp=district==='sao-paulo'; const mat=(name,color)=>meshes.surface(name,3,color);
+ const plaster=mat('concrete',0xf0d3a0),stucco=[plaster,mat('concrete',0xd7ad80),mat('concrete',0xc8b8a0)],trim=mat('concrete',0xe0dac4);
+ const glass=meshes.special('pt-plan-glass-'+district,{color:sp?0x4b6778:0x445564,roughness:.32,metalness:.25}),bronze=mat('metal',0x364142),terracotta=mat('tile',0xa3563f),ferric=mat('metal',0x9e3f33);
+ const leafGlass=sp?meshes.special('pt-plan-glass-shadow',{color:0x334850,roughness:.41,metalness:.18}):glass;
+ function box(g,color,p,s){return meshes.shape(g,'box',color,p,s);}
+ function beam(g,m,a,b,width){
+  const dir=new THREE.Vector3(...b).sub(new THREE.Vector3(...a));if(dir.length()<1e-6)return;
+  const o=box(g,m,a.map((v,i)=>(v+b[i])/2),[width,dir.length(),width]);
+  o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+ }
+ for(const [index,p] of plan.blocks.entries()){
+  const g=new THREE.Group();g.name=p.kind;g.position.set(p.x,0,p.z);g.rotation.y=p.turn||0;root.add(g);
+  const {width:w,depth:d,height:h}=p;
+  if(p.kind==='cultural-span'){
+    // Open belvedere below a suspended modernist cultural hall.
+    for(const x of [-w*.41,w*.41]){
+      box(g,ferric,[x,4,0],[.57,8,1.1]);
+      box(g,ferric,[x,7.6,0],[.69,.8,d-.16]);
+    }
+    box(g,ferric,[0,8,0],[w-.18,.53,d-.25]);box(g,glass,[0,6.3,0],[w-1.4,2.3,d-1.22]);
+    box(g,trim,[0,4.95,0],[w-.41,.42,d-.61]);
+    for(let x=-w*.4;x<w*.41;x+=1.1)box(g,bronze,[x,6.4,d/2-.58],[.06,2.35,.1]);
+    continue;
+  }
+  if(sp){
+   const cl=p.kind==='glass-slab';box(g,cl?(index%2?leafGlass:glass):trim,[0,h/2,0],[w-.16,h,d-.16]);
+   box(g,trim,[0,1.8,0],[w-.03,3.6,d-.03]);box(g,glass,[0,1.63,d/2-.035],[w-.95,2.58,.054]);
+   for(let y=4.2;y<h-.5;y+=3.08){
+     box(g,trim,[0,y,d*.5-.04],[w-.18,.125,.27]);box(g,trim,[w*.5-.043,y,0],[.24,.125,d-.22]);
+     if(!cl)box(g,glass,[0,y+1.2,d*.5-.03],[w-1.3,1.36,.08]);
+   }
+   for(let x=-w*.39;x<w*.44;x+=1.25)box(g,bronze,[x,(h+3.5)/2,d*.5-.015],[.07,h-3.5,.08]);
+   box(g,trim,[w*.16,h+.35,-1],[w*.34,.7,d*.35]);box(g,bronze,[-w*.16,h+.28,1.2],[w*.18,.55,d*.23]);
+  }else{
+   box(g,stucco[index%stucco.length],[0,h/2-.4,0],[w-.18,h-.8,d-.2]);
+   for(const side of [-1,1]){
+    const eave=box(g,terracotta,[0,h-.12,side*d*.235],[w-.2,.16,d*.56]);eave.rotation.x=side*.3;
+    const cornice=box(g,trim,[0,h-.83,side*(d/2-.095)],[w-.25,.43,.17]);cornice.castShadow=false;
+    for(let x=-w*.39;x<w*.4;x+=2.28){
+     for(let y=1.8;y<h-1.17;y+=2.81){
+      box(g,trim,[x,y,side*(d*.5-.088)],[.93,1.55,.06]);
+      box(g,glass,[x,y,side*(d*.5-.052)],[.69,1.33,.04]);
+      if(y>3&&side===1){box(g,trim,[x,y-.78,d*.5-.02],[1.13,.13,.32]);box(g,bronze,[x,y-.49,d*.5+.035],[1.07,.05,.05]);for(let k=-.38;k<=.39;k+=.19)box(g,bronze,[x+k,y-.65,d*.5+.033],[.025,.30,.033]);}
+     }
+    }
+   }
+   box(g,terracotta,[w*.25,h+.27,-1.22],[.6,1,.63]);
+  }
+ }
+ if(sp){
+  const park=new THREE.Group();park.name='Bosque da Paulista';root.add(park);
+  const grass=mat('grass',0x56734a),stonePath=mat('paving',0xbbb298);
+  for(const side of [-1,1])box(park,grass,[-42,.02,105+side*5.8],[16,.04,9.1]);
+  box(park,stonePath,[-42,.023,105],[16,.023,2.5]);
+  for(const [i,[x,z]] of parkTrees.entries())makeStreetTree?.(meshes,park,x,z,i+61);
+ }
+ if(!sp){
+  // Rendered suspension silhouette is wholly above the new playable crossing,
+  // with explicit ends on opposite banks. The plan owns the deck and abutments.
+  const g=new THREE.Group();g.name='Tejo west crossing';root.add(g);
+  const saline=meshes.canvasMaterial('ribeira-ripples',(c,n)=>{
+   const grd=c.createLinearGradient(0,0,n,n);grd.addColorStop(0,'#527479');grd.addColorStop(.42,'#587f85');grd.addColorStop(1,'#466771');c.fillStyle=grd;c.fillRect(0,0,n,n);
+   for(let i=0;i<180;i++){
+    const t=((i*2179+167)%5003)/5003, v=((i*421+13)%7919)/7919;
+    c.strokeStyle=i%4?'rgba(219,228,207,.10)':'rgba(46,77,85,.24)';
+    c.lineWidth=i%5===0?1.6:.65;c.beginPath();c.moveTo(t*n,v*n);
+    c.quadraticCurveTo((t+.025)*n,(v+.004)*n,(t+.055+(i%7)*.003)*n,v*n);c.stroke();
+   }
+  },{roughness:.43,metalness:.15});
+  const water=plan.water[0]; const waterSurface=box(g,saline,[water.x,-.165,water.z],[water.width,.05,water.depth]);
+  waterSurface.receiveShadow=false;waterSurface.castShadow=false;
+  box(g,trim,[bridge.x,bridge.y-.15,bridge.z],[bridge.width,.30,bridge.depth]);
+  for(const dz of [-11.8,11.8])box(g,trim,[bridge.x,-.23,bridge.z+dz],[bridge.width,.48,.50]);
+  for(const side of [-1,1]){
+   const x=bridge.x+side*(bridge.width/2-.05);
+   box(g,ferric,[x,bridge.y+.91,bridge.z],[.09,.09,bridge.depth]);
+   for(let z=bridge.z-11.8;z<bridge.z+12;z+=1.1)box(g,ferric,[x,bridge.y+.45,z],[.044,.92,.055]);
+  }
+  const stands=[bridge.z-7,bridge.z+7];const deckY=bridge.y;
+  for(const z of stands){
+   for(const side of [-1,1])box(g,ferric,[bridge.x+side*5.22,6.2,z],[.34,12.4,.65]);
+   for(const y of [5.2,9.6,12.0])box(g,ferric,[bridge.x,y,z],[10.58,.25,.28]);
+  }
+  for(const side of [-1,1]){
+   const x=bridge.x+side*5.22;
+   const curve=z=>z<stands[0]?2.7+(z-(bridge.z-12))/5*9.3:z>stands[1]?12-(z-stands[1])/5*9.3:5.0+7*((z-bridge.z)/7)**2;
+   for(let z=bridge.z-12;z<bridge.z+12;z+=1.5){
+    beam(g,ferric,[x,curve(z),z],[x,curve(z+1.5),z+1.5],.056);
+    if(z>stands[0]&&z<stands[1])beam(g,ferric,[x,deckY+.3,z],[x,curve(z),z],.03);
+   }
+  }
+ }
+}

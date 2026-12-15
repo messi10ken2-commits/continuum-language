@@ -1,0 +1,90 @@
+import * as THREE from 'three';
+import {createStreetProgram} from './continuum-world-street-program.mjs';
+import {streetMotion,marketOpen} from './continuum-world-street-motion.mjs';
+import {streetBatch,streetShadows} from './continuum-world-street-craft.mjs';
+import {drawResident} from './continuum-world-street-pose.mjs';
+import {makePlaza} from './continuum-world-street-plaza.mjs';
+
+// Ambient only. These residents have no conversation prompts or progression
+// state. Updating camera visibility never changes their journey or identity.
+export function makeStreetLife(options){
+  const {physical=true,mobile=false}=options;
+  const program=createStreetProgram(options);
+  const {actors,ground,district}=program;
+  const advance=streetMotion(program);
+  const root=new THREE.Group();
+  root.name='Residents of '+district;
+  root.userData.movingActor=true;
+  const light=mobile||!physical;
+  const capacity=light?36:52;
+  const maxTris=light?19800:29700;
+  const maxVertices=light?23600:34400;
+  const bodies=streetBatch('Moving residents',maxVertices,physical);
+  const shadows=streetShadows(capacity);
+  const plaza=makePlaza(district,ground,physical);
+  root.add(bodies.mesh,shadows.mesh);
+  if(plaza)root.add(plaza.mesh);
+  const projection=new THREE.Matrix4();
+  const visible=new THREE.Frustum();
+  const volume=new THREE.Sphere(new THREE.Vector3(),1.89);
+  const near=[],contacts=[];
+  let disposed=false;
+  const stats={district,total:actors.length,active:0,rendered:0,detail:0,mid:0,triangles:0,draws:0};
+  function update(dt,_time,state){
+    if(disposed)return;
+    const {camera,reduced,hour=15,position={x:0,z:0}}=state;
+    const elapsed=advance(dt,state);
+    plaza?.update(marketOpen(hour));
+    if(camera?.isPerspectiveCamera){
+      camera.updateMatrixWorld();
+      projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+      visible.setFromProjectionMatrix(projection);
+    }
+    near.length=contacts.length=0;
+    stats.active=stats.rendered=stats.detail=stats.mid=0;
+    for(const p of actors){
+      if(!p.active)continue;
+      stats.active++;
+      const d2=(p.x-position.x)**2+(p.z-position.z)**2;
+      if(d2<58*58)contacts.push(p);
+      if(d2>(light?55:71)**2)continue;
+      if(camera?.isPerspectiveCamera&&d2>16){
+        volume.center.set(p.x,p.y+.92,p.z);
+        if(!visible.intersectsSphere(volume))continue;
+      }
+      p.distanceSq=d2;
+      near.push(p);
+    }
+    near.sort((a,b)=>a.distanceSq-b.distanceSq);
+    bodies.reset();shadows.reset();
+    for(const p of near){
+      const count=stats.rendered;
+      const used=bodies.triangles+count*48+(plaza?.triangles||0);
+      if(count>=capacity||used>maxTris-440||bodies.vertices>=maxVertices-1700)break;
+      const detail=stats.detail<(light?6:9)&&p.distanceSq<(light?9.3:12)**2&&used<maxTris-2500;
+      const mid=!detail&&stats.mid<(light?13:22)&&p.distanceSq<(light?23:28)**2&&used<maxTris-1030;
+      if(detail)stats.detail++;
+      if(mid)stats.mid++;
+      drawResident(bodies,p,elapsed,detail?2:mid?1:0,reduced);
+      shadows.add(p);
+      stats.rendered++;
+    }
+    bodies.finish();shadows.finish();
+    stats.triangles=bodies.triangles+48*stats.rendered+(plaza?.triangles||0);
+    stats.draws=(stats.rendered?2:0)+(plaza?1:0);
+  }
+  return {
+    root,update,
+    // Tiny aggregate diagnostics only; never record learner positions.
+    report:()=>[stats.total,stats.active,stats.rendered,stats.triangles].join(':'),
+    get stats(){return {...stats};},
+    hazards:()=>contacts,
+    dispose(){
+      if(disposed)return;
+      disposed=true;
+      near.length=contacts.length=0;
+      bodies.dispose();shadows.dispose();plaza?.dispose();
+      root.removeFromParent();
+    },
+  };
+}

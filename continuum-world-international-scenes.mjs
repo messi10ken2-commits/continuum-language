@@ -1,6 +1,7 @@
 import * as en from './continuum-world-city-en.mjs';
 import * as es from './continuum-world-city-es.mjs';
 import * as pt from './continuum-world-city-pt.mjs';
+import {ribeiraSteps} from './continuum-world-plan-pt.mjs';
 
 const profiles={
  'new-york':[1.27,[0xaf7867,0xd8cab5,0xc8cfd5],[0xefbc62,0xda6d4d,0xaacffa]],
@@ -11,7 +12,6 @@ const profiles={
  lisboa:[.43,[0xffcf81,0xf0b5a5,0xa5cadb],[0xf2bf67,0x9dddec,0xffc994]],
 };
 import {makeBackgroundBuilding} from './continuum-world-background-buildings.mjs';
-import {makeCityVehicle} from './continuum-world-city-vehicles.mjs';
 import * as THREE from 'three';
 import {makeStreetTree} from './continuum-world-street-art.mjs';
 import {worldCatalog} from './continuum-world-catalog.mjs';
@@ -45,13 +45,6 @@ function landmark(root,meshes,city){
  }
  root.userData.landmark=city.id;
 }
-function movingCityTransport(root,meshes,city){
- if(!['london','lisboa'].includes(city.id))return;
- meshes.shape(root,'box',meshes.surface('asphalt',14,0x5f6d70),[30,.01,0],[6,.16,78]);
- if(city.id==='lisboa'){for(const x of [29.3,30.7])meshes.shape(root,'box',meshes.surface('metal',2,0x99a9a8),[x,.105,0],[.07,.03,76]);for(const z of [-28,-12,12,28])meshes.shape(root,'box',0x4c6264,[32.4,3,z],[.07,6,.07]);meshes.shape(root,'box',0x4c6264,[30,6,0],[.025,.025,76]);}
- const vehicle=makeCityVehicle(meshes,city);root.add(vehicle.root);
- root.userData.updateWorldCity=vehicle.update;
-}
 function palm(c,x,z){c.c(0x8c7958,[x,3,z],[.15,6,.15]);for(let n=0;n<8;n++){const a=n*Math.PI/4,leaf=c.ball(0x54764b,[x+Math.sin(a)*1.1,5.9,z+Math.cos(a)*1.1],[.3,.2,1.9]);leaf.rotation.y=a;leaf.rotation.z=.18;}}
 function foreground(c,city,secondary){
  const {b,d,bar}=c;
@@ -77,14 +70,14 @@ function foreground(c,city,secondary){
   b(c.floor,[19,-.02,16],[19,.1,17]);for(const x of[24,27])for(const z of[10,22])city.id==='sao-paulo'?palm(c,x,z):makeStreetTree(c.meshes,c.root,x,z,x+z);
   for(const side of[-1,1]){b(d.accent,[22,.47,16+side*2.2],[3.6,.12,.7]);for(const x of[20.5,23.5])b(d.metal,[x,.2,16+side*2.2],[.1,.4,.5]);}
  }else{
-  // The old Osaka canal is removed. Blocked medians become planted courts;
-  // the river is a broad skyline element beyond the river-side street.
+  // Blocked medians become planted courts; waterfronts belong to each city plan.
   for(const z of[-14.5]){b(city.id==='barcelona'?0xb8b39b:d.trim,[0,.18,z],[8,.36,21]);for(const zz of[z-7,z,z+7]){if(city.id==='barcelona')makeStreetTree(c.meshes,c.root,0,zz,zz+50);else{b(0x577b51,[0,.46,zz],[6,.25,3]);for(const x of[-2,2])c.ball(0x617c53,[x,.8,zz],[.8,.5,1]);}}}
-  if(city.id!=='barcelona'){
-   const river=c.meshes.special('identity-river-'+city.id,{color:city.id==='london'?0x517b80:0x518e9d,roughness:.22,metalness:.4});b(river,[0,-.55,74],[170,.1,95]);
-   for(let x=-38;x<=38;x+=1.4){if(Math.abs(x)<6)continue;b(d.metal,[x,.65,27],[.055,1.3,.055]);}for(const side of[-1,1])b(d.metal,[side*22.5,1.3,27],[33,.08,.08]);
-   if(city.id==='lisboa'){for(const x of[-17,17])b(d.trim,[x,.3,24],[11,.48,3]);}
-  }else{
+  if(city.id==='lisboa'){
+   // Mesh top, avatar support and server navigation share the same dimensions.
+   for(const {x,z,y,width,depth} of ribeiraSteps){
+    const slab=b(d.trim,[x,y/2,z],[width,y,depth]);slab.name='Ribeira quay tread';
+   }
+  }else if(city.id==='barcelona'){
    for(const side of[-1,1])for(const z of[-19,-7,7,19]){const wood=c.meshes.surface('wood',2,0x967c58);for(let n=0;n<5;n++)b(wood,[side*6-.4+n*.2,.51,z],[.15,.1,2.7]);for(const zz of[z-1,z+1])b(d.metal,[side*6,.28,zz],[.75,.46,.1]);for(let n=0;n<3;n++)b(wood,[side*6+side*.46,.76+n*.16,z],[.09,.12,2.7]);}
   }
  }
@@ -108,7 +101,7 @@ export function makeInternationalCity(meshes,language,scene='outdoors'){
  foreground(c,city,secondary);
  const places=world.locations.filter(p=>(p.district||'tokyo')===(secondary?'osaka':'tokyo')&&p.id!=='tokyo_park'&&p.model!==false);
  for(const p of places){const baseHeight=p.height||10,height=city.id==='new-york'?Math.max(12,baseHeight):city.id==='sao-paulo'?Math.max(16,baseHeight*1.3):city.id==='madrid'?Math.max(11,Math.min(19,baseHeight)):city.id==='lisboa'?Math.max(12,baseHeight):Math.max(13,baseHeight);const facade=p.id==='tokyo_station'?{...p,sign:world.locations.find(l=>l.id==='tokyo_station_hall').sign}:p;makeCityBuilding(meshes,root,{...facade,height},city);}
- skyline(c,city,secondary);if(secondary)makeDistrictLandmarks(root,meshes,city);else landmark(root,meshes,city);movingCityTransport(root,meshes,city);
+ skyline(c,city,secondary);if(secondary)makeDistrictLandmarks(root,meshes,city);else landmark(root,meshes,city);
  const details={en,es,pt}[language];
  const [height,palette,lights]=profiles[city.id];
  root.userData.streetProfile={addBoulevard:details.addBoulevard,pavement:language==="pt"?pt.pavement:null,core:places.map(p=>({x:p.x,z:p.z,width:p.rotation?p.depth:p.width,depth:p.rotation?p.width:p.depth,height:Math.min(14,p.height||10)})),district:city.id,tenants:details.tenants[city.id],height,finishes:[0xffffff,...palette],lights};
