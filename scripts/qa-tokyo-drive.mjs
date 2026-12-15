@@ -19,7 +19,7 @@ await server.listen();
 let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.QA_BROWSER_EXECUTABLE,headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
- for(const [mobile,language,alley,osaka] of [[true,'ja',true],[true,'ja'],[false,'ja'],[true,'ja',false,true],[false,'ja',false,true],[true,'en']]){
+ for(const [mobile,language,alley,osaka,cancelPedal] of [[true,'ja',true],[true,'ja',false,false,true],[true,'ja',false,true,true],[true,'ja'],[false,'ja'],[true,'ja',false,true],[false,'ja',false,true],[true,'en']]){
   const viewport=mobile?{width:390,height:844}:{width:1190,height:760};
   const page=await browser.newPage({viewport,hasTouch:mobile});
   page.setDefaultTimeout(180000);
@@ -63,6 +63,9 @@ try{
   assert.ok(pedal.width>=44 && pedal.height>=44 && pedal.y+pedal.height<=viewport.height);
   const gas={x:pedal.x+pedal.width/2,y:pedal.y+pedal.height/2,id:1};
   if(mobile){
+    await page.locator('.cw-accelerator').evaluate(button=>{
+      button.addEventListener('pointerdown',e=>button.dataset.qaPedal=String(e.pointerId),{once:true});
+    });
     const x=stick.x+stick.width/2,y=stick.y+stick.height/2;
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
     await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-40,id:0}]});
@@ -72,7 +75,25 @@ try{
   }else {await page.keyboard.down('w');await page.keyboard.down('Shift');}
   await page.waitForFunction(limit=>Number(document.querySelector('.cw-renderer').dataset.driveSpeed)>limit,osaka?5:10);
   await page.waitForFunction(([axis,z])=>JSON.parse(document.querySelector('.cw-renderer').dataset.position)[axis]>z+1.6,[axis,startZ]);
-  if(mobile)await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});else {await page.keyboard.up('Shift');await page.keyboard.up('w');}
+  // CDP touchEnd clears every contact. Dispatch only the pedal's matching
+  // pointer event, keeping the real touch on the stick down until cruise.
+  if(mobile){
+    await page.locator('.cw-accelerator').evaluate((button,type)=>{
+      const pointerId=Number(button.dataset.qaPedal);
+      if(!button.hasPointerCapture(pointerId))throw Error('pedal did not capture the second finger');
+      button.dispatchEvent(new PointerEvent(type,{pointerId,pointerType:'touch',bubbles:true}));
+    },cancelPedal?'pointercancel':'pointerup');
+  }else await page.keyboard.up('Shift');
+  const cruise=osaka?5:10;
+  await page.waitForFunction(limit=>Math.abs(Number(document.querySelector('.cw-renderer').dataset.driveSpeed)-limit)<.01,cruise);
+  const cruising=(await state()).position[axis];
+  await page.waitForFunction(([axis,z])=>JSON.parse(document.querySelector('.cw-renderer').dataset.position)[axis]>z+.45,[axis,cruising]);
+  assert.ok(Math.abs(Number((await state()).driveSpeed)-cruise)<.01);
+  if(mobile){
+    assert.equal(await page.locator('.cw-stick').getAttribute('data-running'),'true');
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }else await page.keyboard.up('w');
+  console.log('PASS cruise',osaka?'Osaka':'Tokyo',mobile?cancelPedal?'cancel':'release':'Shift up',cruise);
   await page.waitForFunction(()=>Number(document.querySelector('.cw-renderer').dataset.driveSpeed)===0);
   const driven=await state();assert.ok(driven.position[axis]>startZ+1);
   await page.screenshot({path:dir+'/'+(osaka?'osaka-':'')+(mobile?'mobile':'desktop')+'-drive.png'});
