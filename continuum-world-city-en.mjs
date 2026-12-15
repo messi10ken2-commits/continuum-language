@@ -185,7 +185,7 @@ export function addBoulevard({meshes,root,THREE,district,lots}){
  // Set these off travel lanes and out of crossing sight lines.
  if(ny){
    for(const [x,z] of[[-11.2,109],[11.2,131]]){
-     
+
      const dx=x<0?1.15:-1.15;
      b(root,iron,x+dx/2,6.31,z,1.2,.12,.13);
      b(root,0xe0a13d,x+dx,5.84,z,.47,1.13,.42);
