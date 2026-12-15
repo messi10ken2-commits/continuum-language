@@ -161,6 +161,7 @@ for (const language of ['en','es','pt']) for(const scene of ['outdoors','osaka']
  test(language+' '+scene+' expands, accelerates, and restores a parked vehicle',()=>{
   const nav=worldNavigation(language,scene),clear=driveSurface(nav),bay=cityBay(language,scene);
   assert.ok(hasCityDrive(language,scene));
+  assert.ok(isWorldWalkable(nav,{x:9,z:98}),'no invisible Japanese gantry posts');
   assert.ok(!hasCityDrive(language,'tokyo_cafe'));
   const car=makeDrive(null,clear,bay);
   assert.ok(safePose(car,[],clear));

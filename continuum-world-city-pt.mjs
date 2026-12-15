@@ -5,7 +5,7 @@ export const tenants={
  lisboa:['Pastéis da Rua','Casa do Fado','Livros do Cais','Café da Sé','Mercado do Sul','A Varanda','Flor do Tejo','A Padaria','Retrosaria','Casa do Azulejo','O Miradouro','Papelaria Luz','Baixa →','← Cais','Elétrico →','← Miradouro']
 };
 
-function pavement(c,n,lx){
+export function pavement(c,n,lx){
  const rect=(color,...args)=>{c.fillStyle=color;c.fillRect(...args);};
  rect(lx?'#908778':'#ac5140',0,0,n,n);
  if(lx){
@@ -133,3 +133,72 @@ export function addCityDetail({district,meshes,root,THREE}){
  facade.castShadow=false;
 }
 
+
+export function addBoulevard({meshes,root,THREE,district,lots}){
+ if(!tenants[district])return;
+ const lx=district==='lisboa';
+ const shapes=[];
+ const put=(x,y,z,w,h,d,color,rot=0)=>shapes.push([x,y,z,w,h,d,color,rot]);
+ const coords=lots?.length?lots:[-16,16].flatMap(x=>[42,74,88,104,136,150,166,198].map(z=>({x,z})));
+ for(const [i,lot] of coords.entries()){
+  const x=lot.x??lot[0],z=lot.z??lot[1],s=Math.sign(x);
+  if(!Number.isFinite(x)||!Number.isFinite(z)||Math.abs(x)<15.5)continue;
+  const front=x-s*4.85;
+  if(lx){
+   const h=9.4+(i%4)*1.45, tone=[0xd9ad80,0xc9987d,0xdbba79,0xc4c9b9][i%4],stone=0xdfcfb5,roof=0xa15437,iron=0x364246;
+   put(x,h/2,z,9.7,h,11.8,tone);
+   for(const dir of [-1,1])put(x+dir*2.45,h+.66,z,5.25,.16,12.02,roof,-dir*.25);
+   put(x+.65,h+1.3,z+(i%2?3:-3),.75,1.6,.74,tone);
+   put(front-s*.12,h-.15,z,.35,.25,12.1,stone);
+   for(let f=0,y=4.2;y<h-1;y+=2.85,f++){
+    put(front-s*.12,y-1.1,z,.32,.15,11.98,stone);
+    for(const u of [-4,-1.35,1.35,4]){
+     put(front-s*.03,y,z+u,.16,2.16,1.62,stone);
+     put(front-s*.13,y,z+u,.042,1.84,1.35,0x42575d);
+     put(front-s*.18,y,z+u,.05,1.84,.08,stone);
+     put(front-s*.2,y+.56,z+u,.05,.065,1.35,stone);
+     if(f===0){put(front-s*.45,y-1.02,z+u,.66,.15,1.73,stone);put(front-s*.76,y-.13,z+u,.07,.068,1.7,iron);
+      for(const k of [-1,1])put(front-s*.76,y-.54,z+u+k*.49,.042,.84,.048,iron);}
+    }
+   }
+   for(const v of [-3.6,0,3.6]){
+    put(front-s*.08,1.37,z+v,.2,2.65,2.46,stone);
+    put(front-s*.2,1.32,z+v,.07,2.4,2.16,0x53615d);
+    put(front-s*.37,2.7,z+v,.7,.16,2.5,roof);
+   }
+  }else{
+   const h=24+(i%4)*7, fins=i%2===0,frame=fins?0xa4aaa1:0x8b958f,glass=fins?0x415f6d:0x52747e;
+   put(x,2.75,z,9.85,5.5,11.8,0x8e9c90);
+   put(x+s*.85,(h+5.5)/2,z,7.9,h-5.5,fins?10.2:8.1,glass);
+   const wall=front+s*.9, half=fins?4.8:3.85;
+   for(let y=5.7;y<h;y+=fins?3:4)put(wall-s*.12,y,z,.33,.26,half*2,frame);
+   for(let k=-4;k<=4;k++)put(wall-s*.2,(h+5.5)/2,z+k*half/4.3,.45,h-5.5,fins?.09:.15,frame);
+   const back=front+s*8.65;
+   for(const dir of [-1,1])for(let y=6;y<h;y+=4)put((wall+back)/2,y,z+dir*(half+.23),7.9,.19,.32,frame);
+   put(x+s*1.1,h+.95,z-1.8,3.7,1.9,3.1,0x858b87);
+   put(x+s*1.1,h+3,z-1.8,.09,4.2,.09,0x4f5d5c);
+   put(front-s*.13,2.25,z,.24,4.05,11.24,0x304a53);
+   for(let j=-4;j<=4;j++)put(front-s*.27,2.26,z+j*1.2,.18,4.12,.1,frame);
+   put(front-s*.35,4.42,z,.88,.22,11.8,0xc4c7bb);
+  }
+ }
+ if(!shapes.length)return;
+ const position=[],normal=[],colors=[],index=[];
+ const matrix=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),scale=new THREE.Vector3(),tmp=new THREE.Vector3(),axis=new THREE.Vector3(0,0,1),col=new THREE.Color();
+ const src=new THREE.BoxGeometry(),sp=src.attributes.position,sn=src.attributes.normal;
+ for(const [x,y,z,w,h,d,c,tilt] of shapes){
+  const n=position.length/3;matrix.compose(p.set(x,y,z),q.setFromAxisAngle(axis,tilt),scale.set(w,h,d));col.setHex(c);
+  for(let j=0;j<sp.count;j++){
+   tmp.fromBufferAttribute(sp,j).applyMatrix4(matrix);position.push(...tmp);
+   tmp.fromBufferAttribute(sn,j).applyQuaternion(q);normal.push(...tmp);
+   colors.push(col.r,col.g,col.b);
+  }
+  for(const j of src.index.array)index.push(n+j);
+ }
+ src.dispose();
+ const mesh=new THREE.BufferGeometry();
+ for(const [k,v] of [['position',position],['normal',normal],['color',colors]])mesh.setAttribute(k,new THREE.Float32BufferAttribute(v,3));
+ mesh.setIndex(index);
+ const building=meshes.custom(root,mesh,meshes.special('pt-boulevard-blocks',{vertexColors:true,roughness:.8}));
+ building.name=lx?'Quarteirões de Lisboa':'Quadras da Paulista';building.castShadow=false;
+}

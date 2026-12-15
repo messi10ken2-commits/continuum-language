@@ -111,7 +111,7 @@ export function makeInternationalCity(meshes,language,scene='outdoors'){
  skyline(c,city,secondary);if(secondary)makeDistrictLandmarks(root,meshes,city);else landmark(root,meshes,city);movingCityTransport(root,meshes,city);
  const details={en,es,pt}[language];
  const [height,palette,lights]=profiles[city.id];
- root.userData.streetProfile={core:places.map(p=>({x:p.x,z:p.z,width:p.rotation?p.depth:p.width,depth:p.rotation?p.width:p.depth,height:Math.min(14,p.height||10)})),district:city.id,tenants:details.tenants[city.id],height,finishes:[0xffffff,...palette],lights};
+ root.userData.streetProfile={addBoulevard:details.addBoulevard,pavement:language==="pt"?pt.pavement:null,core:places.map(p=>({x:p.x,z:p.z,width:p.rotation?p.depth:p.width,depth:p.rotation?p.width:p.depth,height:Math.min(14,p.height||10)})),district:city.id,tenants:details.tenants[city.id],height,finishes:[0xffffff,...palette],lights};
  if(secondary){
    c.b(c.floor,[0,-.06,30.5],[12,.2,7.02]);
    c.b(meshes.surface('asphalt',[3,18],0x77797a),[0,.064,21],[8,.012,34]);

@@ -105,3 +105,84 @@ export function addCityDetail({district,meshes,root,THREE}){
   }
  }
 }
+
+// The main boulevard has street-height cornices, joined corner façades and
+// landmark profiles driven by each place, rather than international recolors.
+export function addBoulevard({meshes,root,THREE,district,lots}){
+ if(!['madrid','barcelona'].includes(district))return;
+ const bcn=district==='barcelona';
+ const paint=meshes.canvasMaterial('es-boulevard-bays-'+district,(c,n)=>streetWall(c,n,bcn));
+ const clay=bcn?0xb38f74:0xf1e0c3,trim=bcn?0xd2ba99:0xe1caac,metal=0x33423c;
+ const treetop=0x607347;
+ const b=(p,m,x,y,z,w,h,d)=>meshes.shape(p,'box',m,[x,y,z],[w,h,d]);
+ const walls=[[-6,-8.9],[6,-8.9],[6,-2.5],[3.65,0],[-3.65,0],[-6,-2.5]];
+ const foot=new THREE.Shape();
+ walls.forEach(([u,v],i)=>i?foot.lineTo(u,-v):foot.moveTo(u,-v));foot.closePath();
+ const mass=new THREE.ExtrudeGeometry(foot,{depth:1,bevelEnabled:false});
+ mass.rotateX(-Math.PI/2);
+ const dome=new THREE.SphereGeometry(1,12,6,0,Math.PI*2,0,Math.PI/2);
+ const face=(g,x,y,z,width,height,angle=0)=>{
+  const f=meshes.custom(g,new THREE.PlaneGeometry(width,height),paint);
+  f.position.set(x,y,z);f.rotation.y=angle;f.castShadow=false;
+ };
+ const pillar=(g,x,z,height)=>b(g,trim,x,height/2,z,.23,height,.19);
+ const fronts=[['FARMACIA','TEATRO','CAFÉ','LIBRERÍA','GALERÍA','TABERNA','PANADERÍA','FLORISTERÍA'],['FARMÀCIA','TEATRE','CAFÈ','LLIBRERIA','GALERIA','CELLER','FORN DE PA','FLORISTERIA']][+bcn];
+ for(const [i,lot] of lots.entries()){
+  const [x,z]=Array.isArray(lot)?lot:[lot.x,lot.z],s=Math.sign(x),corner=z===104||z===136;
+  const g=new THREE.Group();
+  g.name=(bcn?'Eixample xamfrà ':'Gran Vía terrace ')+z;g.position.set(s*11,0,z);
+  g.rotation.y=-s*Math.PI/2;root.add(g);
+  const h=bcn?13.4+(i%3)*1.55:15.6+(i%3)*2.15;
+  meshes.custom(g,mass,clay).scale.y=h;
+  face(g,0,h/2,.027,7.17,h-.12);
+  for(const side of [-1,1]){
+   face(g,side*4.825,h/2,-1.23,3.36,h-.12,side*.815);
+   face(g,side*6.025,h/2,-5.7,6.25,h-.12,side*Math.PI/2);
+   pillar(g,side*3.61,.075,h);
+  }
+  const bands=bcn?[.28,.53,.76,1]:[.325,.57,.81,1];
+  for(const fraction of bands){
+   const y=h*fraction,large=fraction===1;
+   b(g,trim,0,y,-.09,7.45,large?.44:.17,large?.62:.45);
+   for(const side of [-1,1]){
+    b(g,trim,side*4.835,y,-1.21,3.64,large?.42:.15,.42).rotation.y=side*.815;
+    b(g,trim,side*6,y,-5.7,.45,large?.42:.15,6.47);
+   }
+   if(!large){
+    b(g,metal,0,y+.58,.27,7.25,.064,.07);
+    for(let n=-3;n<=3;n++)b(g,metal,n*1.08,y+.325,.27,.037,.53,.047);
+   }
+  }
+  meshes.sign(g,fronts[Math.floor(i/2)%8],[0,2.9,.062],4.5,bcn?'#24433d':'#743b27','#fff3dd',{height:.49});
+  b(g,bcn?metal:0x714237,0,2.65,.2,5.2,.12,.55).rotation.x=-.12;
+  if(bcn){
+   // Deep green planted roof and flat penthouse, framed by street plane trees.
+   b(g,trim,0,h+.62,-3.9,8.4,1.25,4.8);
+   b(g,metal,0,h+1.25,-3.9,8.65,.12,5);
+   b(g,clay,0,h+.25,-.24,7.32,.5,.27);
+   if(i%2===0||corner){
+    const u=z===104?4.7:-4.7,t=.35;
+    b(g,0x736251,u,.19,t,1.15,.31,.64);
+    meshes.shape(g,'cylinder',0x74614a,[u,1.82,t],[.13,3.44,.13]);
+    for(const [dx,y] of [[-.46,3.4],[.48,3.6],[.04,4.23]])
+     meshes.shape(g,'detail',treetop,[u+dx,y,t],[.92,.9,.59]);
+   }
+  }else{
+   b(g,clay,0,h+.65,-3.8,10.6,1.3,6.1);
+   b(g,trim,0,h+1.33,-3.8,10.9,.22,6.4);
+   if(corner||z===74||z===166){
+    const rr=corner?2.55:1.8,dd=corner?3.1:2.5;
+    const cy=h+1.18,cz=-1.95,cx=z<120?1.12:-1.12;
+    const dr=(m,y,r,d)=>meshes.shape(g,'cylinder',m,[cx,y,cz],[r,d,r]);
+    dr(trim,cy+dd/2,rr,dd);
+    for(let n=0;n<10;n++){
+     const a=n*Math.PI/5;
+     b(g,metal,cx+Math.sin(a)*rr*.983,cy+dd*.59,cz+Math.cos(a)*rr*.983,rr*.31,dd*.55,.074).rotation.y=a;
+    }
+    dr(trim,cy+dd,rr*1.09,.23);
+    const cupola=meshes.custom(g,dome,0x52605d);cupola.position.set(cx,cy+dd,cz);cupola.scale.set(rr*1.08,rr*.94,rr*1.08);
+    dr(trim,cy+dd+rr*1.01,rr*.14,.36);dr(metal,cy+dd+rr*1.17,.055,rr*.28);
+   }
+  }
+ }
+}

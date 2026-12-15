@@ -101,3 +101,118 @@ export function addCityDetail({district,meshes,root,THREE}){
     for(const [x,z]of[[-6,9],[6,21]])meshes.sign(root,'SOUTH BANK  SE1',[x,3.38,z+.1],2.54,'#f3eee1','#252634',{height:.42});
   }
 }
+
+// The boulevard's navigable footprint is assigned by the expansion plan.
+// Vary section, silhouette, and depth within that footprint rather than
+// repainting the same generic tower. Put the strongest changes near the crossing.
+export function addBoulevard({meshes,root,THREE,district,lots}){
+ const ny=district==='new-york'; if(!ny&&district!=='london')return;
+ const wall=meshes.canvasMaterial('street-bays-'+district,(c,n)=>elevation(c,n,ny),{roughness:.79});
+ wall.map.wrapS=wall.map.wrapT=THREE.RepeatWrapping;
+ const brick=ny?0x8b5745:0x966749,trim=ny?0xc2ae94:0xe0c7aa,roof=0x383e40,iron=0x283c3c;
+ const glass=meshes.special('boulevard-window-'+district,{color:0x37474c,roughness:.46,emissive:0xe8b57e,emissiveIntensity:.15});
+ glass.userData.tokyoNight={day:.05,night:.42};
+ const blueGlass=ny?0x657d8c:glass;
+ const b=(p,m,x,y,z,w,h,d)=>meshes.shape(p,'box',m,[x,y,z],[w,h,d]);
+ const cyl=(p,m,x,y,z,w,h)=>meshes.shape(p,'cylinder',m,[x,y,z],[w,h,w]);
+ const archGeo=new THREE.TorusGeometry(1,.095,5,9,Math.PI);
+ const quarter=new THREE.CircleGeometry(1,12,0,Math.PI);
+ let usedArches=false;
+ const elevationPanel=(p,w,h,z,wscale,hscale,base)=>{
+   const g=new THREE.PlaneGeometry(w,h),u=g.attributes.uv;
+   for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*wscale,u.getY(i)*hscale);
+   meshes.custom(p,g,wall).position.set(0,base+h/2,z);
+ };
+ for(const lot of lots){
+   const [x,z]=Array.isArray(lot)?lot:[lot.x,lot.z];
+   if(!Number.isFinite(x)||!Number.isFinite(z))continue;
+   const p=new THREE.Group();p.position.set(x,0,z);p.rotation.y=x<0?Math.PI/2:-Math.PI/2;root.add(p);
+   const order=Math.round(z/12),variety=(order+(x>0?1:0))%3;
+   const width=11.8,front=4.97,h=ny?15+variety*4.8:9.1+variety*2.9;
+   p.name=district+'-boulevard-'+x+'-'+z;
+   b(p,brick,0,h/2,0,width,h,9.9);
+   elevationPanel(p,width-.16,h-4.05,front+.015,1,(Math.floor((h-4)/3.2))/4,4.03);
+   for(const edge of [-1,1]){
+     const q=new THREE.Group();p.add(q);q.position.x=edge*(width/2+.017);q.rotation.y=edge*Math.PI/2;
+     elevationPanel(q,9.8,h-4.05,0,.75,(Math.floor((h-4)/3.2))/4,4.03);
+   }
+   b(p,trim,0,4,front+.09,width,.25,.22);
+   if(ny){
+     // Cast-iron shops, tall columns, gridded glazing, balcony silhouette.
+     for(const x0 of[-4.4,-1.47,1.47,4.4]){
+       b(p,glass,x0,1.94,front+.03,2.52,3.22,.055);
+       b(p,iron,x0-1.31,1.95,front+.14,.18,3.67,.31);
+       b(p,iron,x0,2.79,front+.10,2.53,.095,.14);
+     }
+     for(const [y,reach] of [[h-.27,.68],[h,.91]]) b(p,trim,0,y,front+reach*.34,width+.26,.24,reach);
+     const fireX=x<0?3.85:-3.85;
+     for(let y=5.2,i=0;y<h-2;y+=3.15,i++){
+       b(p,iron,fireX,y,front+.44,2.08,.12,.84);
+       b(p,iron,fireX,y+.82,front+.83,2.08,.06,.05);
+       for(const k of[-1,-.5,0,.5,1])b(p,iron,fireX+k,y+.4,front+.83,.045,.83,.045);
+       if(i){const stair=b(p,iron,fireX,y-1.58,front+.54,3.73,.16,.31);stair.rotation.z=i%2?1.02:-1.02;}
+     }
+     if(variety!==0){
+        const waterX=x<0?-2.2:2.2;
+        for(const dx of[-.6,.6])b(p,iron,waterX+dx,h+.54,-1,.12,1.05,1.34);
+        cyl(p,0x877255,waterX,h+2,-1,2.3,1.95);
+        for(const y of[1.24,2.5])cyl(p,iron,waterX,h+y,-1,2.33,.055);
+        meshes.shape(p,'cone',roof,[waterX,h+3.18,-1],[2.44,.56,2.44]);
+     }
+   }else{
+     // Southwark warehouse arches and load-bearing piers, then a raised
+     // stone cornice and roof valleys. Keep them low enough for open sky.
+     for(const xx of[-4,-1.35,1.35,4]){
+       b(p,glass,xx,1.44,front+.03,1.99,2.78,.06);
+       for(const s of[-1,1]) b(p,trim,xx+s*1.022,1.31,front+.12,.14,2.65,.28);
+       const a=meshes.custom(p,archGeo,trim);usedArches=true;
+       a.position.set(xx,2.76,front+.16);a.scale.set(1.02,1.02,1);
+       b(p,trim,xx,3.8,front+.29,.27,.35,.30);
+       const top=meshes.custom(p,quarter,glass);top.position.set(xx,2.74,front+.032);top.scale.set(.976,.961,1);
+       top.castShadow=false;
+     }
+     b(p,trim,0,h-.15,front+.09,width+.17,.27,.54);
+     for(const side of[-1,1]){
+        const slope=b(p,roof,0,h+.78,side*2.5,width+.21,.16,5.27);
+        slope.rotation.x=side*.32;
+        b(p,brick,side*4.05,h+1.16,-1.8,.91,2.25,.74);
+        b(p,trim,side*4.05,h+2.27,-1.8,1.03,.17,.87);
+     }
+   }
+ }
+ if(ny||!usedArches)quarter.dispose();
+ if(ny)archGeo.dispose();
+ // Set these off travel lanes and out of crossing sight lines.
+ if(ny){
+   for(const [x,z] of[[-10.12,113],[10.12,128]]){
+     cyl(root,iron,x,3.25,z,.22,6.5);
+     const dx=x<0?1.15:-1.15;
+     b(root,iron,x+dx/2,6.31,z,1.2,.12,.13);
+     b(root,0xe0a13d,x+dx,5.84,z,.47,1.13,.42);
+     for(const [i,c] of[0xa95042,0xc08032,0x3f8761].entries()){
+       const lens=cyl(root,c,x+dx,6.21-i*.37,z-.234,.25,.075);
+       lens.rotation.x=Math.PI/2;
+     }
+   }
+   // Multi-layered setbacks rise above the old roof line toward downtown.
+   for(const [x,z,h] of [[-33,178,32],[28,186,40],[-20,204,43],[15,204,29]]){
+      b(root,roof,x,h/2,z,13,h,12);b(root,blueGlass,x,h+3,z,9,6,8);b(root,trim,x,h+8,z,5,4,5);
+      for(let f=4;f<h-2;f+=4)b(root,blueGlass,x,f,z-6.02,12.9,.95,.045);
+   }
+ }else{
+   for(const [x,z] of[[-10.22,110],[10.22,132],[-10.22,158]]){
+     cyl(root,iron,x,.40,z,.36,.8);cyl(root,iron,x,2.84,z,.12,5.3);
+     b(root,glass,x,5.34,z,.49,.58,.49);
+     b(root,iron,x,5.06,z,.58,.13,.58);
+     meshes.shape(root,'cone',iron,[x,5.79,z],[.64,.39,.64]);
+   }
+   // Secondary rail arches seen beyond the traffic corridor, not drivable obstacles.
+   for(const side of[-1,1])for(let i=0;i<4;i++){
+     const x=side*(15+i*6.1),z=203;
+     b(root,brick,x,3.65,z,6.1,7.3,1.5);
+     b(root,roof,x,7.36,z,6.1,.23,1.71);
+     b(root,iron,x,2.62,z-.77,4.84,4.33,.055);
+     const a=meshes.custom(root,archGeo,trim);a.position.set(x,4.72,z-.79);a.rotation.y=Math.PI;a.scale.set(2.43,2.03,1);
+   }
+ }
+}
