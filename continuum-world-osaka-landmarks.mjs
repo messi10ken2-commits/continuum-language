@@ -1,61 +1,47 @@
 import * as THREE from 'three';
 
-// Original in-app landmark artwork: the familiar runner/track/circle composition
-// and an inflated fugu silhouette. No remote image request on world entry.
+// Original canal lantern poster and inflated fugu. No remote images.
 export function makeDotonboriLandmarks(root,meshes){
  const {shape,surface,sign}=meshes;
  const box=(m,p,s)=>shape(root,'box',m,p,s),metal=surface('metal',1,0x596465);
- const runner=meshes.canvasMaterial('dotonbori-runner',(c,n)=>{
-  c.fillStyle='#f0eee5';c.fillRect(0,0,n,n);c.fillStyle='#c82e30';c.textAlign='center';c.font='italic bold 110px sans-serif';c.fillText('Glico',n/2,145);
-  const sky=c.createLinearGradient(0,190,0,n);
-  sky.addColorStop(0,'#092a67');sky.addColorStop(.55,'#2879bc');sky.addColorStop(1,'#112d63');
-  c.fillStyle=sky;c.fillRect(45,190,n-90,n-220);
-  for(let k=0;k<31;k++){
-   const h=25+(k*79)%96;
-   c.fillStyle='#12345d';c.fillRect(46+k*30,648-h,29,h);
-   c.fillStyle='#8fc2dc';
-   for(let y=655-h;y<640;y+=12)c.fillRect(52+k*30,y,13,3);
-  }
-  c.strokeStyle='#d4dfec';c.lineWidth=6;for(let i=0;i<5;i++){c.beginPath();c.moveTo(70+i*170,n);c.lineTo(360+i*55,500);c.stroke();}
-  c.fillStyle='#ce3436';c.beginPath();c.arc(512,440,230,0,Math.PI*2);c.fill();
-  // Draw the athlete with tapered limbs and an asymmetric stride.
-  const poly=(color,points)=>{
-   c.fillStyle=color;c.beginPath();
-   points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.fill();
+ const lantern=meshes.canvasMaterial('suito-lantern-koi',(c,n)=>{
+  const sky=c.createLinearGradient(0,0,0,n);
+  sky.addColorStop(0,'#061833');sky.addColorStop(.58,'#144b65');sky.addColorStop(1,'#041832');
+  c.fillStyle=sky;c.fillRect(0,0,n,n);
+  const path=(color,start,...curves)=>{
+   c.fillStyle=color;c.beginPath();c.moveTo(...start);
+   for(const curve of curves)c.bezierCurveTo(...curve);
+   c.fill();
   };
-  const skin='#edba8e',shade='#b76748',kit='#fffbec',ink='#192e49';
-  for(const side of [-1,1]){
-   const arm=(color,p)=>poly(color,p.map(([x,y])=>[510+side*x,y]));
-   arm(skin,[[33,427],[59,409],[106,352],[163,260],[166,229],[180,216],[193,229],[190,256],[129,375],[71,463]]);
-   arm(shade,[[58,452],[117,369],[187,255],[127,378],[70,465]]);
-   arm(kit,[[47,419],[70,400],[95,421],[71,458]]);
+  const disc=(x,y,r,col)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=col;c.fill();};
+  for(let i=0;i<54;i++)disc(44+i*197%934,167+i*113%622,2+i%4,'#ffe4ae88');
+  // A curved gold-and-vermilion koi leaping toward the left.
+  path('#ef772f',[679,601],[768,569,864,571,947,480],[934,568,883,629,808,659],[899,679,930,723,954,794],[839,743,757,773,670,663]);
+  path('#f5ab4d',[441,354],[521,246,656,233,698,251],[635,298,624,392,563,405]);
+  path('#fff0be',[147,319],[211,200,455,222,590,384],[677,489,649,575,772,653],[655,660,511,621,395,535],[259,434,148,440,147,319]);
+  path('#ee592c',[148,317],[257,195,412,256,455,303],[368,304,414,381,318,363],[228,336,179,401,148,317]);
+  path('#d44b24',[429,416],[516,412,499,300,581,390],[605,429,663,492,618,533],[538,544,538,474,429,416]);
+  path('#df6b30',[327,422],[387,453,455,491,460,576],[358,535,316,482,327,422]);
+  for(let i=0;i<6;i++)for(let j=0;j<3;j++){
+   c.beginPath();c.arc(365+45*i-12*j,331+34*i+35*j,23,-.8,1.5);c.strokeStyle='#c384437a';c.lineWidth=3;c.stroke();
   }
-  poly(skin,[[467,614],[512,640],[449,740],[418,844],[384,841],[402,723]]);
-  poly(skin,[[507,643],[551,616],[606,715],[688,659],[710,681],[606,761],[580,752]]);
-  poly(shade,[[506,638],[448,743],[413,835],[429,726]]);
-  poly(shade,[[511,639],[584,749],[607,757],[689,687],[605,729]]);
-  poly(kit,[[382,825],[422,829],[415,885],[377,884]]);
-  poly('#d62c32',[[374,877],[418,875],[421,909],[322,909],[328,894]]);
-  poly(kit,[[652,679],[695,649],[716,681],[676,708]]);
-  poly('#d62c32',[[686,648],[713,617],[747,688],[725,697]]);
-  poly(skin,[[471,341],[482,378],[491,389],[488,425],[534,425],[530,390],[545,370],[550,331]]);
-  poly(ink,[[469,350],[465,323],[486,301],[532,300],[556,321],[549,351],[537,328],[494,330],[480,342]]);
-  poly(shade,[[489,377],[510,388],[533,377],[527,400],[493,394]]);
-  for(const x of [486,522]){c.fillStyle=ink;c.fillRect(x,346,13,5);}
-  poly(kit,[[493,364],[525,364],[514,373],[504,373]]);
-  poly(kit,[[481,399],[511,427],[538,399],[577,418],[555,526],[571,592],[446,592],[463,519],[441,417]]);
-  poly('#c6d1dd',[[441,418],[466,469],[472,520],[492,555],[475,584],[447,585],[459,523]]);
-  poly(ink,[[448,581],[567,581],[580,635],[538,662],[512,631],[480,662],[432,637]]);
-  c.fillStyle='#ba3034';c.font='bold 33px sans-serif';c.fillText('グリコ',510,498);
+  disc(241,312,28,'#ffc755');disc(241,312,18,'#11263e');disc(234,305,6,'#ffffff');
+  for(let row=0;row<4;row++)for(let i=-1;i<5;i++){
+   c.beginPath();c.arc(i*254+row*60,743+row*38,133,Math.PI,2*Math.PI);
+   c.strokeStyle=row%2?'#56d5cf':'#bbf5eb';c.lineWidth=10;c.stroke();
+  }
+  c.textAlign='center';c.fillStyle='#ffdd91';c.font='bold 134px sans-serif';c.fillText('水都の灯',512,149);
+  c.fillStyle='#c7f7ee';c.font='bold 62px sans-serif';c.fillText('OSAKA  /  SUITO',512,943);
+  c.strokeStyle='#ffd98a';c.lineWidth=10;c.strokeRect(18,18,n-36,n-36);
   c.fillStyle='#0c20351c';
   for(let i=0;i<n;i+=5)c.fillRect(0,i,n,1);
   for(let i=0;i<n;i+=128)c.fillRect(i,0,2,n);
  },{emissive:0xffffff,emissiveIntensity:.12,roughness:.6});
- runner.emissiveMap=runner.map;runner.userData.tokyoNight={day:.12,night:1.25};
+ lantern.emissiveMap=lantern.map;lantern.userData.tokyoNight={day:.12,night:1.25};
  // Set back from the movement bounds; clear of the two enterable shops.
  box(surface('concrete',6,0x958c80),[5,9,-28],[9.5,18,5]);
  box(metal,[5,12,-25.38],[8,12.5,.3]);
- const panel=meshes.custom(root,new THREE.PlaneGeometry(7.7,12.2),runner);panel.position.set(5,12,-25.2);
+ const panel=meshes.custom(root,new THREE.PlaneGeometry(7.7,12.2),lantern);panel.name='水都の灯 / Suito Lantern';panel.position.set(5,12,-25.2);
  // Galvanised maintenance rails, panel returns, roof supports and storefront glazing.
  for(const side of [-1,1]){
   box(metal,[5+side*4.07,12,-25.39],[.11,12.65,.58]);

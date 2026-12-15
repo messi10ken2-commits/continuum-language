@@ -4,7 +4,7 @@ The expansion rooms now have authored shelves, stock and service fixtures instea
 
 The station ticket machines sit clear of the right-hand aisle. A signed, level route leads through ticket gates onto a covered platform and through an open Shinkansen doorway. The carriage has a blue waistline, recessed windows, luggage racks and seats. Tokyo-to-Osaka physical travel requires a walkable position inside that boarding doorway; talking at the counter no longer travels. Earned district locks are still checked by the server. List view remains the accessible travel alternative. Osaka now has its own Tokyo-bound station, open immediately on arrival. The old return counter is retained only as a cached-client fallback; new UI points to the station.
 
-Osaka adds an Ebisubashi-labelled bridge, an original in-app Glico runner panel, a modelled suspended fugu advertisement and ten commercial fronts with awnings, lanterns, windows, menu strips and stock. Side elevations facing the river receive windows and fascia detail as well. This is a compact scene inspired by Dotonbori, not a geographic survey or a claim to reproduce the current real-world advertising inventory.
+Osaka adds an Ebisubashi-labelled bridge, the original Suito Lantern (水都の灯) illuminated koi panel, a modelled suspended fugu advertisement and ten commercial fronts with awnings, lanterns, windows, menu strips and stock. Side elevations facing the river receive windows and fascia detail as well. This is a compact scene inspired by Dotonbori, not a geographic survey or a claim to reproduce the current real-world advertising inventory.
 
 Rooms now open with the learner inside the shop, so the initial camera shows the fixtures rather than looking from the exterior apron through a narrow door.
 
