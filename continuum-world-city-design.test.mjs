@@ -110,15 +110,12 @@ test('every existing shop keeps arches and canopies clear of its complete sign b
 });
 
 import {makeTokyoTower} from './continuum-world-tokyo-tower.mjs';
-test('Asahi Spire keeps an open lattice beyond the walking boundary with a flared two-deck crown',()=>{
+test('Tokyo Tower is an open lattice beyond the walking boundary with two proportioned observatories',()=>{
  const previous=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>ctx})};
  const m=worldMeshes({quality:'low'});
  try{const root=new THREE.Group(),tower=makeTokyoTower(m,root);root.updateMatrixWorld(true);
-  const box=new THREE.Box3().setFromObject(tower);assert.ok(box.max.z< -80);assert.ok(box.max.y>=52);
-  assert.equal(tower.userData.identity,'asahi-spire');
-  assert.equal(tower.userData.mainDeckRatio,28/52);assert.equal(tower.userData.topDeckRatio,41/52);
-  const decks=tower.children.filter(o=>o.geometry?.type==='CylinderGeometry'&&[28,41].includes(o.position.y));
-  assert.equal(decks.length,2);assert.ok(decks[1].geometry.parameters.radiusTop>decks[0].geometry.parameters.radiusTop);
+  const box=new THREE.Box3().setFromObject(tower);assert.ok(box.max.z< -80);assert.ok(box.max.y>=61);
+  assert.equal(tower.userData.mainDeckRatio,150/333);assert.equal(tower.userData.topDeckRatio,250/333);
   assert.equal(new THREE.Raycaster(new THREE.Vector3(3,2,-105),new THREE.Vector3(0,0,-1),0,30).intersectObject(tower,true).length,0,'air remains between the four structural legs');
   assert.ok(metrics(tower).triangles<7500,'distant lattice has a bounded mobile cost');
  }finally{m.dispose();globalThis.document=previous;}

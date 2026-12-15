@@ -1,47 +1,27 @@
 import * as THREE from 'three';
 
-// Original canal lantern poster and inflated fugu. No remote images.
+// Original in-app landmark artwork: the familiar runner/track/circle composition
+// and an inflated fugu silhouette. No remote image request on world entry.
 export function makeDotonboriLandmarks(root,meshes){
  const {shape,surface,sign}=meshes;
  const box=(m,p,s)=>shape(root,'box',m,p,s),metal=surface('metal',1,0x596465);
- const lantern=meshes.canvasMaterial('suito-lantern-koi',(c,n)=>{
-  const sky=c.createLinearGradient(0,0,0,n);
-  sky.addColorStop(0,'#061833');sky.addColorStop(.58,'#144b65');sky.addColorStop(1,'#041832');
-  c.fillStyle=sky;c.fillRect(0,0,n,n);
-  const path=(color,start,...curves)=>{
-   c.fillStyle=color;c.beginPath();c.moveTo(...start);
-   for(const curve of curves)c.bezierCurveTo(...curve);
-   c.fill();
-  };
-  const disc=(x,y,r,col)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=col;c.fill();};
-  for(let i=0;i<54;i++)disc(44+i*197%934,167+i*113%622,2+i%4,'#ffe4ae88');
-  // A curved gold-and-vermilion koi leaping toward the left.
-  path('#ef772f',[679,601],[768,569,864,571,947,480],[934,568,883,629,808,659],[899,679,930,723,954,794],[839,743,757,773,670,663]);
-  path('#f5ab4d',[441,354],[521,246,656,233,698,251],[635,298,624,392,563,405]);
-  path('#fff0be',[147,319],[211,200,455,222,590,384],[677,489,649,575,772,653],[655,660,511,621,395,535],[259,434,148,440,147,319]);
-  path('#ee592c',[148,317],[257,195,412,256,455,303],[368,304,414,381,318,363],[228,336,179,401,148,317]);
-  path('#d44b24',[429,416],[516,412,499,300,581,390],[605,429,663,492,618,533],[538,544,538,474,429,416]);
-  path('#df6b30',[327,422],[387,453,455,491,460,576],[358,535,316,482,327,422]);
-  for(let i=0;i<6;i++)for(let j=0;j<3;j++){
-   c.beginPath();c.arc(365+45*i-12*j,331+34*i+35*j,23,-.8,1.5);c.strokeStyle='#c384437a';c.lineWidth=3;c.stroke();
-  }
-  disc(241,312,28,'#ffc755');disc(241,312,18,'#11263e');disc(234,305,6,'#ffffff');
-  for(let row=0;row<4;row++)for(let i=-1;i<5;i++){
-   c.beginPath();c.arc(i*254+row*60,743+row*38,133,Math.PI,2*Math.PI);
-   c.strokeStyle=row%2?'#56d5cf':'#bbf5eb';c.lineWidth=10;c.stroke();
-  }
-  c.textAlign='center';c.fillStyle='#ffdd91';c.font='bold 134px sans-serif';c.fillText('水都の灯',512,149);
-  c.fillStyle='#c7f7ee';c.font='bold 62px sans-serif';c.fillText('OSAKA  /  SUITO',512,943);
-  c.strokeStyle='#ffd98a';c.lineWidth=10;c.strokeRect(18,18,n-36,n-36);
-  c.fillStyle='#0c20351c';
-  for(let i=0;i<n;i+=5)c.fillRect(0,i,n,1);
-  for(let i=0;i<n;i+=128)c.fillRect(i,0,2,n);
+ const runner=meshes.canvasMaterial('dotonbori-runner',(c,n)=>{
+  c.fillStyle='#f0eee5';c.fillRect(0,0,n,n);c.fillStyle='#c82e30';c.textAlign='center';c.font='italic bold 110px sans-serif';c.fillText('Glico',n/2,145);
+  c.fillStyle='#244887';c.fillRect(45,190,n-90,n-220);
+  c.strokeStyle='#d4dfec';c.lineWidth=6;for(let i=0;i<5;i++){c.beginPath();c.moveTo(70+i*170,n);c.lineTo(360+i*55,500);c.stroke();}
+  c.fillStyle='#ce3436';c.beginPath();c.arc(512,440,230,0,Math.PI*2);c.fill();
+  c.strokeStyle='#f6f1df';c.lineWidth=52;c.lineCap='round';
+  const line=p=>{c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();};
+  line([[490,430],[420,350],[340,255]]);line([[530,430],[605,350],[680,255]]);
+  line([[510,440],[510,620]]);line([[510,610],[425,745],[395,900]]);line([[515,610],[620,725],[700,670]]);
+  c.fillStyle='#ead0ad';c.beginPath();c.arc(510,350,43,0,Math.PI*2);c.fill();
+  c.fillStyle='#f0eee5';c.fillRect(460,450,100,140);c.fillStyle='#ba3034';c.font='bold 25px sans-serif';c.fillText('グリコ',510,500);
  },{emissive:0xffffff,emissiveIntensity:.12,roughness:.6});
- lantern.emissiveMap=lantern.map;lantern.userData.tokyoNight={day:.12,night:1.25};
+ runner.emissiveMap=runner.map;runner.userData.tokyoNight={day:.12,night:1.25};
  // Set back from the movement bounds; clear of the two enterable shops.
  box(surface('concrete',6,0x958c80),[5,9,-28],[9.5,18,5]);
  box(metal,[5,12,-25.38],[8,12.5,.3]);
- const panel=meshes.custom(root,new THREE.PlaneGeometry(7.7,12.2),lantern);panel.name='水都の灯 / Suito Lantern';panel.position.set(5,12,-25.2);
+ const panel=meshes.custom(root,new THREE.PlaneGeometry(7.7,12.2),runner);panel.position.set(5,12,-25.2);
  // Galvanised maintenance rails, panel returns, roof supports and storefront glazing.
  for(const side of [-1,1]){
   box(metal,[5+side*4.07,12,-25.39],[.11,12.65,.58]);
