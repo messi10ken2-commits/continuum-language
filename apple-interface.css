@@ -1,0 +1,101 @@
+/* Apple-inspired craft, with Continuum's green/violet accents and original art.
+   Scoped to application roots; never style the 3D scene or browser controls globally. */
+:is(.app.app-polished,.entry-shell,.public-shell).continuum-ui {
+ --app-font:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,"Hiragino Sans","Yu Gothic",sans-serif;
+ --ui-ink:#1d1d1f;--ui-muted:#626268;--ui-paper:#f5f5f7;--ui-card:#fff;
+ --ui-border:#dedee3;--ui-radius:1.25rem;--ui-shadow:0 2px 8px #1d1d1f05;
+ --ui-material:rgba(250,250,252,.91);--ui-secondary:#eeeeF2;
+ font-family:var(--app-font);font-size:1rem;line-height:1.5;font-optical-sizing:auto;
+ -webkit-font-smoothing:antialiased;color:var(--ui-ink);background:var(--ui-paper);
+}
+.app.app-polished.continuum-ui.ui-photo {--ui-primary:#06665f;--ui-primary-deep:#074e49;--ui-lavender:#e8f2ef;--ui-paper:#f5f5f7;--ui-border:#dedee3;--ui-ink:#1d1d1f;--ui-muted:#626268;--ui-shadow:0 2px 8px #1d1d1f05}
+.app.app-polished.continuum-ui.ui-illustrated {--ui-primary:#6750b4;--ui-primary-deep:#513c96;--ui-lavender:#efecf7;--ui-paper:#f5f5f7;--ui-border:#dedee3;--ui-ink:#1d1d1f;--ui-muted:#626268}
+:is(.app.app-polished,.entry-shell,.public-shell).continuum-ui :is(h1,h2,h3,h4) {font-family:var(--app-font);color:var(--ui-ink);text-wrap:balance}
+.app.app-polished.continuum-ui h1 {font-size:clamp(1.75rem,3vw,2.125rem);line-height:1.18;letter-spacing:-.032em;font-weight:700}
+.app.app-polished.continuum-ui h2 {font-size:1.375rem;line-height:1.3;letter-spacing:-.022em;font-weight:650}
+.app.app-polished.continuum-ui h3 {font-size:1.0625rem;line-height:1.35;letter-spacing:-.012em;font-weight:650}
+:is(.app.app-polished,.entry-shell,.public-shell).continuum-ui :is(p,input,textarea,select,button,label,summary) {font-family:var(--app-font);letter-spacing:normal}
+.app.app-polished.continuum-ui :is(h1,h2,h3,h4):is(:lang(ja),:lang(ko),:lang(zh),:lang(ar)) {letter-spacing:normal;line-height:1.45}
+.app.app-polished.continuum-ui .eyebrow {font-size:.6875rem;font-weight:600;letter-spacing:.045em;color:var(--ui-muted)}
+.app.app-polished.continuum-ui :is(.panel,.question-card,.lesson-intro-card,.assessment-question,.review-question,.teacher-card,.class-card,.assignment-card,.settings-group,.photo-overview-summary,.studio-menu>.studio-choice) {border:1px solid var(--ui-border);border-radius:var(--ui-radius);background:var(--ui-card);box-shadow:var(--ui-shadow)}
+.app.app-polished.continuum-ui :is(.panel,.question-card,.lesson-intro-card) {padding:1.5rem}
+.app.app-polished.continuum-ui :is(.page-intro,.settings-heading) {margin-block:.5rem 1.5rem}
+.app.app-polished.continuum-ui :is(.page-intro,.settings-heading)>p {font-size:.9375rem;line-height:1.55}
+/* One emphasized action. Secondary and tertiary actions stay quiet. */
+:is(.app.app-polished,.entry-shell,.public-shell).continuum-ui :is(.primary,.town-cta,.hero-card button) {
+ min-height:3rem;padding:.75rem 1.125rem;border:1px solid transparent;border-radius:.875rem;
+ background:var(--ui-primary);background-image:none;color:#fff;box-shadow:none;font-size:1rem;font-weight:600;line-height:1.4;
+}
+.app.app-polished.continuum-ui :is(.light-town .primary.town-cta,.light-game .primary.light-game-button) {border-radius:.875rem;background:var(--ui-primary);box-shadow:none;font-size:1rem}
+:is(.app.app-polished,.entry-shell,.public-shell).continuum-ui .outline-button {min-height:2.75rem;padding:.625rem 1rem;border:1px solid transparent;border-radius:.75rem;background:var(--ui-secondary);color:var(--ui-primary-deep);font-size:.9375rem;font-weight:600;box-shadow:none}
+:is(.app.app-polished,.entry-shell,.public-shell).continuum-ui :is(.text-button,.back) {color:var(--ui-primary);font-size:.9375rem;font-weight:550;min-height:2.75rem}
+:is(.app.app-polished,.entry-shell,.public-shell).continuum-ui :is(button,a,summary,[role=button]) {touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.continuum-ui [data-ui-touch],.native-privacy-sheet [data-ui-touch] {scale:var(--ui-touch-scale,1);transform-origin:center;transition-property:background-color,border-color,color,opacity}
+.continuum-ui [data-ui-pressed],.native-privacy-sheet [data-ui-pressed] {filter:brightness(.94)}
+.continuum-ui :is(button,a,summary,[role=button]):active:not(:disabled,[aria-disabled=true]) {filter:brightness(.94)}
+.app.app-polished.continuum-ui :is(.primary,.town-cta,.outline-button):disabled {filter:none;scale:1;box-shadow:none}
+:is(.app.app-polished,.entry-shell,.public-shell).continuum-ui :is(button,a,summary,input,select,textarea):focus-visible {outline:3px solid var(--ui-primary);outline-offset:3px}
+.app.app-polished.continuum-ui :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {min-height:2.75rem;border:1px solid #c7c7ce;border-radius:.75rem;background:#fff;color:var(--ui-ink);font-size:1rem;padding:.6875rem .875rem;box-shadow:none}
+.app.app-polished.continuum-ui :is(input,textarea,select):focus {border-color:var(--ui-primary)}
+.app.app-polished.continuum-ui :is(input,textarea)::placeholder {color:#77777f;opacity:1}
+.app.app-polished.continuum-ui :is(input[type=checkbox],input[type=radio]) {accent-color:var(--ui-primary)}
+/* A single translucent functional layer above the scrolling content. */
+.app.app-polished.continuum-ui .continuum-header {position:sticky;top:0;max-width:none;min-height:4.25rem;padding-block:.625rem;background:var(--ui-material);border:0;box-shadow:0 1px 0 #1d1d1f0c;backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%)}
+/* Lessons already own a sticky progress toolbar. Keep a single floating layer. */
+.app.app-polished.continuum-ui.ui-lesson .continuum-header {position:relative}
+.continuum-ui .continuum-wordmark {font-family:var(--app-font)}
+.continuum-ui .continuum-wordmark>b {font-size:1.25rem;font-weight:650;letter-spacing:-.035em}
+.app.app-polished.continuum-ui .continuum-header :is(.journey-layout-picker select,.continuum-account) {min-height:2.75rem;background:#e9e9ee;border:0;border-radius:.75rem;font-size:.8125rem;color:var(--ui-ink)}
+.app.app-polished.continuum-ui .continuum-account {min-width:2.75rem}
+.app.app-polished.continuum-ui .continuum-language select {min-height:2.75rem;background:transparent;border:0;color:var(--ui-ink);font-weight:550;font-size:.875rem}
+.app.app-polished.continuum-ui>aside {background:#ebebf0;border-inline-end:1px solid #dcdce1}
+.app.app-polished.continuum-ui>aside nav button {border-radius:.75rem;font-size:.9375rem;min-height:2.875rem;font-weight:500}
+.app.app-polished.continuum-ui>aside nav button.active {background:#fff;color:var(--ui-primary-deep);box-shadow:0 1px 3px #1d1d1f0a;font-weight:600}
+.app.app-polished.continuum-ui .mobile-nav {background:var(--ui-material);border:0;box-shadow:0 -1px 0 #1d1d1f12;backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);padding-inline:.5rem}
+.app.app-polished.continuum-ui .mobile-nav>button {border-radius:.875rem;min-height:3rem;padding:.375rem .125rem;gap:.25rem}
+.app.app-polished.continuum-ui .mobile-nav>button.active {background:transparent;color:var(--ui-primary);font-weight:600}
+.app.app-polished.continuum-ui .mobile-nav>button.active::before {content:none}
+.app.app-polished.continuum-ui .mobile-nav>button>span {font-size:.6875rem;line-height:1.25}
+.app.app-polished.continuum-ui .mobile-nav>button>svg {width:1.375rem;height:1.375rem}
+/* Group related settings instead of framing every row as another card. */
+.app.app-polished.continuum-ui .settings-group {padding:.375rem 1rem;overflow:clip}
+.app.app-polished.continuum-ui .settings-group :is(.settings-action,.settings-link) {min-height:3.25rem;border-radius:0;border:0;border-bottom:1px solid var(--ui-border);background:transparent;box-shadow:none;padding-block:.875rem}
+.app.app-polished.continuum-ui .settings-group :is(.settings-action,.settings-link):last-child {border-bottom:0}
+.app.app-polished.continuum-ui :is(.class-tabs,.account-tabs,.lesson-mode-control>div,.schedule-mode-tabs,.time-period-tabs) {padding:.25rem;gap:.25rem;border:0;border-radius:.75rem;background:#e8e8ed}
+.app.app-polished.continuum-ui :is(.class-tabs,.account-tabs,.lesson-mode-control>div,.schedule-mode-tabs,.time-period-tabs)>button {min-height:2.75rem;border:0;border-radius:.5625rem;box-shadow:none;background:transparent;color:var(--ui-muted);font-size:.875rem;font-weight:550}
+.app.app-polished.continuum-ui :is(.class-tabs,.account-tabs,.lesson-mode-control>div,.schedule-mode-tabs,.time-period-tabs)>button:is(.selected,[aria-pressed=true]) {background:#fff;color:var(--ui-ink);box-shadow:0 1px 4px #1d1d1f1a}
+.app.app-polished.continuum-ui :is(.answers>div>button,.light-town .light-game-choices>button,.word-builder-tiles button,.town-word) {border:1px solid #d7d7de;border-radius:.875rem;background:#fff;color:var(--ui-ink);box-shadow:none;font-size:1rem;min-height:3rem;line-height:1.5}
+.app.app-polished.continuum-ui :is(.answers>div>button,.light-town .light-game-choices>button).selected:not(.correct,.wrong) {border-color:var(--ui-primary);background:var(--ui-lavender);color:var(--ui-primary-deep);box-shadow:inset 0 0 0 1px var(--ui-primary)}
+.app.app-polished.continuum-ui .word-builder-tiles button:disabled {background:#ebebef;border-color:transparent;color:#777780;opacity:.55}
+.app.app-polished.continuum-ui :is(.question-prompt>h1,.town-prompt h1) {font-size:clamp(1.25rem,3vw,1.625rem);line-height:1.45;letter-spacing:normal;font-weight:650}
+.app.app-polished.continuum-ui :is(.answer-note,.light-game-feedback,.lesson-explanation) {border-radius:1rem;box-shadow:none}
+.app.app-polished.continuum-ui :is(.settings-premium,.premium-guide,.store-plan,.store-plan-premium,.premium-city-preview) {border-radius:1.25rem;box-shadow:var(--ui-shadow)}
+.app.app-polished.continuum-ui :is(.store-plan-ribbon,.premium-guide-action,.settings-premium-action) {background-image:none;box-shadow:none}
+.app.app-polished.continuum-ui progress {height:.375rem}
+.app.app-polished.continuum-ui progress::-webkit-progress-value {background:var(--ui-primary)}
+.app.app-polished.continuum-ui progress::-moz-progress-bar {background:var(--ui-primary)}
+.app.app-polished.continuum-ui dialog {border:1px solid var(--ui-border);border-radius:1.5rem;background:#fafafc;box-shadow:0 24px 72px #1d1d1f26;padding:1.5rem;color:var(--ui-ink)}
+.app.app-polished.continuum-ui dialog::backdrop {background:#12121a55;backdrop-filter:none}
+.app.app-polished.continuum-ui :is(.dialog-close,.modal-close) {min-width:2.75rem;min-height:2.75rem;background:#e9e9ee;color:var(--ui-ink);border:0}
+@media(max-width:900px) {
+ .app.app-polished.continuum-ui>main>.content {padding-inline:1rem}
+ .app.app-polished.continuum-ui .continuum-header {padding-inline:1rem}
+ .app.app-polished.continuum-ui :is(.panel,.question-card,.lesson-intro-card) {padding:1.25rem}
+ .app.app-polished.continuum-ui dialog {border-radius:1.5rem 1.5rem 0 0;padding:1.5rem 1rem calc(1.25rem + env(safe-area-inset-bottom))}
+}
+@media(hover:hover) {
+ .app.app-polished.continuum-ui :is(.outline-button,.settings-action,.settings-link,aside nav button:not(.active)):hover {background:#e6e6ec}
+ .app.app-polished.continuum-ui .studio-choice:hover {box-shadow:0 2px 8px #1d1d1f0a;border-color:#b7b7c2}
+}
+@media(prefers-reduced-motion:reduce) {
+ .continuum-ui [data-ui-touch] {scale:1}
+ .continuum-ui :is(button,a,summary,[role=button]) {scroll-behavior:auto;transition:none!important;animation:none!important}
+}
+@media(prefers-reduced-transparency:reduce) {
+ .app.app-polished.continuum-ui :is(.continuum-header,.mobile-nav) {background:#fafafc;backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+@media(prefers-contrast:more) {
+ :is(.app.app-polished,.entry-shell,.public-shell).continuum-ui {--ui-muted:#38383d;--ui-border:#777780;--ui-material:#fafafc}
+ .app.app-polished.continuum-ui :is(.continuum-header,.mobile-nav) {background:#fafafc;backdrop-filter:none;-webkit-backdrop-filter:none}
+ .app.app-polished.continuum-ui :is(button,input,textarea,select) {border-color:#777780}
+}

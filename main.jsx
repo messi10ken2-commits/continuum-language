@@ -52,6 +52,8 @@ import './approved-illustrated.css';
 import './continuum-ui.css';
 import './app-polish.css';
 import './premium-presentation.css';
+import './apple-interface.css';
+import {installTactileInterface} from './tactile-interface.mjs';
 import {AppHeader} from './AppHeader.jsx';
 import NativeStatus from './NativeStatus.jsx';
 import AccountRecovery from './AccountRecovery.jsx';
@@ -424,5 +426,5 @@ function App(){
 }
 function NativePrivacySheet({onClose}){const dialog=useRef();useEffect(()=>{dialog.current.showModal();return()=>dialog.current?.close()},[]);return <dialog ref={dialog} className="native-privacy-sheet" aria-label={uiText('Privacy Settings')} onCancel={e=>{e.preventDefault();onClose()}}><button className="outline-button" onClick={onClose}>{uiText('Back')}</button><PrivacySettings/></dialog>;}
 function LayoutApp(){const [privacy,setPrivacy]=useState(false);useEffect(()=>{const open=()=>setPrivacy(true);window.addEventListener('continuum-native-privacy',open);return()=>window.removeEventListener('continuum-native-privacy',open)},[]);return <><NativeStatus/><JourneyLayoutProvider><App/></JourneyLayoutProvider>{privacy&&<NativePrivacySheet onClose={()=>setPrivacy(false)}/>}</>}
-function RootApp(){useEffect(()=>{const boot=document.getElementById('continuum-boot');if(boot?.dataset.intro)boot.dataset.appRendered='true';else boot?.remove();},[]);return location.pathname==='/privacy-settings'?<PrivacySettings/>:<LayoutApp/>;}
+function RootApp(){useEffect(()=>installTactileInterface(document),[]);useEffect(()=>{const boot=document.getElementById('continuum-boot');if(boot?.dataset.intro)boot.dataset.appRendered='true';else boot?.remove();},[]);return location.pathname==='/privacy-settings'?<PrivacySettings/>:<LayoutApp/>;}
 if(typeof document!=='undefined'&&document.getElementById('root'))createRoot(document.getElementById('root')).render(<RootApp/>);
