@@ -120,9 +120,23 @@ The repository defaults to the development bundle. Verify the Bundle ID in App S
 From an updated, clean `main` checkout on the signing Mac, inspect the plan first (12 below is only an example if 11 remains the latest uploaded build):
 
 ```sh
-npm run ios:archive -- --bundle-id=com.continuum.language --team=K243P9W6JJ --build=12 --dry-run
+npm run ios:archive -- --target=app-store --bundle-id=com.continuum.language --team=K243P9W6JJ --build=12 --dry-run
 ```
 
 Remove `--dry-run` after checking the actual app record and build number. The helper builds against Production, preserves the source project's personal signing settings by archiving a disposable copy, and checks the archive's app ID, build number, bundled assets, source revision and local StoreKit flag. It opens the verified archive in Organizer and writes a non-secret JSON receipt beside it. It does **not** upload, submit for review, change billing gates or enable push/link capabilities. Choose the normal App Store Connect upload route.
 
 Before submitting, complete the existing App Review draft with live App Store metadata: the exact candidate build, monthly/yearly products plus group in the first submission, screenshots from that candidate, privacy/age/territory answers, and a working dedicated review learner eligible for Sandbox verification on Production. Store demo credentials only in App Store Connect's review fields, never Git. Use manual release to keep publication separately controlled.
+
+## Restore the existing Staging TestFlight test (17 December 2026, MYT)
+
+The build-17 command selected Production while the existing tester account and verified Sandbox purchase flow used Staging. Production has no explicit Apple environment or Sandbox tester list configured; it must not be enabled as a shortcut for this rollback. Keep the existing data stores and purchase gates intact.
+
+Use a clean `main` checkout on the signing Mac, supply the next unused build number, and select the backend explicitly:
+
+```sh
+npm run ios:archive -- --target=testflight-staging --bundle-id=com.continuum.language --team=K243P9W6JJ --build=18
+```
+
+18 is the next candidate after 17, not a live inventory lookup. The build retains the App Store bundle/team and all current UI and lesson code, but bundles `https://unique-contentment-staging.up.railway.app` as its API/media origin. Its archive and receipt live under `.media-build/testflight-staging`; the receipt has `reviewEligible:false`. Upload through Organizer for TestFlight testing only. An installed native bundle needs an update; a web deployment cannot redirect its bundled transport.
+
+The CLI now rejects missing, unknown or misspelled targets instead of implicitly choosing Production. The archive verifies its recorded build-time API origin, copied source/assets and signing identity. For the future App Review candidate, explicitly choose `--target=app-store` and finish the Production purchase/tester setup first. After installing the Staging candidate, sign out of the Production account and sign in with the original Staging test account; then confirm purchase, restore and expiry on-device.
