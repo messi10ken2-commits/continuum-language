@@ -16,9 +16,8 @@ test('every bundled human/studio clip has intact bytes, audible decodable speech
    fs.writeFileSync(path.join(temp,i+'.mp3'),clip.audio);args.push('-threads','1','-i',path.join(temp,i+'.mp3'));
    if(r.kind==='human'){assert.ok(r.author&&r.source&&r.originalSha256&&r.licenseUrl);assert.match(r.license,/^CC /);assert.ok(!/NC|ND/.test(r.license));}
    else if(r.engine==='MiniMax Speech 02 HD via Artlist'){assert.ok(r.generationId&&r.sourceEnd>r.sourceStart);}
-   else if(r.engine==='Microsoft Neural TTS'){
-    const voices={'en-US':'en-US-JennyNeural','es-ES':'es-ES-ElviraNeural','pt-BR':'pt-BR-FranciscaNeural','ja-JP':'ja-JP-NanamiNeural','fr-FR':'fr-FR-DeniseNeural','de-DE':'de-DE-KatjaNeural','it-IT':'it-IT-ElsaNeural','zh-CN':'zh-CN-XiaoxiaoNeural','ko-KR':'ko-KR-SunHiNeural','ar-SA':'ar-SA-ZariyahNeural'};
-    assert.equal(r.collection,'editorial-lessons-v1');assert.equal(r.voice,voices[r.locale]);assert.equal(r.source,'https://www.microsoft.com/edge');assert.match(r.pack,/^editorial-/);
+   else if(r.engine==='Kokoro 82M v1.0'){
+    assert.equal(r.collection,'editorial-lessons-v1');assert.equal(r.locale,'zh-CN');assert.equal(r.voice,'zf_xiaobei');assert.equal(r.license,'Apache-2.0');assert.equal(r.source,'https://huggingface.co/hexgrad/Kokoro-82M');assert.equal(r.modelRelease,'model-files-v1.1');assert.match(r.pack,/^editorial-/);
    }
    else{assert.equal(r.engine,'Supertonic 3');assert.equal(r.steps,8);assert.equal(r.voice,'F3');assert.ok(Number.isInteger(r.seed));assert.equal(r.source,'https://huggingface.co/Supertone/supertonic-3');}
   }
