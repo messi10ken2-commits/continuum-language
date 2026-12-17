@@ -1,0 +1,28 @@
+name: Verify release audio replacement
+on:
+  pull_request:
+    branches: ['release/**']
+    paths:
+      - 'bundled-audio*'
+      - 'editorial-audio.test.mjs'
+      - 'scripts/regenerate-editorial-audio.py'
+      - 'docs/editorial-audio*'
+      - '.github/workflows/release-audio.yml'
+permissions:
+  contents: read
+jobs:
+  audio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      FFMPEG_BIN: /usr/bin/ffmpeg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.node-version'
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm ci
+      - run: node --test --test-concurrency=1 editorial-audio.test.mjs bundled-audio.test.mjs complete-lesson-audio.test.mjs lesson-editorial.test.mjs remaining-lesson-audio.test.mjs
+      - run: npm run build

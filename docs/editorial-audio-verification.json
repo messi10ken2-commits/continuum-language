@@ -1,0 +1,84 @@
+{
+  "date": "2026-12-18",
+  "timezone": "Asia/Kuala_Lumpur",
+  "releaseBase": "608961c76299dd1a1ee369c7a2446d637e0311e9",
+  "editorialRecordingsReplaced": 72,
+  "unchangedLessonIdentities": 72,
+  "oldAudioChecksumsRetained": 0,
+  "servedBundleRecordingsChecked": 16520,
+  "totalEditorialDurationSeconds": 1781.932,
+  "editorialPackBytes": 14315276,
+  "validation": {
+    "editorialAndBundleIntegrity": {
+      "testsPassed": 5,
+      "testsFailed": 0
+    },
+    "curriculumAndFeedbackCoverage": {
+      "testsPassed": 12,
+      "testsFailed": 0
+    },
+    "webBuild": "passed",
+    "nativeTestFlight": "not yet run for this candidate"
+  },
+  "transcriptDiagnostic": {
+    "engine": "Systran/faster-whisper-base",
+    "packageVersion": "1.2.1",
+    "runtime": "ctranslate2 4.9.3 CPU int8",
+    "modelSha256": "d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9",
+    "method": "One first recording per locale, beam size 3, explicit locale, no text prompt. Compare alphanumeric NFKC/casefold text; Mandarin converted from Traditional to Simplified for comparison. This is not a phonetic certification.",
+    "samples": [
+      {
+        "locale": "en-US",
+        "key": "s-582b021e5c79209a7731f8d2",
+        "characterSimilarity": 0.993
+      },
+      {
+        "locale": "es-ES",
+        "key": "s-365214ee22534e75a93e1ce4",
+        "characterSimilarity": 0.988
+      },
+      {
+        "locale": "pt-BR",
+        "key": "s-7e6e8124cb068ea908f9959d",
+        "characterSimilarity": 0.992
+      },
+      {
+        "locale": "ja-JP",
+        "key": "s-dcaa6d9ebeb12ccf137fb7a9",
+        "characterSimilarity": 0.968
+      },
+      {
+        "locale": "fr-FR",
+        "key": "s-05fbc7690a3c56dec644bf60",
+        "characterSimilarity": 0.988
+      },
+      {
+        "locale": "de-DE",
+        "key": "s-19501c788c4c7b5b47b21880",
+        "characterSimilarity": 1.0
+      },
+      {
+        "locale": "it-IT",
+        "key": "s-d391f7e1fc184129b033597e",
+        "characterSimilarity": 1.0
+      },
+      {
+        "locale": "zh-CN",
+        "key": "s-9bc5dbd269e8939922e56297",
+        "characterSimilarity": 0.978
+      },
+      {
+        "locale": "ko-KR",
+        "key": "s-5c79c7bd3718937623412404",
+        "characterSimilarity": 0.984
+      },
+      {
+        "locale": "ar-SA",
+        "key": "s-8f52e3f8649c50d1e73cedb8",
+        "characterSimilarity": 0.984
+      }
+    ]
+  },
+  "productionDeployment": "unchanged; original frozen release remains pinned",
+  "worldChanges": 0
+}
