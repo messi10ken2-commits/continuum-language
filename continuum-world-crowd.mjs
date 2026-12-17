@@ -6,24 +6,28 @@ import {isWorldWalkable,clearWorldSegment,worldFloorHeight} from './continuum-wo
 export const tokyoPedestrianRoutes=[
  [{x:-7.1,z:7},{x:-7.1,z:29}],
  [{x:7.2,z:28},{x:7.2,z:7}],
- [{x:11,z:-5.25},{x:31,z:-5.25}],
- [{x:-31,z:-5.25},{x:-10,z:-5.25}],
+ // Pass on the shop side of the shared tree and menu-board band.
+ [{x:11,z:-5.94},{x:31,z:-5.94}],
+ [{x:-31,z:-5.94},{x:-10,z:-5.94}],
 ];
-export function makeTokyoPedestrian(actor,index,scene='outdoors') {
+export function makeTokyoPedestrian(actor,index,scene='outdoors',navigation=scene) {
  const routes=scene==='osaka'?[[{x:-9,z:18},{x:-9,z:-20}],[{x:9,z:-20},{x:9,z:18}],[{x:-24,z:3},{x:-5,z:3}],[{x:5,z:-3},{x:24,z:-3}]]:tokyoPedestrianRoutes;
- const route=routes[index%routes.length];
- if(!clearWorldSegment(scene,route[0],route[1],.35))throw new Error('Pedestrian route intersects architecture');
+ const authored=routes[index%routes.length];
+ // A new planter or kiosk may split an older sidewalk. Walk its longest
+ // accessible part rather than clipping a fixture or failing scene startup.
+ const route=clearWorldSegment(navigation,authored[0],authored[1],.35)
+   ? authored : openFootpath(navigation,authored,routes);
  let target=1,hold=index*.37,speed=0,pauseAtShop=6+index,looking=false;
  const p={...route[0]};
- actor.root.position.set(p.x,worldFloorHeight(scene,p),p.z);
+ actor.root.position.set(p.x,worldFloorHeight(navigation,p),p.z);
  actor.root.rotation.y=Math.atan2(route[1].x-p.x,route[1].z-p.z);
  return {actor,update(dt,time,reduced,nearby=[],car,vehicles=[]) {
   dt=Math.max(0,Math.min(.1,dt));pauseAtShop-=dt;if(pauseAtShop<=0&&hold<=0){hold=3.5+index*.25;pauseAtShop=14+index*2;looking=true;}hold=Math.max(0,hold-dt);
-  const safe=q=>isWorldWalkable(scene,q,.35)&&!vehicles.some(v=>containsCar(v,q,.8));
+  const safe=q=>isWorldWalkable(navigation,q,.35)&&!vehicles.some(v=>containsCar(v,q,.8));
   const dodge=!reduced&&evadeCar(p,car,dt,safe);
   if(dodge){
     actor.root.rotation.y=Math.atan2(dodge.x-p.x,dodge.z-p.z);
-    Object.assign(p,dodge);actor.root.position.set(p.x,worldFloorHeight(scene,p),p.z);
+    Object.assign(p,dodge);actor.root.position.set(p.x,worldFloorHeight(navigation,p),p.z);
     actor.animate(time+index*1.71,3.8,reduced);return;
   }
   const goal=route[target],dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz);
@@ -40,7 +44,25 @@ export function makeTokyoPedestrian(actor,index,scene='outdoors') {
     else speed=0;
   }
   if(d<.035){target=1-target;hold=1.1+index*.21;speed=0;}
-  actor.root.position.set(p.x,worldFloorHeight(scene,p),p.z);
+  actor.root.position.set(p.x,worldFloorHeight(navigation,p),p.z);
   actor.animate(time+index*1.71,step/Math.max(.001,dt),reduced);
  }};
+}
+
+function openFootpath(navigation,authored,routes){
+ const [a,b]=authored,span=Math.hypot(b.x-a.x,b.z-a.z);
+ const n=Math.ceil(span/.25);
+ let first=null,last=null,best=null,length=0;
+ for(let i=0;i<=n;i++){
+   const p={x:a.x+(b.x-a.x)*i/n,z:a.z+(b.z-a.z)*i/n};
+   if(!isWorldWalkable(navigation,p,.35)){first=last=null;continue;}
+   if(!last||!clearWorldSegment(navigation,last,p,.35))first=p;
+   last=p;
+   const distance=Math.hypot(p.x-first.x,p.z-first.z);
+   if(distance>length){length=distance;best=[first,p];}
+ }
+ if(length>=2)return best;
+ const alternate=routes.find(([p,q])=>clearWorldSegment(navigation,p,q,.35));
+ if(alternate)return alternate;
+ throw new Error('No accessible sidewalk for pedestrian');
 }

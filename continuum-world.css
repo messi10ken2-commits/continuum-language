@@ -234,3 +234,62 @@
 .cw-world .cw-actions .cw-accelerator:active { background:#ffbe43; box-shadow:inset 0 3px 6px #6d39004d; }
 .cw-accelerator kbd { font-size:11px; border:1px solid currentColor; padding:2px 4px; border-radius:4px; }
 @media (pointer:coarse), (max-width:600px) { .cw-accelerator kbd { display:none; } }
+
+/* A persistent 44 px viewfinder keeps the switch off the stick/route map. */
+.cw-world .cw-view-toggle {
+  min-width:44px; min-height:44px; padding:5px 10px; flex-shrink:0;
+}
+.cw-world .cw-view-toggle[aria-pressed=true] {
+  background:#bdebd5; border-color:#edfff5; color:#133e36;
+}
+.cw-world .cw-header .cw-viewfinder {
+  position:relative; display:grid; place-items:center; inline-size:28px; block-size:28px;
+  font:700 11px/1 ui-sans-serif,system-ui,sans-serif; letter-spacing:-.03em;
+}
+.cw-world .cw-viewfinder svg { position:absolute; inset:0; }
+.cw-world .cw-view-toggle kbd {
+  border:1px solid currentColor; border-radius:4px; padding:2px 4px; font:600 11px/1.1 ui-monospace,monospace;
+}
+@media(max-width:1050px), (pointer:coarse) {
+  .cw-world .cw-header .cw-view-toggle { width:44px; padding:6px; flex:0 0 44px; }
+  .cw-world .cw-view-toggle :is(.cw-view-name,kbd) { display:none; }
+}
+
+/* Use the mission launcher itself as a compact, actionable objective so
+   the scene, route picker, analogue stick and interaction button stay free. */
+.cw-world .cw-view-actions .cw-objective {
+  align-self:flex-start; width:min(202px,calc(100vw - 166px)); max-width:none;
+  padding:10px 12px; border:1px solid #bddacc80;
+  border-radius:13px; text-align:start; color:#fffcf4;
+  background:linear-gradient(115deg,#142d30f5,#192c32f2);
+  box-shadow:0 4px 16px #0002;
+}
+.cw-objective > span { display:grid; min-width:0; width:100%; gap:4px; }
+.cw-objective-kicker, .cw-objective-place { display:flex; gap:5px; align-items:center; }
+.cw-objective-kicker { color:#b0e4c8; font-size:11px; font-weight:700; letter-spacing:.02em; }
+.cw-objective-kicker svg:last-child { margin-inline-start:auto; }
+.cw-objective-kicker:dir(rtl) svg:last-child { transform:rotate(180deg); }
+.cw-objective strong {
+  font-size:15px; font-weight:700; line-height:1.4; text-align:match-parent;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
+}
+.cw-objective-place { color:#d7e1df; font-size:11px; }
+.cw-objective-place span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+@media(max-height:655px) {
+  .cw-world .cw-view-actions .cw-objective { width:min(226px,calc(100vw - 194px)); padding:6px 8px; }
+  .cw-objective > span { gap:1px; }
+  .cw-objective strong { font-size:13px; }
+  .cw-objective-place { display:none; }
+}
+/* A four-button vertical rail occupies the joystick on short landscapes.
+   Two rows preserve the 44px touch targets and leave the view centre free. */
+@media (orientation:landscape) and (max-height:500px) {
+  .cw-world[data-phase2=true][data-list=false] .cw-view-actions {
+    display:grid; max-width:none; gap:5px;
+    grid-template-columns:clamp(102px,18vw,132px) clamp(130px,24vw,182px);
+  }
+  .cw-world[data-phase2=true][data-list=false] .cw-view-actions button {
+    min-width:0; padding:5px 6px; font-size:11px;
+  }
+  .cw-world .cw-view-actions .cw-objective { width:auto; align-self:stretch; }
+}

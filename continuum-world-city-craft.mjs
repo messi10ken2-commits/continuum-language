@@ -1,4 +1,6 @@
+import {agePavers} from './continuum-world-arrivals.mjs';
 import * as THREE from 'three';
+import {walkTread} from './continuum-world-ground.mjs';
 import {addCitySurfaceDetail,paintOccupiedWindow,dressCityStorefront} from './continuum-world-city-detail.mjs';
 import {cityDesigns} from './continuum-world-city-design.mjs';
 export function cityCraft(meshes,root,city,{interior=false}={}){
@@ -31,6 +33,7 @@ export function cityCraft(meshes,root,city,{interior=false}={}){
   else if(city.id==='barcelona'){ctx.strokeStyle='#8b8c7c';ctx.lineWidth=2;for(let i=0;i<8;i++)for(let j=0;j<8;j++){const s=n/8,x=i*s,y=j*s;ctx.strokeRect(x,y,s,s);for(let k=0;k<4;k++){const a=k*Math.PI/2;ctx.beginPath();ctx.arc(x+s/2+Math.cos(a)*s*.17,y+s/2+Math.sin(a)*s*.17,s*.2,0,Math.PI*2);ctx.stroke();}}}
   else if(city.id==='sao-paulo'){for(let i=0;i<1700;i++){ctx.fillStyle=['#797f73','#e5dfc8','#aaa78e'][i%3];ctx.fillRect((i*137)%n,(i*293)%n,3+(i%5),2+(i%4));}}
   else {ctx.strokeStyle=city.id==='madrid'?'#e4c29a':'#787e74';ctx.lineWidth=2;for(let r=0;r<16;r++)for(let col=-1;col<9;col++)ctx.strokeRect((col+(r%2)*.5)*n/8,r*n/16,n/8,n/16);}
+  if(!interior)agePavers(ctx,n,city.id);
  },{roughness:.88});
  for(const material of [brick,tile,floor]){material.map.wrapS=material.map.wrapT=THREE.RepeatWrapping;material.map.needsUpdate=true;}
  addCitySurfaceDetail(meshes,city,{brick,tile,floor,glass},interior);
@@ -80,7 +83,11 @@ export function makeCityBuilding(meshes,parent,place,city){
  if(d.facade==='castilian')for(const x of[-w*.34,0,w*.34]){const r=w*.145,portal=arch(x,1.8,z+.44,r);portal.scale.y=1.1/r;portal.name='storefront-arch';for(const side of[-1,1])b(d.trim,[x+side*r,.9,z+.45],[.22,1.8,.35]).name='storefront-arch-pier';}
  if(d.facade==='pombaline'){for(const side of[-1,1])b(c.tile,[side*w*.43,2.1,z+.18],[w*.1,2.5,.035]);for(const side of[-1,1])b(c.tile,[side*w*.43,(height+4.6)/2,z+.09],[w*.1,Math.max(.2,height-4.6),.035]);}
  if(d.facade==='victorian'){for(const x of[-w*.42,w*.42])b(d.trim,[x,1.65,z+.28],[.32,3.3,.5]).name='storefront-arch-pier';for(let y=4.6;y<height;y+=3.15)b(d.trim,[0,y,z+.15],[w+.2,.15,.38]);const canopy=b(d.accent,[0,2.95,z+.72],[w-.5,.1,1.3]);canopy.rotation.x=.22;canopy.name='storefront-canopy';}
- if(d.facade==='brownstone'){for(const side of[-1,1]){const x=side*w*.43;for(let step=0;step<3;step++)b(stone,[x,.12+step*.12,z+.4-step*.18],[.7,.24+step*.24,.65]);}}
+ // Three ordinary 16 cm risers, preserving the old street-side limit.
+ if(d.facade==='brownstone')for(const side of [-1,1])for(let i=0;i<3;i++){
+   const front=.725-.24*i,h=.16*(i+1);
+   walkTread(b(stone,[side*w*.43,h/2,z+front/2],[.7,h,front]));
+ }
  roof(c,w,depth,height);
  for(const side of[-1,1]){b(0x5f6962,[side*(w/2-.15),height/2,z+.28],[.07,height,.08]);}
  root.userData.cityArchitecture=d.facade;return root;
