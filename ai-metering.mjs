@@ -34,6 +34,7 @@ export async function migrateAIMetering(pool){
 // Standard on-demand paid rates in USD per million tokens. Missing prices
 // stay unknown. AI_MODEL_RATES_JSON can override or add exact model IDs.
 const defaults={
+ 'openai:gpt-6-luna':{input:.10,output:.50,cached:.01},
  'openai:gpt-4o-mini':{input:.15,output:.60,cached:.075},
  'openai:gpt-audio-1.5':{input:2.50,output:10,audioInput:32,audioOutput:64},
  'openai:gpt-4o-mini-tts':{input:.60,audioOutput:12},

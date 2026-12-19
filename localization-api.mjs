@@ -1,3 +1,4 @@
+import {defaultOpenAIText,isLuna,lunaResponseOptions,trialEnabled} from './ai-model-migration.mjs';
 import {answerMeaningLanguage,isAnswerEcho,reviewedAnswerMeaning} from './answer-meaning.mjs';
 import {meteredFetch} from './ai-metering.mjs';
 import {learningLanguageIds} from './languages.mjs';
@@ -33,15 +34,21 @@ async function translateChunk(sources,locale,{fetchImpl,deadline}){
  let last,formatFailure=false;
  const timeout=limit=>AbortSignal.timeout(Math.max(1,Math.min(limit||25000,deadline-Date.now())));
  if(process.env.OPENAI_API_KEY){try{
-  const r=await meteredFetch(fetchImpl, 'https://api.openai.com/v1/chat/completions',{method:'POST',headers:{Authorization:`Bearer ${process.env.OPENAI_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.OPENAI_TRANSLATION_MODEL||'gpt-4o-mini',store:false,temperature:0,max_tokens:6000,response_format:{type:'json_schema',json_schema:{name:'course_translations',strict:true,schema:{type:'object',properties:{translations:{type:'array',items:{type:'string'}}},required:['translations'],additionalProperties:false}}},messages:[{role:'system',content:editorialInstruction},{role:'user',content:input}]}),signal:timeout(process.env.GEMINI_API_KEY?15000:25000)});
-  if(!r.ok)await providerFailure(r,'OpenAI');const d=await r.json();return finish(d.choices?.[0]?.message?.content);
+  const model=process.env.OPENAI_TRANSLATION_MODEL||defaultOpenAIText(),luna=isLuna(model);
+  const messages=[{role:'system',content:editorialInstruction},{role:'user',content:input}];
+  const format={name:'course_translations',strict:true,schema:{type:'object',properties:{translations:{type:'array',items:{type:'string'}}},required:['translations'],additionalProperties:false}};
+  const body=luna?{model,store:false,...lunaResponseOptions(model),max_output_tokens:6000,text:{format:{type:'json_schema',...format}},input:messages}
+    :{model,store:false,temperature:0,max_tokens:6000,response_format:{type:'json_schema',json_schema:format},messages};
+  const r=await meteredFetch(fetchImpl,luna?'https://api.openai.com/v1/responses':'https://api.openai.com/v1/chat/completions',{method:'POST',headers:{Authorization:`Bearer ${process.env.OPENAI_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify(body),signal:timeout(process.env.GEMINI_API_KEY?15000:25000)});
+  if(!r.ok)await providerFailure(r,'OpenAI');const d=await r.json();return verified(finish(luna?(d.output_text??d.output?.flatMap(x=>x.content||[]).filter(x=>x.type==='output_text').map(x=>x.text).join('')):d.choices?.[0]?.message?.content),'OpenAI',model);
  }catch(e){console.warn('Interface translation attempt failed',JSON.stringify({provider:'OpenAI',kind:e.name,status:e.providerStatus||null,code:e.providerCode||(e.translationFormat?'invalid_translation':null),...(e.translationFormat?{formatReason:e.formatReason||'protected_text'}:{})}));formatFailure||=!!e.translationFormat;last=e;}}
  if(process.env.GEMINI_API_KEY&&Date.now()<deadline){try{
   const model=(process.env.GEMINI_TRANSLATION_MODEL||'gemini-3.8-flash').replace(/^models\//,'');
   const r=await meteredFetch(fetchImpl, `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'x-goog-api-key':process.env.GEMINI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:editorialInstruction}]},contents:[{role:'user',parts:[{text:input}]}],generationConfig:{temperature:0,responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{translations:{type:'ARRAY',items:{type:'STRING'}}},required:['translations']}}}),signal:timeout()});
-  if(!r.ok)await providerFailure(r,'Gemini');const d=await r.json();return finish(d.candidates?.[0]?.content?.parts?.map(x=>x.text||'').join(''));
+  if(!r.ok)await providerFailure(r,'Gemini');const d=await r.json();return verified(finish(d.candidates?.[0]?.content?.parts?.map(x=>x.text||'').join('')),'Gemini',model);
  }catch(e){console.warn('Interface translation attempt failed',JSON.stringify({provider:'Gemini',kind:e.name,status:e.providerStatus||null,code:e.providerCode||(e.translationFormat?'invalid_translation':null),...(e.translationFormat?{formatReason:e.formatReason||'protected_text'}:{})}));formatFailure||=!!e.translationFormat;last=e;}}
  const failure=last||Error('Translation provider is not configured');failure.translationFormat=formatFailure;throw failure;
+ function verified(value,provider,model){if(trialEnabled())console.info('Localization model trial completed',JSON.stringify({provider,model,locale,entries:value.length}));return value;}
  function finish(raw){let phase='json';try{const d=JSON.parse(String(raw||'').replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,''));phase='entries';if(!Array.isArray(d.translations)||d.translations.length!==sources.length)throw Error('Incomplete translation');phase='protected_text';return d.translations.map((s,i)=>protectedSources[i].restore(s));}catch(e){e.translationFormat=true;e.formatReason=phase;throw e;}}
 }
 async function providerFailure(response,provider){

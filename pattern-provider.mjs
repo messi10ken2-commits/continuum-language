@@ -1,3 +1,4 @@
+import {defaultOpenAIText,lunaResponseOptions} from './ai-model-migration.mjs';
 import {meteredFetch} from './ai-metering.mjs';
 // Keep evidence within the provider named in the learner's consent. A missing
 // Gemini model may move to another supported Gemini text model, not another vendor.
@@ -38,8 +39,8 @@ export async function requestPatternBatch(system,context,{fetchImpl=fetch}={}){
    const d=await response.json();return {value:parse(d.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text||'').join('')),provider:'Gemini',model};
   }
   if(process.env.OPENAI_API_KEY){
-   const model=process.env.OPENAI_ASSESSMENT_MODEL||'gpt-4o-mini';
-   const response=await meteredFetch(fetchImpl, 'https://api.openai.com/v1/responses',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${process.env.OPENAI_API_KEY}`},body:JSON.stringify({model,store:false,max_output_tokens:3000,input:[{role:'system',content:system},{role:'user',content:context}],text:{format:{type:'json_object'}}}),signal:AbortSignal.timeout(60000)});
+   const model=process.env.OPENAI_ASSESSMENT_MODEL||defaultOpenAIText();
+   const response=await meteredFetch(fetchImpl, 'https://api.openai.com/v1/responses',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${process.env.OPENAI_API_KEY}`},body:JSON.stringify({model,...lunaResponseOptions(model),store:false,max_output_tokens:3000,input:[{role:'system',content:system},{role:'user',content:context}],text:{format:{type:'json_object'}}}),signal:AbortSignal.timeout(60000)});
    await checked(response,'OpenAI',model);const d=await response.json();return {value:parse(d.output_text||d.output?.flatMap(x=>x.content||[]).filter(x=>x.type==='output_text').map(x=>x.text).join('')),provider:'OpenAI',model};
   }
   throw failure(unconfigured);

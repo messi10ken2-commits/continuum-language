@@ -1,3 +1,4 @@
+import {trialEnabled} from './ai-model-migration.mjs';
 import {everydayPastLesson} from './plain-past-aspect.mjs';
 import {internationalAnnouncements} from './continuum-world-international-experience.mjs';
 import {worldRailAnnouncements} from './continuum-world-announcements.mjs';
@@ -94,5 +95,5 @@ export async function serveStudioSpeech({req,res,pool,text,locale,send,fail,limi
   try{result=await inFlight.get(key);}catch(e){if(e.status===503){send(res,503,{error:e.message,...(e.retryAfter?{retryAfter:e.retryAfter}:{})},e.retryAfter?{'Retry-After':String(e.retryAfter)}:{});return true;}throw e;}
  }
  if(cacheGuard)await cacheGuard.read();
- const bytes=Buffer.from(result.audio);res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':bytes.length,'Cache-Control':cacheControl||'private, max-age=86400','X-Audio-Source':'AI-generated studio voice','X-Audio-Locale':locale,'X-Audio-Cache':cached?'hit':'miss','X-Audio-Version':speechVersion});res.end(bytes);return true;
+ const bytes=Buffer.from(result.audio);res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':bytes.length,'Cache-Control':cacheControl||'private, max-age=86400','X-Audio-Source':'AI-generated studio voice','X-Audio-Locale':locale,'X-Audio-Cache':cached?'hit':'miss','X-Audio-Version':speechVersion,...(trialEnabled()&&typeof result.provider==='string'&&typeof result.model==='string'?{'X-Studio-Provider':result.provider,'X-Studio-Model':result.model}:{})});res.end(bytes);return true;
 }

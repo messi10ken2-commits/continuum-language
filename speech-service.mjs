@@ -1,3 +1,4 @@
+import {openAISpeechModel} from './ai-model-migration.mjs';
 import {meteredFetch} from './ai-metering.mjs';
 import crypto from 'node:crypto';
 import {isolatedSpeechWord,speechPronunciation} from './sentence-audio.mjs';
@@ -73,7 +74,7 @@ export async function synthesizeSpeech(text,locale,options={}){
  const models=[...new Set([env.GEMINI_CONVERSATION_TTS_MODEL||'gemini-3.8-flash-lite-tts',env.GEMINI_TTS_MODEL||'gemini-3.8-flash-tts'])];
  const attempts=[];
  if(env.GEMINI_API_KEY)for(const model of models)attempts.push({...env,OPENAI_API_KEY:undefined,GEMINI_TTS_MODEL:model});
- if(env.OPENAI_API_KEY)attempts.push({...env,GEMINI_API_KEY:undefined});
+ if(env.OPENAI_API_KEY&&openAISpeechModel(env))attempts.push({...env,GEMINI_API_KEY:undefined});
  const failures=[],deadline=Date.now()+26000;
  for(const providerEnv of attempts){
   if(Date.now()>=deadline)break;
@@ -88,14 +89,14 @@ export async function synthesizeSpeech(text,locale,options={}){
 async function synthesizeProviderSpeech(text,locale,{fetchImpl=fetch,env=process.env,voiceProfile='default',backoff=env===process.env?productionBackoff:null,deadline=Infinity}={}){
  const voice=voiceProfile==='default'?{openai:'marin',gemini:'Kore'}:partnerVoices[voiceProfile];if(!voice)throw Error('Unknown conversation voice');
  const recipe=speechRecipe(text,locale,{repeatWord:voiceProfile==='default'});if(voiceProfile!=='default')recipe.instructions='Use a warm natural conversational delivery in '+locale+'. Read every supplied sentence completely, without additions.';const failures=[];let rateLimited=false;let retryAfter=60;
- const openKey=env.OPENAI_API_KEY?.trim(),geminiKey=env.GEMINI_API_KEY?.trim(),openModel=env.OPENAI_TTS_MODEL||'gpt-4o-mini-tts',geminiModel=env.GEMINI_TTS_MODEL||'gemini-3.8-flash-tts';
+ const openModel=openAISpeechModel(env),openKey=openModel?env.OPENAI_API_KEY?.trim():null,geminiKey=env.GEMINI_API_KEY?.trim(),geminiModel=env.GEMINI_TTS_MODEL||'gemini-3.8-flash-tts';
  const openWait=openKey?backoff?.remaining('openai',openKey,openModel)||0:0,geminiWait=geminiKey?backoff?.remaining('gemini',geminiKey,geminiModel)||0:0;
  if(openWait||geminiWait)retryAfter=Math.min(...[openWait,geminiWait].filter(Boolean));
  if(openKey&&!openWait)for(let attempt=0;attempt<2;attempt++){
   try{
-   const r=await meteredFetch(fetchImpl, 'https://api.openai.com/v1/audio/speech',{method:'POST',headers:{Authorization:`Bearer ${openKey}`,'Content-Type':'application/json'},body:JSON.stringify({model:env.OPENAI_TTS_MODEL||'gpt-4o-mini-tts',voice:voice.openai,input:recipe.input,instructions:recipe.instructions,response_format:'pcm',speed:1}),signal:AbortSignal.timeout(Math.max(1,Math.min(voiceProfile==='default'?35000:8000,deadline-Date.now())))});
+   const r=await meteredFetch(fetchImpl, 'https://api.openai.com/v1/audio/speech',{method:'POST',headers:{Authorization:`Bearer ${openKey}`,'Content-Type':'application/json'},body:JSON.stringify({model:openModel,voice:voice.openai,input:recipe.input,instructions:recipe.instructions,response_format:'pcm',speed:1}),signal:AbortSignal.timeout(Math.max(1,Math.min(voiceProfile==='default'?35000:8000,deadline-Date.now())))});
    if(!r.ok){const delay=Number(r.headers.get('retry-after'))||60;backoff?.fail('openai',openKey,openModel,r.status,delay);if(r.status===429){rateLimited=true;retryAfter=delay;}throw Error('HTTP '+r.status);}
-   const pcm=Buffer.from(await r.arrayBuffer());if(!pcmHasSpeechSignal(pcm))throw Error('Silent speech audio');return {audio:pcmWav(pcm),provider:'openai',model:env.OPENAI_TTS_MODEL||'gpt-4o-mini-tts'};
+   const pcm=Buffer.from(await r.arrayBuffer());if(!pcmHasSpeechSignal(pcm))throw Error('Silent speech audio');return {audio:pcmWav(pcm),provider:'openai',model:openModel};
   }catch(e){if(['TimeoutError','AbortError','TypeError'].includes(e.name))backoff?.fail('openai',openKey,openModel,408);if(attempt===0&&['Silent speech audio','Invalid speech audio'].includes(e.message))continue;failures.push('OpenAI '+(e.message.match(/HTTP \d+/)?.[0]||'unavailable'));break;}
  }
  if(geminiKey&&!geminiWait)for(let attempt=0;attempt<2;attempt++){

@@ -1,3 +1,4 @@
+import {defaultOpenAIText,lunaResponseOptions} from './ai-model-migration.mjs';
 import {meteredFetch} from './ai-metering.mjs';
 import {verifyCorrections,correctionIntegrityVersion} from './correction-integrity.mjs';
 import {requestConversation} from './conversation-provider.mjs';
@@ -58,7 +59,9 @@ export function validateEvaluation(p){
 async function logProviderFailure(response,provider,model){
  let data;try{data=await response.json();}catch{}
  const safe=x=>typeof x==='string'&&/^[a-zA-Z0-9_.-]{1,100}$/.test(x)?x:null;
- console.error('AI provider rejected request',JSON.stringify({provider,model,status:response.status,code:safe(data?.error?.code),type:safe(data?.error?.type),reason:safe(data?.error?.status)}));
+ const code=safe(data?.error?.code);
+ console.error('AI provider rejected request',JSON.stringify({provider,model,status:response.status,code,type:safe(data?.error?.type),reason:safe(data?.error?.status)}));
+ return code;
 }
 function cleanJson(raw){return String(raw||'').replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,'');}
 async function requestGemini({task,context,instruction,response,convert,fetchImpl}){
@@ -97,12 +100,12 @@ export async function assessSkill(task,response,{fetchImpl=fetch,convert=audioWa
   const {p,model}=await requestGemini({task,context,instruction,response,convert,fetchImpl});
   return finishEvaluation(p,{fetchImpl,task,speaking,model,audioSeconds,response,method:speaking?'gemini-audio-rubric-v3':'gemini-writing-rubric-v3'});
  }
- const model=speaking?(process.env.OPENAI_AUDIO_ASSESSMENT_MODEL||'gpt-audio-1.5'):(process.env.OPENAI_ASSESSMENT_MODEL||'gpt-4o-mini');
+ const model=speaking?(process.env.OPENAI_AUDIO_ASSESSMENT_MODEL||'gpt-audio-1.5'):(process.env.OPENAI_ASSESSMENT_MODEL||defaultOpenAIText());
  let body,url;
  if(speaking){const data=await convert(response);url='https://api.openai.com/v1/chat/completions';body={model,modalities:['text'],store:false,max_completion_tokens:3200,messages:[{role:'system',content:instruction},{role:'user',content:[{type:'text',text:context},{type:'input_audio',input_audio:{data,format:'wav'}}]}]};}
- else {url='https://api.openai.com/v1/responses';body={model,store:false,max_output_tokens:3200,input:[{role:'system',content:instruction},{role:'user',content:context+'\nLearner response:\n'+response}],text:{format:{type:'json_schema',name:'skill_evaluation',strict:true,schema:evaluationSchema}}};}
+ else {url='https://api.openai.com/v1/responses';body={model,...lunaResponseOptions(model),store:false,max_output_tokens:3200,input:[{role:'system',content:instruction},{role:'user',content:context+'\nLearner response:\n'+response}],text:{format:{type:'json_schema',name:'skill_evaluation',strict:true,schema:evaluationSchema}}};}
  let r;try{r=await meteredFetch(fetchImpl, url,{method:'POST',headers:{Authorization:`Bearer ${process.env.OPENAI_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(60000)});}catch{if(process.env.GEMINI_API_KEY){const {p,model:geminiModel}=await requestGemini({task,context,instruction,response,convert,fetchImpl});return finishEvaluation(p,{fetchImpl,task,speaking,model:geminiModel,audioSeconds,response,method:speaking?'gemini-audio-rubric-v3':'gemini-writing-rubric-v3'});}throw Error('AI assessment timed out or could not connect. Your response is saved; please try again.');}
- if(!r.ok){await logProviderFailure(r,'OpenAI',model);if(process.env.GEMINI_API_KEY&&(r.status===401||r.status===403||r.status===429)){const {p,model:geminiModel}=await requestGemini({task,context,instruction,response,convert,fetchImpl});return finishEvaluation(p,{fetchImpl,task,speaking,model:geminiModel,audioSeconds,response,method:speaking?'gemini-audio-rubric-v3':'gemini-writing-rubric-v3'});}throw Error(r.status===429?'AI service is busy or its quota is unavailable. Your response is saved; please try later.':'AI service could not assess this response. Your response is saved; please try later.');}
+ if(!r.ok){const code=await logProviderFailure(r,'OpenAI',model);if(process.env.GEMINI_API_KEY&&(r.status===401||r.status===403||r.status===429||(!speaking&&r.status===404&&code==='model_not_found'))){const {p,model:geminiModel}=await requestGemini({task,context,instruction,response,convert,fetchImpl});return finishEvaluation(p,{fetchImpl,task,speaking,model:geminiModel,audioSeconds,response,method:speaking?'gemini-audio-rubric-v3':'gemini-writing-rubric-v3'});}throw Error(r.status===429?'AI service is busy or its quota is unavailable. Your response is saved; please try later.':'AI service could not assess this response. Your response is saved; please try later.');}
  const d=await r.json();let raw=speaking?d.choices?.[0]?.message?.content:d.output_text||d.output?.flatMap(x=>x.content||[]).find(x=>x.type==='output_text')?.text;
  let p;try{p=validateEvaluation(JSON.parse(String(raw||'').replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,'')));}catch{throw Error('AI returned incomplete feedback. Your response is saved; please try again.');}
  return finishEvaluation(p,{fetchImpl,task,speaking,model,audioSeconds,response,method:speaking?'openai-audio-rubric-v3':'openai-writing-rubric-v3'});
