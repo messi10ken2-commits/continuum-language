@@ -10,8 +10,9 @@ export function appleFailureDiagnostic(error){
  const known=new Set(['ENOENT','ERR_OSSL_UNSUPPORTED','ERR_OSSL_PEM_NO_START_LINE','ECONNRESET','ETIMEDOUT','ENOTFOUND','EAI_AGAIN']);
  const code=known.has(error?.code)?error.code:known.has(error?.cause?.code)?error.cause.code:null;
  const message=typeof error?.message==='string'?error.message:'';
+ const reasons=new Map([['The store response does not match this app.','app_identity_mismatch'],['This purchase is not linked to this Continuum account.','account_token_mismatch'],['Unsupported store entitlement.','unsupported_entitlement'],['The renewal does not match this transaction.','renewal_mismatch'],['Invalid store expiry.','invalid_expiry'],['This purchase belongs to another account or environment.','saved_ownership_mismatch']]);
  const category=code==='ENOENT'?'certificate_missing':/secretOrPrivateKey|asymmetric key|PEM|DECODER|private key|ES256/.test(message)?'signing_credentials':Number.isInteger(error?.httpStatusCode)?'apple_api':error?.name==='VerificationException'?'signature_verification':code?'runtime_dependency':'unexpected';
- return {category,code,httpStatus:Number.isInteger(error?.httpStatusCode)?error.httpStatusCode:null,apiError:Number.isInteger(error?.apiError)?error.apiError:null};
+ return {category,code,reason:reasons.get(message)||null,status:Number.isInteger(error?.status)?error.status:null,httpStatus:Number.isInteger(error?.httpStatusCode)?error.httpStatusCode:null,apiError:Number.isInteger(error?.apiError)?error.apiError:null};
 }
 export function appleStoreSettings(env=process.env){
  const environment=env.APPLE_STORE_ENVIRONMENT||'Sandbox',railway=env.RAILWAY_ENVIRONMENT_NAME?.toLowerCase();
@@ -116,7 +117,7 @@ export async function handleAppleNotifications({route,req,res,pool,json,send,fai
  const user=(await pool.query('SELECT id FROM users WHERE id=$1',[tx.appAccountToken.toLowerCase()])).rows[0];
  if(!user){send(res,200,{received:true,ignored:true});return true;}
  // Refresh current status rather than applying potentially out-of-order notification claims.
- try{await reconcileApplePurchase(pool,user.id,tx.originalTransactionId,{services,notification});}catch(e){if(e.status)throw e;console.error('APPLE_RECONCILIATION_FAILED',appleFailureDiagnostic(e));fail(503,'Store reconciliation is temporarily unavailable.');}
+ try{await reconcileApplePurchase(pool,user.id,tx.originalTransactionId,{services,notification});}catch(e){console.error('APPLE_RECONCILIATION_FAILED',JSON.stringify(appleFailureDiagnostic(e)));if(e.status)throw e;fail(503,'Store reconciliation is temporarily unavailable.');}
  send(res,200,{received:true});return true;
 }
 export async function handleAppleStore({route,req,res,pool,required,json,send,fail,limited,services}){
@@ -125,7 +126,7 @@ export async function handleAppleStore({route,req,res,pool,required,json,send,fa
  if(req.method==='GET'){send(res,200,{enabled:settings.enabled,environment:settings.enabled?settings.environment:null,appleAccountToken:user.id,purchasesEnabled:settings.purchasesEnabled,productIds:settings.enabled?[...settings.products]:[]});return true;}
  if(!settings.enabled)fail(404,'Apple store verification is disabled.');
  if(req.method!=='POST')fail(405,'Use GET or POST.');limited(req,'apple-store-restore',16);
- const data=await json(req);try{await reconcileApplePurchase(pool,user.id,data.transactionId,{services:services||appleServicesForUser(user.id)});}catch(e){if(e.status)throw e;console.error('APPLE_RECONCILIATION_FAILED',appleFailureDiagnostic(e));fail(503,'Store reconciliation is temporarily unavailable.');}
+ const data=await json(req);try{await reconcileApplePurchase(pool,user.id,data.transactionId,{services:services||appleServicesForUser(user.id)});}catch(e){console.error('APPLE_RECONCILIATION_FAILED',JSON.stringify(appleFailureDiagnostic(e)));if(e.status)throw e;fail(503,'Store reconciliation is temporarily unavailable.');}
  const access=await appleStoreAccess(pool,user.id);send(res,200,{verified:true,active:!!access,accessUntil:access?.access_until||null});return true;
 }
 export async function reconcileAppleDue(pool,{services,limit=20}={}){
