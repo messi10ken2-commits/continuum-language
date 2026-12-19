@@ -80,6 +80,28 @@ export async function verifiedAppleState(transactionId,userId,services){
  if(!states.length)failure(422,'This purchase is not linked to this Continuum account.');
  return states;
 }
+// A stale Sandbox transaction can block the next StoreKit sheet. This check
+// only permits finishing an expired receipt; it never grants or transfers access.
+export async function inspectExpiredSandboxTransaction(transactionId,userId,services,{now=Date.now(),env=process.env}={}){
+ const {settings:s,client,verifier}=services;
+ if(s.environment!=='Sandbox'||!transactionID.test(transactionId||'')||!uuid.test(userId||''))failure(422,'Sandbox recovery is not available.');
+ const data=await client.getTransactionInfo(transactionId);
+ const tx=await verifier.verifyAndDecodeTransaction(data.signedTransactionInfo);
+ if(tx.transactionId!==transactionId||tx.environment!=='Sandbox'||tx.bundleId!==s.bundle||!s.products.has(tx.productId)||tx.type!=='Auto-Renewable Subscription'||tx.inAppOwnershipType!=='PURCHASED'||!transactionID.test(tx.originalTransactionId||'')||!Number.isSafeInteger(tx.expiresDate)||tx.expiresDate<=0)failure(422,'Unsupported Sandbox recovery transaction.');
+ const status=await client.getAllSubscriptionStatuses(transactionId);
+ if(status.bundleId!==s.bundle||status.environment!=='Sandbox')failure(422,'The store response does not match this app.');
+ const matching=[];
+ for(const item of (status.data||[]).flatMap(group=>group.lastTransactions||[])){
+  const latest=await verifier.verifyAndDecodeTransaction(item.signedTransactionInfo);
+  if(latest.originalTransactionId!==tx.originalTransactionId)continue;
+  if(latest.bundleId!==s.bundle||latest.environment!=='Sandbox'||!s.products.has(latest.productId))failure(422,'Unsupported Sandbox recovery transaction.');
+  matching.push(item.status);
+ }
+ const inactive=matching.length>0&&matching.every(status=>status===2||status===5);
+ const testers=(env.APPLE_STORE_SANDBOX_TESTER_IDS||'').split(',').map(value=>value.trim().toLowerCase());
+ const token=tx.appAccountToken?.toLowerCase();
+ return {expired:tx.expiresDate<=now&&inactive,accountToken:!token?'missing':token===userId.toLowerCase()?'current_account':testers.includes(token)?'other_designated_tester':'other_account'};
+}
 async function saveStates(c,userId,states,settings,checkedAt){
  for(const state of states){
   const r=await c.query(`INSERT INTO apple_store_subscriptions(original_id,user_id,environment,product_id,transaction_id,access_until,revoked,cancel_at_period_end,verified_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
@@ -126,7 +148,21 @@ export async function handleAppleStore({route,req,res,pool,required,json,send,fa
  if(req.method==='GET'){send(res,200,{enabled:settings.enabled,environment:settings.enabled?settings.environment:null,appleAccountToken:user.id,purchasesEnabled:settings.purchasesEnabled,productIds:settings.enabled?[...settings.products]:[]});return true;}
  if(!settings.enabled)fail(404,'Apple store verification is disabled.');
  if(req.method!=='POST')fail(405,'Use GET or POST.');limited(req,'apple-store-restore',16);
- const data=await json(req);try{await reconcileApplePurchase(pool,user.id,data.transactionId,{services:services||appleServicesForUser(user.id)});}catch(e){console.error('APPLE_RECONCILIATION_FAILED',JSON.stringify(appleFailureDiagnostic(e)));if(e.status)throw e;fail(503,'Store reconciliation is temporarily unavailable.');}
+ const data=await json(req);let selected=services;
+ try{selected??=appleServicesForUser(user.id);await reconcileApplePurchase(pool,user.id,data.transactionId,{services:selected});}
+ catch(e){
+  if(e.status===422&&e.message==='This purchase is not linked to this Continuum account.'&&selected?.settings.environment==='Sandbox'){
+   try{
+    const inspection=await inspectExpiredSandboxTransaction(data.transactionId,user.id,selected);
+    console.info('APPLE_SANDBOX_TRANSACTION_INSPECTION',JSON.stringify(inspection));
+    if(inspection.expired){
+     const access=await appleStoreAccess(pool,user.id);
+     send(res,200,{verified:true,active:!!access,accessUntil:access?.access_until||null,expiredTransaction:true});return true;
+    }
+   }catch(recoveryError){console.error('APPLE_SANDBOX_INSPECTION_FAILED',JSON.stringify(appleFailureDiagnostic(recoveryError)));}
+  }
+  console.error('APPLE_RECONCILIATION_FAILED',JSON.stringify(appleFailureDiagnostic(e)));if(e.status)throw e;fail(503,'Store reconciliation is temporarily unavailable.');
+ }
  const access=await appleStoreAccess(pool,user.id);send(res,200,{verified:true,active:!!access,accessUntil:access?.access_until||null});return true;
 }
 export async function reconcileAppleDue(pool,{services,limit=20}={}){
