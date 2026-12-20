@@ -1,4 +1,5 @@
 import Stripe from 'stripe';
+import {classSettlementTransfer} from './class-payment-settlement.mjs';
 import {randomUUID} from 'node:crypto';
 import {classPaymentPolicy,classPaymentSettings,classQuote,refundableClass} from './class-payment-policy.mjs';
 import {isPlatformOwner} from './profiles-api.mjs';
@@ -10,6 +11,9 @@ async function transaction(pool,fn){const c=await pool.connect();try{await c.que
 export async function migrateClassPayments(pool){await pool.query(`
  CREATE TABLE IF NOT EXISTS class_teacher_payments(teacher_id uuid PRIMARY KEY REFERENCES users(id),account_id text UNIQUE,country text,price25 integer NOT NULL DEFAULT 0 CHECK(price25 BETWEEN 0 AND 100000),price50 integer NOT NULL DEFAULT 0 CHECK(price50 BETWEEN 0 AND 100000),enabled boolean NOT NULL DEFAULT false,transfers_active boolean NOT NULL DEFAULT false,policy_version text,updated_at timestamptz NOT NULL DEFAULT now());
  CREATE TABLE IF NOT EXISTS class_payments(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),booking_id uuid UNIQUE NOT NULL REFERENCES class_bookings(id),original_booking_id uuid NOT NULL REFERENCES class_bookings(id),teacher_id uuid NOT NULL REFERENCES users(id),learner_id uuid NOT NULL REFERENCES users(id),account_id text NOT NULL,amount_minor integer NOT NULL CHECK(amount_minor>0),currency text NOT NULL CHECK(currency='usd'),commission_bps integer NOT NULL CHECK(commission_bps IN (1500,2000,2500,3000)),commission_minor integer NOT NULL,teacher_minor integer NOT NULL,policy_version text NOT NULL,mode text NOT NULL CHECK(mode IN ('test','live')),state text NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','paid','expired','refund_pending','refunded','disputed','transferred')),session_id text UNIQUE,payment_intent text UNIQUE,charge_id text,transfer_id text,hold_until timestamptz NOT NULL,refunded_minor integer NOT NULL DEFAULT 0,disputed boolean NOT NULL DEFAULT false,refund_required boolean NOT NULL DEFAULT false,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now(),CHECK(commission_minor+teacher_minor=amount_minor));
+ ALTER TABLE class_payments ADD COLUMN IF NOT EXISTS transfer_amount_minor integer;
+ ALTER TABLE class_payments ADD COLUMN IF NOT EXISTS transfer_currency text;
+ ALTER TABLE class_payments ADD COLUMN IF NOT EXISTS settlement_transaction_id text;
  ALTER TABLE class_payments ADD COLUMN IF NOT EXISTS transfer_reversed boolean NOT NULL DEFAULT false;
  ALTER TABLE class_payments ADD COLUMN IF NOT EXISTS checkout_closed boolean NOT NULL DEFAULT false;
  ALTER TABLE class_payments ADD COLUMN IF NOT EXISTS next_retry_at timestamptz NOT NULL DEFAULT now();
@@ -126,7 +130,7 @@ export async function handleClassPayments({route,req,res,pool,required,json,send
   });send(res,200,result);return true;
  }
  if(path==='/admin'&&req.method==='GET'){
-  if(!isPlatformOwner(user))fail(403,'Platform owner only.');const rows=(await pool.query('SELECT id,booking_id,teacher_id,amount_minor,teacher_minor,currency,state,refunded_minor,disputed,refund_required,transfer_id FROM class_payments WHERE mode=$1 ORDER BY created_at DESC LIMIT 100',[s.mode])).rows;send(res,200,{payments:rows});return true;
+  if(!isPlatformOwner(user))fail(403,'Platform owner only.');const rows=(await pool.query('SELECT id,booking_id,teacher_id,amount_minor,teacher_minor,currency,state,refunded_minor,disputed,refund_required,transfer_id,transfer_amount_minor,transfer_currency,settlement_transaction_id FROM class_payments WHERE mode=$1 ORDER BY created_at DESC LIMIT 100',[s.mode])).rows;send(res,200,{payments:rows});return true;
  }
  const action=path.match(/^\/admin\/([a-f0-9-]{36})\/(refund|release)$/);
  if(action&&req.method==='POST'){
@@ -201,10 +205,11 @@ export async function releaseClassPayment(pool,id,actorId,{stripe=classStripe()}
   const b=(await c.query('SELECT * FROM class_bookings WHERE id=$1 FOR UPDATE',[p.booking_id])).rows[0];
   const late=(await c.query("SELECT 1 FROM class_payment_audit WHERE payment_id=$1 AND action='late_learner_cancellation_no_automatic_refund'",[id])).rows.length>0;
   if(p.mode!==s.mode||p.state!=='paid'||p.refund_required||p.refunded_minor||p.disputed||Date.parse(b.ends_at)>Date.now()||!(b.status==='completed'||b.status==='cancelled'&&late))fail(409,'This payment is not eligible for release.');
-  const charge=await stripe.charges.retrieve(p.charge_id);if(charge.disputed||charge.amount_refunded||!charge.paid||charge.livemode!==(s.mode==='live'))fail(409,'This payment needs review before release.');
+  const charge=await stripe.charges.retrieve(p.charge_id,{expand:['balance_transaction']});if(charge.disputed||charge.amount_refunded||!charge.paid||charge.livemode!==(s.mode==='live'))fail(409,'This payment needs review before release.');
   const recipient=await recipientReady(stripe,p.account_id);if(!transfersActive(recipient)||!s.countries.includes(recipient.identity?.country?.toUpperCase()))fail(409,'Teacher payouts are not available.');
-  const transfer=await stripe.transfers.create({amount:p.teacher_minor,currency:p.currency,destination:p.account_id,source_transaction:p.charge_id,transfer_group:'class_'+p.id,metadata:{classPayment:p.id}},{idempotencyKey:'class-transfer-'+p.id});
-  await c.query("UPDATE class_payments SET state='transferred',transfer_id=$2,updated_at=now() WHERE id=$1",[p.id,transfer.id]);await c.query('INSERT INTO class_payment_audit(payment_id,actor_id,action) VALUES($1,$2,$3)',[p.id,actorId,'owner_release']);
+  const settlement=classSettlementTransfer(p,charge);
+  const transfer=await stripe.transfers.create({amount:settlement.amount,currency:settlement.currency,destination:p.account_id,source_transaction:p.charge_id,transfer_group:'class_'+p.id,metadata:{classPayment:p.id}},{idempotencyKey:'class-transfer-'+p.id});
+  await c.query("UPDATE class_payments SET state='transferred',transfer_id=$2,transfer_amount_minor=$3,transfer_currency=$4,settlement_transaction_id=$5,updated_at=now() WHERE id=$1",[p.id,transfer.id,settlement.amount,settlement.currency,settlement.balanceTransactionId]);await c.query('INSERT INTO class_payment_audit(payment_id,actor_id,action) VALUES($1,$2,$3)',[p.id,actorId,'owner_release']);
  });
 }
 export async function maintainClassPayments(pool,{stripe,limit=10}={}){
@@ -220,7 +225,7 @@ export async function maintainClassPayments(pool,{stripe,limit=10}={}){
    const p=(await c.query('SELECT * FROM class_payments WHERE id=$1 FOR UPDATE',[row.id])).rows[0];
    if(p.state==='pending'&&Date.parse(p.hold_until)<Date.now()){await c.query("UPDATE class_payments SET state='expired' WHERE id=$1",[p.id]);await c.query("UPDATE class_bookings SET status='cancelled',revision=revision+1 WHERE id=$1 AND status='requested'",[p.booking_id]);}
    if(p.transfer_id&&!p.transfer_reversed&&(p.refund_required||p.disputed||p.refunded_minor)){
-    const transfer=await stripe.transfers.retrieve(p.transfer_id);if(!transfer.reversed){await stripe.transfers.createReversal(p.transfer_id,{amount:p.teacher_minor-(transfer.amount_reversed||0)},{idempotencyKey:'class-reverse-'+p.id});}
+    const transfer=await stripe.transfers.retrieve(p.transfer_id);if(!transfer.reversed){await stripe.transfers.createReversal(p.transfer_id,{amount:transfer.amount-(transfer.amount_reversed||0)},{idempotencyKey:'class-reverse-'+p.id});}
     await c.query('UPDATE class_payments SET transfer_reversed=true WHERE id=$1',[p.id]);
    }
    if(p.refund_required&&p.payment_intent){const pi=await stripe.paymentIntents.retrieve(p.payment_intent,{expand:['latest_charge']});const charge=pi.latest_charge;
