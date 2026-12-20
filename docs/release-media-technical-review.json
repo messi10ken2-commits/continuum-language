@@ -1,0 +1,534 @@
+{
+  "checkedAt": "2026-12-18",
+  "timezone": "Asia/Kuala_Lumpur",
+  "baseRelease": "608961c76299dd1a1ee369c7a2446d637e0311e9",
+  "videoCourses": 61,
+  "youtubeSourcesChecked": 59,
+  "youtubeOembedResponsesWithIframe": 59,
+  "freeVideoPreviewsMissing": 0,
+  "youtubeFullTranscriptsRedistributed": 0,
+  "playerReview": [
+    "Official YouTube iframe/IFrame API; browser and HTTPS-hosted native player retain default controls and fullscreen.",
+    "Original source and creator credits remain visible; provider controls its own advertising and region restrictions.",
+    "Premium gates authored exercises; video sources are included in the Free billing summary and rendered by the same player.",
+    "External-media consent precedes loading; ordinary introductions do not request autoplay.",
+    "Timed question replays are user-requested and retain a full-video option."
+  ],
+  "creditNameChecks": {
+    "normalizedMatch": 56,
+    "manualMatch": 3,
+    "manualNotes": "Carioca Connection, British Council and Spring Spanish channel-name suffixes were reconciled with publisher and presenter names in the stored credit."
+  },
+  "nonYoutubeSources": [
+    {
+      "id": "en-conversation-v1-welcome",
+      "language": "en",
+      "access": "ordinary",
+      "source": "https://learningenglish.voanews.com/a/lets-learn-english-lesson-one/3111026.html",
+      "credit": "VOA Learning English",
+      "transcriptLines": 9,
+      "preview": true
+    },
+    {
+      "id": "en-conversation-v1-neighbours",
+      "language": "en",
+      "access": "ordinary",
+      "source": "https://learningenglish.voanews.com/a/lets-learn-english-lesson-2-hello/3113733.html",
+      "credit": "VOA Learning English",
+      "transcriptLines": 15,
+      "preview": true
+    }
+  ],
+  "additionalMediaTestsPassed": 16,
+  "additionalMediaTestsFailed": 0,
+  "ordinaryPhotoFilesRegistered": 20,
+  "photoSourceRegister": "public/lesson-media/source-register.json",
+  "airportCreditCorrection": "Replace generic Unsplash search URL with the exact recorded CDN image source. No photo bytes changed.",
+  "limits": [
+    "oEmbed availability is not individual copyright clearance or a guarantee of playback in every region/device.",
+    "The player implementation and rendered release components were checked; live playback of every video on a signed native candidate was not repeated.",
+    "Individual author/photo pages remain unrecovered for 20 older Unsplash photos; their exact CDN identifiers and local hashes are retained. The Unsplash license does not require attribution.",
+    "Provider receipt and input declarations are recorded separately in the private content-rights audit; this report does not claim independent chain-of-title certification."
+  ],
+  "sources": [
+    {
+      "youtubeId": "-9OuNeCadjc",
+      "httpStatus": 200,
+      "title": "Polite Expressions in Taiwan | Easy Mandarin 115",
+      "author": "Easy Mandarin",
+      "authorUrl": "https://www.youtube.com/@EasyMandarin",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "-VWMMfdLw0U",
+      "httpStatus": 200,
+      "title": "The French Share Their Unpopular Opinions | Easy French 259",
+      "author": "Easy French",
+      "authorUrl": "https://www.youtube.com/@EasyFrench",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "0pb0F4HOCN8",
+      "httpStatus": 200,
+      "title": "Easy Arabic - Most Common Phrases",
+      "author": "Easy Languages",
+      "authorUrl": "https://www.youtube.com/@easylanguages",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "1D1QvZYVIkU",
+      "httpStatus": 200,
+      "title": "What Makes Italians Happy? | Easy Italian 214",
+      "author": "Easy Italian",
+      "authorUrl": "https://www.youtube.com/@EasyItalian",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "2YrvT07tixI",
+      "httpStatus": 200,
+      "title": "Are You Typical German? | Easy German 394",
+      "author": "Easy German",
+      "authorUrl": "https://www.youtube.com/@EasyGerman",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "3ggDuePqcAo",
+      "httpStatus": 200,
+      "title": "Introduce Yourself in Brazilian Portuguese | Super Easy Brazilian Portuguese 7",
+      "author": "Easy Languages",
+      "authorUrl": "https://www.youtube.com/@easylanguages",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "5130DLr_AkI",
+      "httpStatus": 200,
+      "title": "How Brazilians Really Talk About the Future (B1)",
+      "author": "Easy Portuguese",
+      "authorUrl": "https://www.youtube.com/@EasyPortugueseVideos",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "6VTsafbqMGk",
+      "httpStatus": 200,
+      "title": "Free time | Easy Korean 8",
+      "author": "Easy Languages",
+      "authorUrl": "https://www.youtube.com/@easylanguages",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "6i47YZuugAw",
+      "httpStatus": 200,
+      "title": "Hugo e Patrícia à Mesa de Jantar | Shorties | ANIMATED | Practice Portuguese",
+      "author": "Practice Portuguese",
+      "authorUrl": "https://www.youtube.com/@PracticePortuguese",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "7zRAEn1qXJ4",
+      "httpStatus": 200,
+      "title": "What Is the First Thing You Do in the Morning? | Easy German 400",
+      "author": "Easy German",
+      "authorUrl": "https://www.youtube.com/@EasyGerman",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "BWku_bXZjws",
+      "httpStatus": 200,
+      "title": "Brazilians Talk About Their 2024 and Expectations for the Year 2025 | Easy Portuguese 136",
+      "author": "Easy Portuguese",
+      "authorUrl": "https://www.youtube.com/@EasyPortugueseVideos",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "CYaMj33yql4",
+      "httpStatus": 200,
+      "title": "How to BUY at a MARKET in Spanish",
+      "author": "Spring Spanish - Learn Spanish with Chunks",
+      "authorUrl": "https://www.youtube.com/@springspanish",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "E3G-dsvZHGU",
+      "httpStatus": 200,
+      "title": "When is it OK to complain? ☝️😠 | Practise your listening skills with Real Easy English",
+      "author": "BBC Learning English",
+      "authorUrl": "https://www.youtube.com/@bbclearningenglish",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "EAX8mc_ovDk",
+      "httpStatus": 200,
+      "title": "What Do The French Have For Breakfast? | Easy French 218",
+      "author": "Easy French",
+      "authorUrl": "https://www.youtube.com/@EasyFrench",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "F0CFFJLQUcM",
+      "httpStatus": 200,
+      "title": "What’s your daily routine? | Super Easy German (78)",
+      "author": "Easy German",
+      "authorUrl": "https://www.youtube.com/@EasyGerman",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "F4XWtchHCx8",
+      "httpStatus": 200,
+      "title": "How to Talk About Daily Routine in Italian | Super Easy Italian 57",
+      "author": "Easy Italian",
+      "authorUrl": "https://www.youtube.com/@EasyItalian",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "HBgrEQpQ23c",
+      "httpStatus": 200,
+      "title": "Buying Groceries in Slow Arabic | Super Easy Egyptian Arabic 7",
+      "author": "Easy Arabic",
+      "authorUrl": "https://www.youtube.com/@EasyArabicVideos",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "HvcSqYQYGOs",
+      "httpStatus": 200,
+      "title": "【Japanese conversation】with @JapanesewithShun",
+      "author": "Miku Real Japanese",
+      "authorUrl": "https://www.youtube.com/@mikurealjapanese",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "J8Bh7D7YXAc",
+      "httpStatus": 200,
+      "title": "Can a Compliment Change Your Day? (Intermediate Spanish Interviews)",
+      "author": "Easy Spanish",
+      "authorUrl": "https://www.youtube.com/@EasySpanish",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "JsGQizTuPSo",
+      "httpStatus": 200,
+      "title": "Introduce Yourself in Slow Spanish | Super Easy Spanish 120",
+      "author": "Easy Spanish",
+      "authorUrl": "https://www.youtube.com/@EasySpanish",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "Ke9aDDtbLQ0",
+      "httpStatus": 200,
+      "title": "10 Beginner French Phrases To be Polite | Super Easy French 160",
+      "author": "Easy French",
+      "authorUrl": "https://www.youtube.com/@EasyFrench",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "QMI9YegGels",
+      "httpStatus": 200,
+      "title": "Why Do You Travel? | Easy Spanish Podcast 200",
+      "author": "Easy Spanish",
+      "authorUrl": "https://www.youtube.com/@EasySpanish",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "R1vskiVDwl4",
+      "httpStatus": 200,
+      "title": "Celeste Headlee: 10 ways to have a better conversation | TED",
+      "author": "TED",
+      "authorUrl": "https://www.youtube.com/@TED",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "T3UWrgSoIxQ",
+      "httpStatus": 200,
+      "title": "Easy Mandarin 1 - What are you doing today?",
+      "author": "Easy Languages",
+      "authorUrl": "https://www.youtube.com/@easylanguages",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "TQiHemDlOOk",
+      "httpStatus": 200,
+      "title": "British vs. American accent challenge",
+      "author": "British Council | LearnEnglish Teens",
+      "authorUrl": "https://www.youtube.com/@BCLearnEnglishTeens",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "Tu5oU-ftipI",
+      "httpStatus": 200,
+      "title": "Tour Around Cairo | Super Easy Egyptian Arabic 2",
+      "author": "Easy Arabic",
+      "authorUrl": "https://www.youtube.com/@EasyArabicVideos",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "UDT4V80Xmhg",
+      "httpStatus": 200,
+      "title": "Two Friends Chat at Intermediate Level | Easy Mandarin 118",
+      "author": "Easy Mandarin",
+      "authorUrl": "https://www.youtube.com/@EasyMandarin",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "V-1V-HnvGEs",
+      "httpStatus": 200,
+      "title": "Hiking In Seoul | Easy Korean 20",
+      "author": "Easy Languages",
+      "authorUrl": "https://www.youtube.com/@easylanguages",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "W9WD8bkbRMM",
+      "httpStatus": 200,
+      "title": "Basic Conversation in Hotel | Easy Mandarin 113",
+      "author": "Easy Mandarin",
+      "authorUrl": "https://www.youtube.com/@EasyMandarin",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "ZQoiIKzAKug",
+      "httpStatus": 200,
+      "title": "Useful Conversations for Renting an Apartment in Taiwan | Easy Mandarin 119",
+      "author": "Easy Mandarin",
+      "authorUrl": "https://www.youtube.com/@EasyMandarin",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "ZnEoJXGdLMM",
+      "httpStatus": 200,
+      "title": "Easy Korean 1 - The Olympic Park in Seoul",
+      "author": "Easy Languages",
+      "authorUrl": "https://www.youtube.com/@easylanguages",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "_CFsYMzD5is",
+      "httpStatus": 200,
+      "title": "What Is the First Thing You Do in the Morning? | Easy Italian 84",
+      "author": "Easy Italian",
+      "authorUrl": "https://www.youtube.com/@EasyItalian",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "_gX7hqsHBZc",
+      "httpStatus": 200,
+      "title": "What makes you happy? | Easy Egyptian Arabic 23",
+      "author": "Easy Languages",
+      "authorUrl": "https://www.youtube.com/@easylanguages",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "bKGm6hsYWuk",
+      "httpStatus": 200,
+      "title": "Are Italian Stereotypes TRUE? Italians Respond | Easy Italian 268",
+      "author": "Easy Italian",
+      "authorUrl": "https://www.youtube.com/@EasyItalian",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "bq6GBbh3uhU",
+      "httpStatus": 200,
+      "title": "How to talk about your daily routine: Easy English Conversations 💬 Episode 4",
+      "author": "BBC Learning English",
+      "authorUrl": "https://www.youtube.com/@bbclearningenglish",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "dECCXUZOQFE",
+      "httpStatus": 200,
+      "title": "Do Egyptians Speak Standard Arabic? | Easy Egyptian Arabic 43",
+      "author": "Easy Arabic",
+      "authorUrl": "https://www.youtube.com/@EasyArabicVideos",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "eHK8xPphBUg",
+      "httpStatus": 200,
+      "title": "Morning Routine in Slow Portuguese | Super Easy Portuguese 31",
+      "author": "Easy Portuguese",
+      "authorUrl": "https://www.youtube.com/@EasyPortugueseVideos",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "ewP08J78Y9U",
+      "httpStatus": 200,
+      "title": "Brazilian Blueprint for 2025 with Carioca Connection (Part 1)",
+      "author": "Carioca Connection - Brazilian Portuguese Podcast",
+      "authorUrl": "https://www.youtube.com/@cariocaconnection",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "flS3MVNXWbw",
+      "httpStatus": 200,
+      "title": "The Secrets of French Happiness | Easy French 236",
+      "author": "Easy French",
+      "authorUrl": "https://www.youtube.com/@EasyFrench",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "gnOOLxtSPLs",
+      "httpStatus": 200,
+      "title": "【N3-N2】30Mins Intermediate Japanese Conversation with @harunonihongo / \"Moving\"",
+      "author": "Japanese with Shun",
+      "authorUrl": "https://www.youtube.com/@JapanesewithShun",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "huwi-cjPPXU",
+      "httpStatus": 200,
+      "title": "Introduce Yourself in Slow German (for Absolute Beginners)",
+      "author": "Easy German",
+      "authorUrl": "https://www.youtube.com/@EasyGerman",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "hySkqIAFRCs",
+      "httpStatus": 200,
+      "title": "【N6-N5】Super Easy Japanese conversation with @kensanokaeri",
+      "author": "Japanese with Shun",
+      "authorUrl": "https://www.youtube.com/@JapanesewithShun",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "iBP4WWfcoyY",
+      "httpStatus": 200,
+      "title": "【N5-N3】Japanese conversation with Sayuri Saying - Traveling in Japan / Japanese podcast for beginner",
+      "author": "Japanese with Shun",
+      "authorUrl": "https://www.youtube.com/@JapanesewithShun",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "i_Xw-kjNdU0",
+      "httpStatus": 200,
+      "title": "What Does Your Daily Routine Look Like? | Easy Mandarin 116",
+      "author": "Easy Mandarin",
+      "authorUrl": "https://www.youtube.com/@EasyMandarin",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "ieyLUxtwch4",
+      "httpStatus": 200,
+      "title": "Introduce Yourself in Italian (for absolute beginners) | Super Easy Italian 48",
+      "author": "Easy Italian",
+      "authorUrl": "https://www.youtube.com/@EasyItalian",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "kcbLFsEOniw",
+      "httpStatus": 200,
+      "title": "Do you have a pet? | Easy Korean 24",
+      "author": "Easy Languages",
+      "authorUrl": "https://www.youtube.com/@easylanguages",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "nDCVXdenDII",
+      "httpStatus": 200,
+      "title": "Cultural Mistakes to Avoid in France: What French People Really Think",
+      "author": "Easy French",
+      "authorUrl": "https://www.youtube.com/@EasyFrench",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "obRbyVMIQLo",
+      "httpStatus": 200,
+      "title": "Pau's Morning Routine in Slow Spanish | Super Easy Spanish 108",
+      "author": "Easy Spanish",
+      "authorUrl": "https://www.youtube.com/@EasySpanish",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "qDk1kS1iWAM",
+      "httpStatus": 200,
+      "title": "Meeting Your Friend At a Cafe | Super Easy Egyptian Arabic 9",
+      "author": "Easy Arabic",
+      "authorUrl": "https://www.youtube.com/@EasyArabicVideos",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "tcF32PewZqY",
+      "httpStatus": 200,
+      "title": "Morning Routine in Slow French | Super Easy French 158",
+      "author": "Easy French",
+      "authorUrl": "https://www.youtube.com/@EasyFrench",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "tnagbAbsmSU",
+      "httpStatus": 200,
+      "title": "Will robots replace our jobs? | Easy German 207",
+      "author": "Easy German",
+      "authorUrl": "https://www.youtube.com/@EasyGerman",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "u8Z2Ec5y_9o",
+      "httpStatus": 200,
+      "title": "【N5-N3】Easy Japanese Conversation with Miku Real Japanese (Miku)",
+      "author": "Japanese with Shun",
+      "authorUrl": "https://www.youtube.com/@JapanesewithShun",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "uJb7K2ZT50I",
+      "httpStatus": 200,
+      "title": "Japanese Listening Comprehension - A Japanese Business Presentation",
+      "author": "Learn Japanese with JapanesePod101.com",
+      "authorUrl": "https://www.youtube.com/@JapanesePod101",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "vJPWo4CEv_Q",
+      "httpStatus": 200,
+      "title": "49 Must-Know Phrases for Your First Conversation in Italian | Easy Italian 76",
+      "author": "Easy Italian",
+      "authorUrl": "https://www.youtube.com/@EasyItalian",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "vY7WCRyG-n8",
+      "httpStatus": 200,
+      "title": "How to Sound More Polite in German with Indirect Questions | Super Easy German 188",
+      "author": "Easy German",
+      "authorUrl": "https://www.youtube.com/@EasyGerman",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "x21yJNitBBo",
+      "httpStatus": 200,
+      "title": "How Will Technology Change Us? | Easy Spanish 278",
+      "author": "Easy Spanish",
+      "authorUrl": "https://www.youtube.com/@EasySpanish",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "xGhbhWUqL-w",
+      "httpStatus": 200,
+      "title": "The art of conversation - 6 Minute English",
+      "author": "BBC Learning English",
+      "authorUrl": "https://www.youtube.com/@bbclearningenglish",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "zTldGa24mvk",
+      "httpStatus": 200,
+      "title": "10 phrases to introduce yourself in Korean | Easy Korean 10",
+      "author": "Easy Languages",
+      "authorUrl": "https://www.youtube.com/@easylanguages",
+      "iframeProvided": true
+    },
+    {
+      "youtubeId": "zyFE5-7RQdw",
+      "httpStatus": 200,
+      "title": "What do Koreans REALLY think about Korean learners? Part 2. - Street Interview in Seoul",
+      "author": "On the spot Korea",
+      "authorUrl": "https://www.youtube.com/@OnthespotKorea",
+      "iframeProvided": true
+    }
+  ],
+  "references": [
+    "https://developers.google.com/youtube/terms/developer-policies",
+    "https://developers.google.com/youtube/player_parameters",
+    "https://unsplash.com/license",
+    "https://learningenglish.voanews.com/p/6861.html",
+    "https://learningenglish.voanews.com/p/5374.html"
+  ]
+}
