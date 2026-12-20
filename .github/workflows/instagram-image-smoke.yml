@@ -1,0 +1,43 @@
+name: Instagram image API smoke (no publishing)
+on:
+  push:
+    branches: ['codex/ig-image-smoke-20261221']
+    paths: ['.github/workflows/instagram-image-smoke.yml']
+permissions: {}
+jobs:
+  image-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Generate exactly one fictional test image
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          INSTAGRAM_IMAGE_QUALITY: ${{ vars.INSTAGRAM_IMAGE_QUALITY }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, struct, sys
+          from urllib.error import HTTPError, URLError
+          from urllib.request import Request, urlopen
+          key = os.environ.get("OPENAI_API_KEY")
+          if not key:
+              sys.exit("OpenAI key is not available to this job")
+          payload = {"model":"gpt-image-2.6-flare","prompt":"A fictional unbranded Tokyo language-learning photo journal, 2 by 2 panels: station entrance, traveler holding a notebook viewed from behind, cafe table, and evening street. No writing or faces in focus.","size":"1024x1536","quality":os.environ.get("INSTAGRAM_IMAGE_QUALITY") or "medium","output_format":"jpeg","output_compression":82,"n":1}
+          request = Request("https://api.openai.com/v1/images/generations", data=json.dumps(payload).encode(), headers={"Authorization":"Bearer " + key, "Content-Type":"application/json"}, method="POST")
+          try:
+              with urlopen(request, timeout=210) as response:
+                  data = json.load(response)
+          except HTTPError as exc:
+              try:
+                  code = json.loads(exc.read(8192)).get("error", {}).get("code")
+              except Exception:
+                  code = None
+              allow = {"model_not_found", "invalid_api_key", "expired_secret_key", "insufficient_quota", "rate_limit_exceeded", "invalid_value", "unsupported_value", "unsupported_parameter", "organization_verification_required", "content_policy_violation"}
+              sys.exit(f"OpenAI Images failed HTTP {exc.code}; code={code if isinstance(code, str) and code in allow else 'undisclosed'}")
+          except (URLError, TimeoutError):
+              sys.exit("OpenAI Images request did not complete")
+          entries = data.get("data", [])
+          assert len(entries) == 1
+          image = base64.b64decode(entries[0]["b64_json"], validate=True)
+          assert image[:3] == bytes.fromhex("ffd8ff") and len(image) > 10000
+          print("OpenAI Images returned one valid-looking JPEG; no image, secret, or provider response written to disk; no publishing.")
+          PY
