@@ -1,5 +1,7 @@
 const locales=['ja','es','pt','zh','fr','ko','id','ru','ar'];
 const rows=`
+Lesson tax transferred|送金済みの授業税額|Impuestos de clases transferidos|Impostos das aulas transferidos|已转付的课程税款|Taxes des cours transférées|송금된 수업 세금|Pajak les yang ditransfer|Перечисленный налог с занятий|ضريبة الدروس المحولة
+
 Applicable tax is added at checkout. Review the total before paying.|適用税は決済画面で加算されます。支払い前に総額をご確認ください。|Los impuestos aplicables se añaden al pagar. Revisa el total antes de confirmar.|Os impostos aplicáveis são adicionados no checkout. Confira o total antes de pagar.|适用税费将在结账时添加。付款前请确认总额。|Les taxes applicables sont ajoutées au paiement. Vérifiez le total avant de payer.|해당 세금은 결제 시 추가됩니다. 결제 전에 총액을 확인하세요.|Pajak yang berlaku ditambahkan saat pembayaran. Periksa total sebelum membayar.|Применимые налоги добавляются при оплате. Проверьте итоговую сумму перед оплатой.|تُضاف الضرائب المطبقة عند الدفع. راجع الإجمالي قبل الدفع.
 Tax|税額|Impuesto|Imposto|税费|Taxe|세금|Pajak|Налог|الضريبة
 Total paid|支払総額|Total pagado|Total pago|实付总额|Total payé|총 결제액|Total dibayar|Всего оплачено|إجمالي المدفوع

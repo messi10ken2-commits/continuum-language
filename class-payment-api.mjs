@@ -1,5 +1,5 @@
 import Stripe from 'stripe';
-import {classTaxCheckout,verifiedClassTotal,collectedClassAmount} from './class-payment-tax.mjs';
+import {classTaxCheckout,verifiedClassTotal,collectedClassAmount,verifyTeacherClassTax} from './class-payment-tax.mjs';
 import {classSettlementTransfer} from './class-payment-settlement.mjs';
 import {randomUUID} from 'node:crypto';
 import {classPaymentPolicy,classPaymentSettings,classQuote,refundableClass} from './class-payment-policy.mjs';
@@ -12,6 +12,7 @@ async function transaction(pool,fn){const c=await pool.connect();try{await c.que
 export async function migrateClassPayments(pool){await pool.query(`
  CREATE TABLE IF NOT EXISTS class_teacher_payments(teacher_id uuid PRIMARY KEY REFERENCES users(id),account_id text UNIQUE,country text,price25 integer NOT NULL DEFAULT 0 CHECK(price25 BETWEEN 0 AND 100000),price50 integer NOT NULL DEFAULT 0 CHECK(price50 BETWEEN 0 AND 100000),enabled boolean NOT NULL DEFAULT false,transfers_active boolean NOT NULL DEFAULT false,policy_version text,updated_at timestamptz NOT NULL DEFAULT now());
  CREATE TABLE IF NOT EXISTS class_payments(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),booking_id uuid UNIQUE NOT NULL REFERENCES class_bookings(id),original_booking_id uuid NOT NULL REFERENCES class_bookings(id),teacher_id uuid NOT NULL REFERENCES users(id),learner_id uuid NOT NULL REFERENCES users(id),account_id text NOT NULL,amount_minor integer NOT NULL CHECK(amount_minor>0),currency text NOT NULL CHECK(currency='usd'),commission_bps integer NOT NULL CHECK(commission_bps IN (1500,2000,2500,3000)),commission_minor integer NOT NULL,teacher_minor integer NOT NULL,policy_version text NOT NULL,mode text NOT NULL CHECK(mode IN ('test','live')),state text NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','paid','expired','refund_pending','refunded','disputed','transferred')),session_id text UNIQUE,payment_intent text UNIQUE,charge_id text,transfer_id text,hold_until timestamptz NOT NULL,refunded_minor integer NOT NULL DEFAULT 0,disputed boolean NOT NULL DEFAULT false,refund_required boolean NOT NULL DEFAULT false,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now(),CHECK(commission_minor+teacher_minor=amount_minor));
+ ALTER TABLE class_teacher_payments ADD COLUMN IF NOT EXISTS tax_reviewed boolean NOT NULL DEFAULT false;
  ALTER TABLE class_payments ADD COLUMN IF NOT EXISTS tax_mode text NOT NULL DEFAULT 'legacy';
  ALTER TABLE class_payments ADD COLUMN IF NOT EXISTS tax_code text;
  ALTER TABLE class_payments ADD COLUMN IF NOT EXISTS tax_liability text;
@@ -42,6 +43,7 @@ export async function teacherPaymentQuote(db,teacherId,duration){
  if(![25,50].includes(duration))fail(400,'Choose a 25 or 50 minute paid class.');
  const settings=classPaymentSettings();
  if(!row.account_id||!row.transfers_active||!settings.countries.includes(row.country)||!await approvedTeacher(db,teacherId))fail(409,'This teacher cannot accept paid bookings yet.');
+ if(settings.taxLiability==='account'&&settings.mode==='live'&&!row.tax_reviewed)fail(409,'This teacher needs an individual tax review before accepting paid bookings.');
  const taught=(await db.query("SELECT COALESCE(sum(EXTRACT(EPOCH FROM (b.ends_at-b.starts_at))/60),0)::float AS minutes FROM class_payments p JOIN class_bookings b ON b.id=p.booking_id WHERE p.teacher_id=$1 AND p.mode=$2 AND p.state IN ('paid','transferred') AND p.refunded_minor=0 AND NOT p.disputed AND b.status='completed' AND b.ends_at<=now()",[teacherId,settings.mode])).rows[0].minutes;
  return {...classQuote(duration===25?row.price25:row.price50,taught),accountId:row.account_id};
 }
@@ -90,7 +92,7 @@ export async function handleClassPayments({route,req,res,pool,required,json,send
  if(path==='/teacher'&&req.method==='GET'){
   if(user.role!=='teacher')fail(403,'Teacher account required.');
   const profile=(await pool.query('SELECT price25,price50,enabled,country,account_id,transfers_active FROM class_teacher_payments WHERE teacher_id=$1',[user.id])).rows[0];
-  const totals=(await pool.query("SELECT count(*)::int AS payments,COALESCE(sum(teacher_minor) FILTER(WHERE state='transferred'),0)::int AS transferred,COALESCE(sum(teacher_minor) FILTER(WHERE state='paid' AND NOT disputed AND refunded_minor=0),0)::int AS awaiting_completion FROM class_payments WHERE teacher_id=$1 AND mode=$2",[user.id,s.mode||'test'])).rows[0];
+  const totals=(await pool.query("SELECT count(*)::int AS payments,COALESCE(sum(teacher_minor) FILTER(WHERE state='transferred'),0)::int AS transferred,COALESCE(sum(teacher_minor) FILTER(WHERE state='paid' AND NOT disputed AND refunded_minor=0),0)::int AS awaiting_completion,COALESCE(sum(tax_minor) FILTER(WHERE state='transferred' AND tax_liability='account'),0)::int AS tax_transferred FROM class_payments WHERE teacher_id=$1 AND mode=$2",[user.id,s.mode||'test'])).rows[0];
   send(res,200,{enabled:s.enabled,policy:classPaymentPolicy,countries:s.countries,profile:profile?{price25:profile.price25,price50:profile.price50,enabled:profile.enabled,country:profile.country,connected:!!profile.account_id,transfersActive:profile.transfers_active}:null,totals});return true;
  }
  if(!s.enabled)fail(503,'Class payments are not enabled for this environment.');
@@ -133,12 +135,13 @@ export async function handleClassPayments({route,req,res,pool,required,json,send
    if(p.state!=='pending'||p.mode!==s.mode||Date.parse(p.hold_until)<Date.now()+(p.session_id?0:30*60000)||d.amountMinor!==p.amount_minor||d.policyVersion!==p.policy_version)fail(409,'This quote expired or changed. Please choose the class again.');
    const a=await recipientReady(stripe,p.account_id);if(!transfersActive(a)||!s.countries.includes(a.identity?.country?.toUpperCase()))fail(409,'This teacher cannot accept paid bookings yet.');
    if(p.session_id){const session=await stripe.checkout.sessions.retrieve(p.session_id);if(session.status!=='open')fail(409,'Refresh the class payment status.');return {url:stripeURL(session.url)};}
+   await verifyTeacherClassTax(stripe,p);
    const session=await stripe.checkout.sessions.create({mode:'payment',...classTaxCheckout(p),managed_payments:{enabled:false},integration_identifier:'continuum_classes_qmzrxpht',client_reference_id:p.id,metadata:{classPayment:p.id},line_items:[{quantity:1,price_data:{currency:p.currency,unit_amount:p.amount_minor,...(p.tax_mode==='stripe_exclusive'?{tax_behavior:'exclusive'}:{}),product_data:{name:'Continuum live one-to-one class',...(p.tax_mode==='stripe_exclusive'?{tax_code:p.tax_code}:{})}}}],payment_intent_data:{metadata:{classPayment:p.id},transfer_group:'class_'+p.id},expires_at:Math.floor(Date.parse(p.hold_until)/1000),success_url:s.base+'/?class_payment=return',cancel_url:s.base+'/?class_payment=cancel',consent_collection:{terms_of_service:'required'},custom_text:{terms_of_service_acceptance:{message:'I agree to the [Continuum Class Payment Policy]('+s.base+'/class-payment-policy): full refund for learner cancellation at least 12 hours before class or any teacher cancellation. Late learner cancellations/no-shows have no automatic refund.'}}},{idempotencyKey:'class-checkout-'+p.id});
    if(session.livemode!==(s.mode==='live'))fail(503,'Payment mode mismatch.');await c.query('UPDATE class_payments SET session_id=$2,updated_at=now() WHERE id=$1',[p.id,session.id]);return {url:stripeURL(session.url)};
   });send(res,200,result);return true;
  }
  if(path==='/admin'&&req.method==='GET'){
-  if(!isPlatformOwner(user))fail(403,'Platform owner only.');const rows=(await pool.query('SELECT id,booking_id,teacher_id,amount_minor,tax_minor,total_minor,tax_mode,teacher_minor,currency,state,refunded_minor,refund_id,refund_status,disputed,refund_required,transfer_id,transfer_amount_minor,transfer_currency,settlement_transaction_id FROM class_payments WHERE mode=$1 ORDER BY created_at DESC LIMIT 100',[s.mode])).rows;send(res,200,{payments:rows});return true;
+  if(!isPlatformOwner(user))fail(403,'Platform owner only.');const rows=(await pool.query('SELECT id,booking_id,teacher_id,amount_minor,tax_minor,total_minor,tax_mode,tax_liability,teacher_minor,currency,state,refunded_minor,refund_id,refund_status,disputed,refund_required,transfer_id,transfer_amount_minor,transfer_currency,settlement_transaction_id FROM class_payments WHERE mode=$1 ORDER BY created_at DESC LIMIT 100',[s.mode])).rows;send(res,200,{payments:rows});return true;
  }
  const action=path.match(/^\/admin\/([a-f0-9-]{36})\/(refund|release)$/);
  if(action&&req.method==='POST'){
