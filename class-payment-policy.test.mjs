@@ -7,3 +7,13 @@ test('sandbox, production, tax and country rollout gates fail closed',()=>{const
 test('missing tax configuration never opens new sales',()=>{for(const env of [{},{CLASS_PAYMENT_TAX_CODE:'txcd_20060045'},{CLASS_PAYMENT_TAX_LIABILITY:'self'}])assert.equal(classPaymentSettings(env).enabled,false);});
 
 test('teacher-account mode is explicit and unknown liability is rejected',()=>{assert.equal(classPaymentSettings({CLASS_PAYMENT_TAX_CODE:'txcd_20060045',CLASS_PAYMENT_TAX_LIABILITY:'account'}).taxConfigured,true);assert.equal(classPaymentSettings({CLASS_PAYMENT_TAX_CODE:'txcd_20060045',CLASS_PAYMENT_TAX_LIABILITY:'teacher'}).taxConfigured,false);});
+
+
+test('teacher onboarding can open independently without enabling payments or relaxing test isolation',()=>{
+ const env={CLASS_STRIPE_SECRET_KEY:'rk_live_synthetic',CLASS_STRIPE_WEBHOOK_SECRET:'whsec_fixture',BILLING_PUBLIC_URL:'https://example.test',CLASS_PAYMENT_ONBOARDING_ENABLED:'true',CLASS_PAYMENTS_ENABLED:'false'};
+ assert.equal(classPaymentSettings(env).onboardingEnabled,true);assert.equal(classPaymentSettings(env).enabled,false);
+ assert.equal(classPaymentSettings({...env,CLASS_PAYMENT_ONBOARDING_ENABLED:'false'}).onboardingEnabled,false);
+ assert.equal(classPaymentSettings({...env,CLASS_STRIPE_SECRET_KEY:'rk_test_synthetic',NODE_ENV:'production',RAILWAY_ENVIRONMENT_NAME:'production'}).onboardingEnabled,false);
+ assert.equal(classPaymentSettings({...env,CLASS_STRIPE_SECRET_KEY:'rk_test_synthetic',NODE_ENV:'production',RAILWAY_ENVIRONMENT_NAME:'billing-staging'}).onboardingEnabled,true);
+ assert.equal(classPaymentSettings({...env,BILLING_PUBLIC_URL:'http://example.test'}).onboardingEnabled,false);
+});
