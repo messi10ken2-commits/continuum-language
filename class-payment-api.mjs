@@ -1,4 +1,5 @@
 import Stripe from 'stripe';
+import {classTaxCheckout,verifiedClassTotal,collectedClassAmount} from './class-payment-tax.mjs';
 import {classSettlementTransfer} from './class-payment-settlement.mjs';
 import {randomUUID} from 'node:crypto';
 import {classPaymentPolicy,classPaymentSettings,classQuote,refundableClass} from './class-payment-policy.mjs';
@@ -11,6 +12,11 @@ async function transaction(pool,fn){const c=await pool.connect();try{await c.que
 export async function migrateClassPayments(pool){await pool.query(`
  CREATE TABLE IF NOT EXISTS class_teacher_payments(teacher_id uuid PRIMARY KEY REFERENCES users(id),account_id text UNIQUE,country text,price25 integer NOT NULL DEFAULT 0 CHECK(price25 BETWEEN 0 AND 100000),price50 integer NOT NULL DEFAULT 0 CHECK(price50 BETWEEN 0 AND 100000),enabled boolean NOT NULL DEFAULT false,transfers_active boolean NOT NULL DEFAULT false,policy_version text,updated_at timestamptz NOT NULL DEFAULT now());
  CREATE TABLE IF NOT EXISTS class_payments(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),booking_id uuid UNIQUE NOT NULL REFERENCES class_bookings(id),original_booking_id uuid NOT NULL REFERENCES class_bookings(id),teacher_id uuid NOT NULL REFERENCES users(id),learner_id uuid NOT NULL REFERENCES users(id),account_id text NOT NULL,amount_minor integer NOT NULL CHECK(amount_minor>0),currency text NOT NULL CHECK(currency='usd'),commission_bps integer NOT NULL CHECK(commission_bps IN (1500,2000,2500,3000)),commission_minor integer NOT NULL,teacher_minor integer NOT NULL,policy_version text NOT NULL,mode text NOT NULL CHECK(mode IN ('test','live')),state text NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','paid','expired','refund_pending','refunded','disputed','transferred')),session_id text UNIQUE,payment_intent text UNIQUE,charge_id text,transfer_id text,hold_until timestamptz NOT NULL,refunded_minor integer NOT NULL DEFAULT 0,disputed boolean NOT NULL DEFAULT false,refund_required boolean NOT NULL DEFAULT false,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now(),CHECK(commission_minor+teacher_minor=amount_minor));
+ ALTER TABLE class_payments ADD COLUMN IF NOT EXISTS tax_mode text NOT NULL DEFAULT 'legacy';
+ ALTER TABLE class_payments ADD COLUMN IF NOT EXISTS tax_code text;
+ ALTER TABLE class_payments ADD COLUMN IF NOT EXISTS tax_liability text;
+ ALTER TABLE class_payments ADD COLUMN IF NOT EXISTS tax_minor integer NOT NULL DEFAULT 0 CHECK(tax_minor>=0);
+ ALTER TABLE class_payments ADD COLUMN IF NOT EXISTS total_minor integer CHECK(total_minor>0);
  ALTER TABLE class_payments ADD COLUMN IF NOT EXISTS refund_id text;
  ALTER TABLE class_payments ADD COLUMN IF NOT EXISTS refund_status text;
  ALTER TABLE class_payments ADD COLUMN IF NOT EXISTS transfer_amount_minor integer;
@@ -53,7 +59,7 @@ export async function reserveClassPayment(c,booking,{useTicket=false,replaces=nu
  if(policyVersion!==classPaymentPolicy.version)fail(400,'Review and accept the class payment and cancellation policy.');
  if(Date.parse(booking.starts_at)>Date.now()+60*86400000)fail(409,'Paid classes can be booked up to 60 days ahead.');
  if(Date.parse(booking.starts_at)<Date.now()+45*60000)fail(409,'Paid bookings require at least 45 minutes notice.');
- await c.query(`INSERT INTO class_payments(booking_id,original_booking_id,teacher_id,learner_id,account_id,amount_minor,currency,commission_bps,commission_minor,teacher_minor,policy_version,mode,hold_until) VALUES($1,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,now()+interval '40 minutes')`,[booking.id,booking.teacher_id,booking.learner_id,quote.accountId,quote.amountMinor,quote.currency,quote.basisPoints,quote.commissionMinor,quote.teacherMinor,quote.policyVersion,classPaymentSettings().mode]);
+ await c.query(`INSERT INTO class_payments(booking_id,original_booking_id,teacher_id,learner_id,account_id,amount_minor,currency,commission_bps,commission_minor,teacher_minor,policy_version,mode,tax_mode,tax_code,tax_liability,hold_until) VALUES($1,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'stripe_exclusive',$12,$13,now()+interval '40 minutes')`,[booking.id,booking.teacher_id,booking.learner_id,quote.accountId,quote.amountMinor,quote.currency,quote.basisPoints,quote.commissionMinor,quote.teacherMinor,quote.policyVersion,classPaymentSettings().mode,classPaymentSettings().taxCode,classPaymentSettings().taxLiability]);
  return (await c.query("UPDATE class_bookings SET status='requested',meeting_url='',payment_required=true,price_minor=$2,rules_version=$3 WHERE id=$1 RETURNING *",[booking.id,quote.amountMinor,quote.policyVersion])).rows[0];
 }
 export async function moveClassPayment(c,oldId,newId){
@@ -127,12 +133,12 @@ export async function handleClassPayments({route,req,res,pool,required,json,send
    if(p.state!=='pending'||p.mode!==s.mode||Date.parse(p.hold_until)<Date.now()+(p.session_id?0:30*60000)||d.amountMinor!==p.amount_minor||d.policyVersion!==p.policy_version)fail(409,'This quote expired or changed. Please choose the class again.');
    const a=await recipientReady(stripe,p.account_id);if(!transfersActive(a)||!s.countries.includes(a.identity?.country?.toUpperCase()))fail(409,'This teacher cannot accept paid bookings yet.');
    if(p.session_id){const session=await stripe.checkout.sessions.retrieve(p.session_id);if(session.status!=='open')fail(409,'Refresh the class payment status.');return {url:stripeURL(session.url)};}
-   const session=await stripe.checkout.sessions.create({mode:'payment',managed_payments:{enabled:false},integration_identifier:'continuum_classes_qmzrxpht',client_reference_id:p.id,metadata:{classPayment:p.id},line_items:[{quantity:1,price_data:{currency:p.currency,unit_amount:p.amount_minor,product_data:{name:'Continuum live one-to-one class'}}}],payment_intent_data:{metadata:{classPayment:p.id},transfer_group:'class_'+p.id},expires_at:Math.floor(Date.parse(p.hold_until)/1000),success_url:s.base+'/?class_payment=return',cancel_url:s.base+'/?class_payment=cancel',consent_collection:{terms_of_service:'required'},custom_text:{terms_of_service_acceptance:{message:'I agree to the [Continuum Class Payment Policy]('+s.base+'/class-payment-policy): full refund for learner cancellation at least 12 hours before class or any teacher cancellation. Late learner cancellations/no-shows have no automatic refund.'}}},{idempotencyKey:'class-checkout-'+p.id});
+   const session=await stripe.checkout.sessions.create({mode:'payment',...classTaxCheckout(p),managed_payments:{enabled:false},integration_identifier:'continuum_classes_qmzrxpht',client_reference_id:p.id,metadata:{classPayment:p.id},line_items:[{quantity:1,price_data:{currency:p.currency,unit_amount:p.amount_minor,...(p.tax_mode==='stripe_exclusive'?{tax_behavior:'exclusive'}:{}),product_data:{name:'Continuum live one-to-one class',...(p.tax_mode==='stripe_exclusive'?{tax_code:p.tax_code}:{})}}}],payment_intent_data:{metadata:{classPayment:p.id},transfer_group:'class_'+p.id},expires_at:Math.floor(Date.parse(p.hold_until)/1000),success_url:s.base+'/?class_payment=return',cancel_url:s.base+'/?class_payment=cancel',consent_collection:{terms_of_service:'required'},custom_text:{terms_of_service_acceptance:{message:'I agree to the [Continuum Class Payment Policy]('+s.base+'/class-payment-policy): full refund for learner cancellation at least 12 hours before class or any teacher cancellation. Late learner cancellations/no-shows have no automatic refund.'}}},{idempotencyKey:'class-checkout-'+p.id});
    if(session.livemode!==(s.mode==='live'))fail(503,'Payment mode mismatch.');await c.query('UPDATE class_payments SET session_id=$2,updated_at=now() WHERE id=$1',[p.id,session.id]);return {url:stripeURL(session.url)};
   });send(res,200,result);return true;
  }
  if(path==='/admin'&&req.method==='GET'){
-  if(!isPlatformOwner(user))fail(403,'Platform owner only.');const rows=(await pool.query('SELECT id,booking_id,teacher_id,amount_minor,teacher_minor,currency,state,refunded_minor,refund_id,refund_status,disputed,refund_required,transfer_id,transfer_amount_minor,transfer_currency,settlement_transaction_id FROM class_payments WHERE mode=$1 ORDER BY created_at DESC LIMIT 100',[s.mode])).rows;send(res,200,{payments:rows});return true;
+  if(!isPlatformOwner(user))fail(403,'Platform owner only.');const rows=(await pool.query('SELECT id,booking_id,teacher_id,amount_minor,tax_minor,total_minor,tax_mode,teacher_minor,currency,state,refunded_minor,refund_id,refund_status,disputed,refund_required,transfer_id,transfer_amount_minor,transfer_currency,settlement_transaction_id FROM class_payments WHERE mode=$1 ORDER BY created_at DESC LIMIT 100',[s.mode])).rows;send(res,200,{payments:rows});return true;
  }
  const action=path.match(/^\/admin\/([a-f0-9-]{36})\/(refund|release)$/);
  if(action&&req.method==='POST'){
@@ -151,15 +157,18 @@ export async function reconcileClassSession(pool,sessionId,{stripe=classStripe()
  return transaction(pool,async c=>{
   await c.query('SELECT id FROM users WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE',[[first.teacher_id,first.learner_id]]);
   const p=(await c.query('SELECT * FROM class_payments WHERE id=$1 FOR UPDATE',[first.id])).rows[0];
-  if(p.mode!==s.mode||session.livemode!==(p.mode==='live')||session.mode!=='payment'||session.client_reference_id!==p.id||session.amount_total!==p.amount_minor||session.currency!==p.currency||p.session_id&&p.session_id!==session.id)fail(422,'Class payment does not match its quote.');
+  if(p.mode!==s.mode||session.livemode!==(p.mode==='live')||session.mode!=='payment'||session.client_reference_id!==p.id||session.currency!==p.currency||p.session_id&&p.session_id!==session.id)fail(422,'Class payment does not match its quote.');
   if(session.payment_status!=='paid'){
    if(session.status==='expired'&&['pending','expired'].includes(p.state)){await c.query("UPDATE class_payments SET state='expired',checkout_closed=true,updated_at=now() WHERE id=$1",[p.id]);await c.query("UPDATE class_bookings SET status='cancelled',revision=revision+1,updated_at=now() WHERE id=$1 AND status='requested'",[p.booking_id]);}
    return {paid:false};
   }
+  const totals=verifiedClassTotal(p,session);
   const pi=session.payment_intent,charge=pi?.latest_charge;
-  if(pi?.status!=='succeeded'||pi.amount_received!==p.amount_minor||pi.currency!==p.currency||pi.metadata?.classPayment!==p.id||!charge?.id||charge.livemode!==session.livemode)fail(422,'Class payment is not settled.');
+  if(pi?.status!=='succeeded'||pi.amount_received!==totals.total||pi.currency!==p.currency||pi.metadata?.classPayment!==p.id||!charge?.id||charge.amount!==totals.total||charge.currency!==p.currency||charge.livemode!==session.livemode)fail(422,'Class payment is not settled.');
+  await c.query('UPDATE class_payments SET tax_minor=$2,total_minor=$3 WHERE id=$1',[p.id,totals.tax,totals.total]);
+  p.tax_minor=totals.tax;p.total_minor=totals.total;
   await c.query('UPDATE class_payments SET session_id=$2,payment_intent=$3,charge_id=$4,checkout_closed=true,refunded_minor=GREATEST(refunded_minor,$5),disputed=disputed OR $6,updated_at=now() WHERE id=$1',[p.id,session.id,pi.id,charge.id,charge.amount_refunded||0,!!charge.disputed]);
-  if(charge.amount_refunded||charge.disputed){await c.query("UPDATE class_payments SET state=$2 WHERE id=$1",[p.id,charge.disputed||p.disputed?'disputed':p.refund_required||charge.amount_refunded<p.amount_minor?'refund_pending':'refunded']);await c.query("UPDATE class_bookings SET status='cancelled',revision=revision+1 WHERE id=$1 AND status IN ('requested','confirmed')",[p.booking_id]);return {paid:false};}
+  if(charge.amount_refunded||charge.disputed){await c.query("UPDATE class_payments SET state=$2 WHERE id=$1",[p.id,charge.disputed||p.disputed?'disputed':p.refund_required||charge.amount_refunded<collectedClassAmount(p)?'refund_pending':'refunded']);await c.query("UPDATE class_bookings SET status='cancelled',revision=revision+1 WHERE id=$1 AND status IN ('requested','confirmed')",[p.booking_id]);return {paid:false};}
   if(['paid','transferred','refund_pending','refunded','disputed'].includes(p.state))return {paid:p.state==='paid'||p.state==='transferred'};
   const b=(await c.query('SELECT * FROM class_bookings WHERE id=$1 FOR UPDATE',[p.booking_id])).rows[0];
   const available=(await c.query(`SELECT 1 FROM class_availability a JOIN teacher_links l ON l.teacher_id=a.teacher_id AND l.learner_id=$2 WHERE a.id=$1 AND a.active AND $3=ANY(l.languages) AND NOT EXISTS(SELECT 1 FROM class_time_off o WHERE o.teacher_id=a.teacher_id AND o.starts_at<$5 AND o.ends_at>$4)`,[b.slot_id,b.learner_id,b.language,b.starts_at,b.ends_at])).rows.length>0;
@@ -179,10 +188,10 @@ async function reconcileClassCharge(pool,chargeId,stripe){
   const first=(await c.query('SELECT * FROM class_payments WHERE payment_intent=$1',[sid(charge.payment_intent)])).rows[0];if(!first)return;
   await c.query('SELECT id FROM users WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE',[[first.teacher_id,first.learner_id]]);
   const p=(await c.query('SELECT * FROM class_payments WHERE id=$1 FOR UPDATE',[first.id])).rows[0];
-  if(p.mode!==s.mode||p.amount_minor!==charge.amount||p.currency!==charge.currency)fail(422,'Class charge mismatch.');
+  if(p.mode!==s.mode||collectedClassAmount(p)!==charge.amount||p.currency!==charge.currency)fail(422,'Class charge mismatch.');
   if(!charge.disputed&&!charge.amount_refunded)return;
   // Disputes stay blocked pending owner review, even if a later event closes them.
-  await c.query("UPDATE class_payments SET refunded_minor=GREATEST(refunded_minor,$2),disputed=disputed OR $3,state=$4,updated_at=now() WHERE id=$1",[p.id,charge.amount_refunded||0,!!charge.disputed,charge.disputed||p.disputed?'disputed':p.refund_required||charge.amount_refunded<p.amount_minor?'refund_pending':'refunded']);
+  await c.query("UPDATE class_payments SET refunded_minor=GREATEST(refunded_minor,$2),disputed=disputed OR $3,state=$4,updated_at=now() WHERE id=$1",[p.id,charge.amount_refunded||0,!!charge.disputed,charge.disputed||p.disputed?'disputed':p.refund_required||charge.amount_refunded<collectedClassAmount(p)?'refund_pending':'refunded']);
   await c.query("UPDATE class_bookings SET status='cancelled',revision=revision+1,updated_at=now() WHERE id=$1 AND status IN ('confirmed','requested')",[p.booking_id]);
  });
 }
@@ -231,10 +240,11 @@ export async function maintainClassPayments(pool,{stripe,limit=10}={}){
     await c.query('UPDATE class_payments SET transfer_reversed=true WHERE id=$1',[p.id]);
    }
    if(p.refund_required&&p.payment_intent){const pi=await stripe.paymentIntents.retrieve(p.payment_intent,{expand:['latest_charge']});const charge=pi.latest_charge;
+    if(charge.amount!==collectedClassAmount(p)||charge.currency!==p.currency)fail(422,'Refund charge does not match the verified total.');
     if(charge.disputed)fail(409,'Refund requires dispute review.');
     // Charge totals can include a pending refund. Follow the refund itself before declaring completion.
     const refund=p.refund_id?await stripe.refunds.retrieve(p.refund_id):
-     (charge.amount_refunded||0)<p.amount_minor?await stripe.refunds.create({payment_intent:p.payment_intent,amount:p.amount_minor-(charge.amount_refunded||0),metadata:{classPayment:p.id}},{idempotencyKey:'class-refund-'+p.id}):null;
+     (charge.amount_refunded||0)<collectedClassAmount(p)?await stripe.refunds.create({payment_intent:p.payment_intent,amount:collectedClassAmount(p)-(charge.amount_refunded||0),metadata:{classPayment:p.id}},{idempotencyKey:'class-refund-'+p.id}):null;
     if(refund){
      await c.query('UPDATE class_payments SET refund_id=$2,refund_status=$3,updated_at=now() WHERE id=$1',[p.id,refund.id,refund.status]);
      if(refund.status!=='succeeded'){
@@ -242,7 +252,7 @@ export async function maintainClassPayments(pool,{stripe,limit=10}={}){
       await c.query("UPDATE class_payments SET state='refund_pending',next_retry_at=now()+interval '1 minute' WHERE id=$1",[p.id]);return;
      }
     }
-    await c.query("UPDATE class_payments SET state='refunded',refunded_minor=amount_minor,refund_required=false,updated_at=now() WHERE id=$1",[p.id]);await c.query("UPDATE class_bookings SET status='cancelled',revision=revision+1 WHERE id=$1 AND status IN ('requested','confirmed')",[p.booking_id]);
+    await c.query("UPDATE class_payments SET state='refunded',refunded_minor=COALESCE(total_minor,amount_minor),refund_required=false,updated_at=now() WHERE id=$1",[p.id]);await c.query("UPDATE class_bookings SET status='cancelled',revision=revision+1 WHERE id=$1 AND status IN ('requested','confirmed')",[p.booking_id]);
    }else await c.query('UPDATE class_payments SET updated_at=now() WHERE id=$1',[p.id]);
   });checked++;
  }catch{failed++;await pool.query("UPDATE class_payments SET failure_count=failure_count+1,next_retry_at=now()+LEAST(60,power(2,LEAST(failure_count,6))) * interval '1 minute' WHERE id=$1",[row.id]);}}

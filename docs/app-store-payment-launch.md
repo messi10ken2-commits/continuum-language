@@ -61,9 +61,9 @@ Apple references: [TestFlight and App Store distribution](https://developer.appl
 
 ## Live one-to-one classes
 
-Approved policy `class-usd-v1`:
+Approved policy `class-usd-tax-v2` for new bookings (existing bookings retain their accepted policy):
 
-- Teacher sets separate USD prices for 25/50-minute lessons (1.00–1,000.00 each).
+- Teacher sets separate USD lesson prices for 25/50-minute lessons (1.00–1,000.00 each), excluding applicable tax. Stripe-hosted Checkout adds tax and shows the final total before payment. Commission and teacher allocation exclude collected tax; eligible full refunds include tax.
 - Completed paid hours, across teaching languages, determine commission: below 20h = 30%; 20–99h = 25%; 100–399h = 20%; 400h+ = 15%. Scheduled minutes count only after an actually paid, completed class ends. Free pilot/ticket, refunded and disputed classes do not count. Rate/amount snapshots never change retrospectively.
 - Full refund for learner cancellation at least 12h before class and any teacher cancellation. Late learner cancellation/no-show has no automatic refund. Disputes and teacher no-shows remain reviewable. Mandatory consumer rights remain applicable.
 - Stripe processing fees come from the platform share. Teacher earnings transfer after completion and explicit owner review. Bank payout timing is separate; this is not escrow.
@@ -83,7 +83,13 @@ Create a **platform-account snapshot webhook** at `/api/class-payments/webhook` 
 
 Webhook signatures, mode/account matching, current Stripe state and immutable amount/currency/ownership must verify. Checkout return URLs cannot confirm a booking. A paid-but-unavailable or expired reservation queues a refund. The maintenance worker retries reconciliation, expired holds, refunds and transfer reversals. Keep `READINESS_MAINTENANCE_ENABLED=true` and monitor failures. Loss/dispute review is a platform responsibility.
 
-Set `CLASS_PAYMENTS_ENABLED=true` only in isolated Staging first. Production additionally needs `CLASS_PAYMENTS_LIVE_APPROVED=true` and `CLASS_PAYMENT_TAX_REVIEWED=true` after merchant verification, jurisdiction/tax review, required published policies and real sandbox tests. Tax collection is not silently enabled by a flag; no Stripe Tax registrations are claimed.
+Set `CLASS_PAYMENTS_ENABLED=true` only in isolated Staging first. Production additionally needs `CLASS_PAYMENTS_LIVE_APPROVED=true` and `CLASS_PAYMENT_TAX_REVIEWED=true` after merchant verification, jurisdiction/tax review, required published policies and real sandbox tests. New sales also require explicit `CLASS_PAYMENT_TAX_CODE` and `CLASS_PAYMENT_TAX_LIABILITY=self`. The latter selects platform-account Tax calculation only after confirming the actual tax-liable entity. Connected-account tax liability is not supported by this release and must be implemented if the legal review identifies teachers as liable. Leave sales disabled until that determination and the required registrations are complete.
+
+Stripe Tax must be configured on the actual class-payment Stripe account. Product classification candidates in Stripe's current official catalog include `txcd_20060045` (Training Services - Live Virtual) and `txcd_20060059` (Tutoring); final classification must be confirmed for the offered service, rather than inferred as a generic digital product. No default product code or tax-liability choice is silently supplied. Sandbox fixtures use the live-virtual code and self liability as simulated inputs only. Zero tax can mean no registration exists for the customer's jurisdiction and is not proof of exemption. Do not create fictional live registrations.
+
+Each new payment snapshots exclusive tax mode, product code and liability. Paid reconciliation requires a completed provider tax calculation, an unchanged lesson subtotal, no discounts/shipping, a consistent tax-inclusive total and matching PaymentIntent/Charge. Tax/total snapshots cannot change on replay. Existing legacy sessions remain reconcilable. Teacher transfers use gross settlement multiplied by tax-exclusive teacher earnings divided by the collected tax-inclusive total, so tax remains outside teacher allocation even after FX. Refunds use the full collected total; Stripe's Checkout tax integration handles its associated tax records (verify actual provider reversal before live activation).
+
+References: https://docs.stripe.com/tax/checkout/page, https://docs.stripe.com/tax/tax-codes, https://docs.stripe.com/tax/tax-for-marketplaces.
 
 Paid classes are limited to 60 days ahead and at least 45 minutes notice. Confirm the platform balance/payout schedule retains enough funds for committed teacher shares, refunds and disputes; default automatic bank payouts must not drain the funds needed for later transfers. Release/review timing must meet Stripe holding limits.
 
