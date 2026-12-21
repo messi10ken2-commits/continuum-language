@@ -7,7 +7,7 @@ const origin='http://127.0.0.1:'+testServer.address().port;
 const key=()=>randomUUID();let serial=0;
 const sessions=new Map(),charges=new Map(),transfers=new Map(),refunds=[],calls=[];
 let teacherTaxStatus="active";let refundMode="succeeded";const refundObjects=new Map();
-const stripe={v2:{core:{accountLinks:{create:async options=>{assert.equal(options.account,'acct_fixture');return {url:'https://connect.stripe.com/setup/test-fixture'};}},accounts:{retrieve:async()=>({livemode:false,identity:{country:'jp'},configuration:{recipient:{capabilities:{stripe_balance:{stripe_transfers:{status:'active'}}}}}})}}},
+const stripe={v2:{core:{accountLinks:{create:async options=>{assert.ok(['acct_fixture','acct_new_fixture'].includes(options.account));return {url:'https://connect.stripe.com/setup/test-fixture'};}},accounts:{create:async(options,request)=>{assert.equal(options.contact_email,'paymentfreshteacher@example.test');assert.equal(options.identity.country,'jp');assert.equal(options.defaults.responsibilities.fees_collector,'application');assert.match(request.idempotencyKey,/^class-teacher-/);calls.push(['accountCreate',options,request]);return {id:'acct_new_fixture'};},retrieve:async()=>({livemode:false,identity:{country:'jp'},configuration:{recipient:{capabilities:{stripe_balance:{stripe_transfers:{status:'active'}}}}}})}}},
  checkout:{sessions:{create:async(options,request)=>{assert.equal(options.managed_payments?.enabled,false,'Connect class Checkout must opt out of Managed Payments');calls.push(['checkout',options,request]);const result={id:'cs_test_'+(++serial),livemode:false,metadata:options.metadata,client_reference_id:options.client_reference_id,mode:'payment',amount_total:options.line_items[0].price_data.unit_amount,amount_subtotal:options.line_items[0].price_data.unit_amount,total_details:{amount_tax:0,amount_discount:0,amount_shipping:0},automatic_tax:{...options.automatic_tax,status:'complete'},currency:'usd',payment_status:'unpaid',status:'open',url:'https://checkout.stripe.com/test/'+serial};sessions.set(result.id,result);return result;},retrieve:async id=>sessions.get(id)}},
  tax:{settings:{retrieve:async(_params,options)=>{assert.equal(options.stripeAccount,'acct_fixture');if(teacherTaxStatus==='denied')throw Error('more_permissions_required');return {status:teacherTaxStatus,livemode:false};}}},
  charges:{retrieve:async id=>charges.get(id)},paymentIntents:{retrieve:async id=>[...sessions.values()].find(s=>s.payment_intent?.id===id)?.payment_intent},
@@ -112,6 +112,17 @@ try{
  assert.equal((await direct('/teacher/onboarding',teacher,{country:'JP'})).url,'https://connect.stripe.com/setup/test-fixture');
  assert.equal((await direct('/teacher/refresh',teacher)).active,true);
  assert.equal((await direct('/teacher/dashboard',teacher)).url,'https://connect.stripe.com/setup/test-fixture');
+ const freshTeacher=await user('PaymentFreshTeacher','teacher');
+ const accountCreatesBefore=calls.filter(c=>c[0]==='accountCreate').length;
+ await assert.rejects(direct('/teacher/onboarding',freshTeacher,{country:'JP'}),e=>e.status===403);
+ assert.equal(calls.filter(c=>c[0]==='accountCreate').length,accountCreatesBefore,'unapproved teachers must not create provider accounts');
+ await db.query("INSERT INTO teacher_profiles(user_id,data,status) VALUES($1,'{}','approved')",[freshTeacher.id]);
+ assert.equal((await direct('/teacher/onboarding',freshTeacher,{country:'JP',account:'acct_other_teacher'})).url,'https://connect.stripe.com/setup/test-fixture');
+ assert.equal((await db.query('SELECT account_id,enabled FROM class_teacher_payments WHERE teacher_id=$1',[freshTeacher.id])).rows[0].account_id,'acct_new_fixture');
+ assert.equal((await db.query('SELECT enabled FROM class_teacher_payments WHERE teacher_id=$1',[freshTeacher.id])).rows[0].enabled,false);
+ await direct('/teacher/onboarding',freshTeacher,{country:'JP'});
+ assert.equal(calls.filter(c=>c[0]==='accountCreate').length,accountCreatesBefore+1,'retry onboarding resumes the same account');
+
  await assert.rejects(direct('/teacher/onboarding',learner,{country:'JP'}),e=>e.status===403);
  await assert.rejects(direct('/teacher',teacher,{price25:1000,price50:2000,enabled:true,policyVersion:classPaymentPolicy.version},'PUT'),e=>e.status===503);
  await assert.rejects(direct('/bookings/'+booked.id+'/checkout',learner,{amountMinor:2000,policyVersion:classPaymentPolicy.version}),e=>e.status===503);
