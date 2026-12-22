@@ -80,14 +80,15 @@
     "@vitejs/plugin-react": "6.1.1",
     "ffmpeg-static": "5.2.0",
     "playwright": "1.62.1",
-    "vite": "8.3.4"
+    "vite": "8.3.7"
   },
   "engines": {
     "node": ">=24.22.1 <25"
   },
   "overrides": {
     "@capacitor/cli": {
-      "tar": "8.0.2"
+      "tar": "8.0.2",
+      "plist": "5.0.1"
     }
   }
 }
