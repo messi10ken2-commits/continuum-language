@@ -2,21 +2,74 @@ name: Validate application
 on:
   pull_request:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: 'Full SHA of the separately reviewed frozen onboarding candidate'
+        required: true
+        type: string
   push:
     branches: [main, 'security/**']
 concurrency:
-  group: validate-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: validate-${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && format('frozen-{0}', inputs.candidate_sha) || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 env:
   FFMPEG_BIN: /usr/bin/ffmpeg
 permissions:
   contents: read
 jobs:
+  candidate-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Preserve ordinary Main and security checks
+        if: github.event_name != 'workflow_dispatch'
+        run: echo 'Ordinary validation source unchanged.'
+      - name: Require protected Main workflow and immutable candidate input
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_REF_PROTECTED" = true
+          [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]]
+      - uses: actions/checkout@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          persist-credentials: false
+      - name: Require exact frozen parent and reviewed application tree
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test "$(git rev-parse HEAD^{tree})" = a7193fe365fd7ec96bb5fcae766400de71a3fa69
+          test "$(git cat-file -p HEAD | awk 'BEGIN { header=1 } /^$/ { header=0 } header && /^parent / { print $2 }')" = db8ded1fc891fd5c7fec555c46e11bbb3bf83545
+          printf 'Verified frozen source %s\\n' "$CANDIDATE_SHA"
   operations:
+    needs: [candidate-guard]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_sha || github.sha }}
+          persist-credentials: ${{ github.event_name != 'workflow_dispatch' }}
+      - name: Record and verify exact frozen source
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test "$(git rev-parse HEAD^{tree})" = a7193fe365fd7ec96bb5fcae766400de71a3fa69
+          git rev-parse HEAD HEAD^{tree}
       - uses: actions/setup-node@v4
         with:
           node-version-file: '.node-version'
@@ -43,10 +96,24 @@ jobs:
           path: .media-build/owner-console/*.png
           retention-days: 7
   plain-lessons:
+    needs: [candidate-guard]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_sha || github.sha }}
+          persist-credentials: ${{ github.event_name != 'workflow_dispatch' }}
+      - name: Record and verify exact frozen source
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test "$(git rev-parse HEAD^{tree})" = a7193fe365fd7ec96bb5fcae766400de71a3fa69
+          git rev-parse HEAD HEAD^{tree}
       - uses: actions/setup-node@v4
         with:
           node-version-file: '.node-version'
@@ -77,10 +144,24 @@ jobs:
           path: .media-build/plain-lessons/results.json
           retention-days: 7
   validate:
+    needs: [candidate-guard]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_sha || github.sha }}
+          persist-credentials: ${{ github.event_name != 'workflow_dispatch' }}
+      - name: Record and verify exact frozen source
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test "$(git rev-parse HEAD^{tree})" = a7193fe365fd7ec96bb5fcae766400de71a3fa69
+          git rev-parse HEAD HEAD^{tree}
       - uses: actions/setup-node@v4
         with:
           node-version-file: '.node-version'
@@ -128,6 +209,7 @@ jobs:
           test "$(docker run --rm continuum-security-check id -u)" != "0"
 
   tests:
+    needs: [candidate-guard]
     name: Regression shard ${{ matrix.shard }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -137,6 +219,19 @@ jobs:
         shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_sha || github.sha }}
+          persist-credentials: ${{ github.event_name != 'workflow_dispatch' }}
+      - name: Record and verify exact frozen source
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test "$(git rev-parse HEAD^{tree})" = a7193fe365fd7ec96bb5fcae766400de71a3fa69
+          git rev-parse HEAD HEAD^{tree}
       - uses: actions/setup-node@v4
         with:
           node-version-file: '.node-version'
@@ -169,12 +264,26 @@ jobs:
           retention-days: 7
 
   native-release:
+    needs: [candidate-guard]
     # Arm hosts can be cancelled before acquisition during capacity shortages.
     # Compile on Intel; the archive below must still contain only iPhone arm64.
     runs-on: macos-26-intel
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_sha || github.sha }}
+          persist-credentials: ${{ github.event_name != 'workflow_dispatch' }}
+      - name: Record and verify exact frozen source
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test "$(git rev-parse HEAD^{tree})" = a7193fe365fd7ec96bb5fcae766400de71a3fa69
+          git rev-parse HEAD HEAD^{tree}
       - uses: actions/setup-node@v4
         with:
           node-version-file: '.node-version'
@@ -214,7 +323,7 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :ContinuumLocalStoreKitTesting' "$APP/Info.plist")" = false
           test -z "$(find "$APP" -name '*.storekit' -print)"
           python3 - <<'PY'
-          import json,os,pathlib
+          import json,os,pathlib,subprocess
           app=pathlib.Path('/tmp/Continuum-unsigned.xcarchive/Products/Applications/App.app')
           config=json.loads((app/'capacitor.config.json').read_text())
           assert not config.get('server',{}).get('url'), 'Web application must be bundled'
@@ -222,7 +331,7 @@ jobs:
           scripts='\n'.join(p.read_text() for p in (app/'public/assets').glob('*.js'))
           assert origin in scripts, 'Production API origin missing from bundled scripts'
           assert 'https://127.0.0.1:9443' not in scripts, 'Fixture API must not ship'
-          report={'source':os.environ['GITHUB_SHA'],'configuration':'Release','architecture':'arm64','signed':False,'installable':False,'localStoreKitEnabled':False,'apiOrigin':origin,'nextStep':'Sign and run the main App scheme from Xcode with the owner Apple Account and connected iPhone. This archive is not an IPA or a TestFlight build.'}
+          report={'source':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'configuration':'Release','architecture':'arm64','signed':False,'installable':False,'localStoreKitEnabled':False,'apiOrigin':origin,'nextStep':'Sign and run the main App scheme from Xcode with the owner Apple Account and connected iPhone. This archive is not an IPA or a TestFlight build.'}
           pathlib.Path('/tmp/iphone-build-evidence.json').write_text(json.dumps(report,indent=2)+'\n')
           PY
           tar -czf /tmp/Continuum-iPhone-Release-UNSIGNED.tar.gz -C /tmp Continuum-unsigned.xcarchive iphone-build-evidence.json
@@ -234,11 +343,15 @@ jobs:
 
 
   restore-safety:
+    needs: [candidate-guard]
     uses: ./.github/workflows/operations-recovery.yml
+    with:
+      checkout_ref: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_sha || github.sha }}
 
   release-gate:
+    name: ${{ github.event_name == 'workflow_dispatch' && 'frozen-release-gate' || 'release-gate' }}
     if: always()
-    needs: [tests, operations, plain-lessons, immersion, validate, native-release, restore-safety]
+    needs: [candidate-guard, tests, operations, plain-lessons, immersion, validate, native-release, restore-safety]
     runs-on: ubuntu-24.04
     steps:
       - name: Require every release validation job to succeed
@@ -248,10 +361,24 @@ jobs:
           node -e 'const n=JSON.parse(process.env.REQUIRED_RESULTS);const bad=Object.entries(n).filter(([,v])=>v.result!=="success");if(bad.length){console.error("Release blocked:",bad.map(([k,v])=>k+"="+v.result).join(", "));process.exit(1)}console.log("All required release checks passed")'
 
   immersion:
+    needs: [candidate-guard]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_sha || github.sha }}
+          persist-credentials: ${{ github.event_name != 'workflow_dispatch' }}
+      - name: Record and verify exact frozen source
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test "$(git rev-parse HEAD^{tree})" = a7193fe365fd7ec96bb5fcae766400de71a3fa69
+          git rev-parse HEAD HEAD^{tree}
       - uses: actions/setup-node@v4
         with:
           node-version-file: '.node-version'
