@@ -20,5 +20,6 @@ export function classPaymentSettings(env=process.env){
  const base=env.BILLING_PUBLIC_URL||'',configured=!!(mode&&env.CLASS_STRIPE_WEBHOOK_SECRET?.startsWith('whsec_')&&/^https:\/\/[^/?#@]+\/?$/.test(base)&&/^[A-Z]{2}$/.test(country)&&countries.every(c=>/^[A-Z]{2}$/.test(c)));
  const taxCode=env.CLASS_PAYMENT_TAX_CODE||'',taxLiability=env.CLASS_PAYMENT_TAX_LIABILITY||'',taxConfigured=/^txcd_[0-9]{8}$/.test(taxCode)&&['self','account'].includes(taxLiability);
  const enabled=taxConfigured&&configured&&env.CLASS_PAYMENTS_ENABLED==='true'&&(mode==='test'?isolated:env.CLASS_PAYMENTS_LIVE_APPROVED==='true'&&env.CLASS_PAYMENT_TAX_REVIEWED==='true');
- return {enabled,configured,taxConfigured,taxCode,taxLiability,mode,country,countries:countries.filter(c=>c===country||env.CLASS_PAYMENT_CROSS_BORDER_APPROVED==='true'),base:base.replace(/\/$/,'')};
+ const onboardingEnabled=configured&&(enabled||env.CLASS_PAYMENT_ONBOARDING_ENABLED==='true'&&(mode==='live'||mode==='test'&&isolated));
+ return {enabled,onboardingEnabled,configured,taxConfigured,taxCode,taxLiability,mode,country,countries:countries.filter(c=>c===country||env.CLASS_PAYMENT_CROSS_BORDER_APPROVED==='true'),base:base.replace(/\/$/,'')};
 }

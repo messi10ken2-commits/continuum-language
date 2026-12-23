@@ -20,6 +20,9 @@ export default function TeacherPayments(){
     <p>{t('Full refund for learner cancellation at least 12 hours before class or any teacher cancellation. Late learner cancellations and no-shows have no automatic refund. Disputes and teacher no-shows can be reviewed.')}</p>
     <button className="primary" disabled={busy||!accepted}>{t('Save payment settings')}</button>
    </form>
+  </>}
+  {(data.enabled||data.onboardingEnabled)&&<>
+   {!data.enabled&&<p>{t('You can complete payout onboarding before paid bookings open.')}</p>}
    <div className="class-actions"><label>{t('Teacher payout country')}<select value={country} disabled={busy||data.profile?.connected} onChange={e=>setCountry(e.target.value)}>{data.countries.map(c=><option key={c} value={c}>{c}</option>)}</select></label><button className="outline-button" disabled={busy} onClick={()=>run(async()=>{const d=await classPaymentRequest('/teacher/onboarding','POST',{country});await openClassPayment(d.url)})}>{t('Set up teacher payouts')}</button><button className="outline-button" disabled={busy||!data.profile?.connected} onClick={()=>run(()=>classPaymentRequest('/teacher/refresh','POST',{}))}>{t('Refresh payout status')}</button><button className="text-button" disabled={busy||!data.profile?.connected} onClick={()=>run(async()=>{const d=await classPaymentRequest('/teacher/dashboard','POST',{});await openClassPayment(d.url)})}>{t('Open payout dashboard')}</button></div>
    <p role="status">{t(data.profile?.transfersActive?'Teacher payouts are available.':'Complete payment onboarding first.')}</p>
   </>}
