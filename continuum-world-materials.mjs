@@ -23,7 +23,7 @@ export function makeWorldSurfaces(register, updated = () => {}) {
     wood: "/world-tokyo/materials/wood_planks.jpg",
     concrete: worldPbrAssets.concrete.color,
   };
-  function request(t, name, url) {
+  function request(t, name, url, paint) {
     if (!url || typeof Image === "undefined") return;
     const image = new Image();
     pending.add(image);
@@ -32,9 +32,15 @@ export function makeWorldSurfaces(register, updated = () => {}) {
     image.onload = () => {
       pending.delete(image);
       if (live) {
+        if (paint) {
+          // A compositor can reject a stale or malformed image, retaining
+          // the already-renderable procedural fallback.
+          if (!paint(t.image, image)) return;
+        } else {
+          t.dispose();
+          t.image = image;
+        }
         loaded.add(name);
-        t.dispose();
-        t.image = image;
         t.needsUpdate = true;
         updated(t);
       }
@@ -162,9 +168,9 @@ export function makeWorldSurfaces(register, updated = () => {}) {
       c.clearRect(0, 0, 512, 512);
       // Compound sprigs: small, pointed leaves follow visible stems rather than
       // isolated dots on a mostly empty card. Each tree varies card angle/scale.
-      for (let branch = 0; branch < 8; branch++) {
+      for (let branch = 0; branch < 14; branch++) {
         c.save();
-        c.translate(108 + random() * 296, 108 + random() * 296);
+        c.translate(91 + random() * 330, 91 + random() * 330);
         c.rotate(random() * Math.PI * 2);
         c.strokeStyle = "#4c5b37";
         c.lineWidth = 3;
@@ -179,7 +185,7 @@ export function makeWorldSurfaces(register, updated = () => {}) {
             c.save();
             c.translate(x, y);
             c.rotate(side * 0.7);
-            c.fillStyle = ["#526f3e", "#6e8750", "#395735", "#839666"][
+            c.fillStyle = ["#527139", "#77944a", "#355732", "#8aa652"][
               (j + branch) % 4
             ];
             c.beginPath();
@@ -217,6 +223,7 @@ export function makeWorldSurfaces(register, updated = () => {}) {
   return {
     texture,
     detail,
+    paintSurface: request,
     get pending() {
       return pending.size;
     },
