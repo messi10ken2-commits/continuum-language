@@ -93,9 +93,10 @@ export async function handleClassPayments({route,req,res,pool,required,json,send
   if(user.role!=='teacher')fail(403,'Teacher account required.');
   const profile=(await pool.query('SELECT price25,price50,enabled,country,account_id,transfers_active FROM class_teacher_payments WHERE teacher_id=$1',[user.id])).rows[0];
   const totals=(await pool.query("SELECT count(*)::int AS payments,COALESCE(sum(teacher_minor) FILTER(WHERE state='transferred'),0)::int AS transferred,COALESCE(sum(teacher_minor) FILTER(WHERE state='paid' AND NOT disputed AND refunded_minor=0),0)::int AS awaiting_completion,COALESCE(sum(tax_minor) FILTER(WHERE state='transferred' AND tax_liability='account'),0)::int AS tax_transferred FROM class_payments WHERE teacher_id=$1 AND mode=$2",[user.id,s.mode||'test'])).rows[0];
-  send(res,200,{enabled:s.enabled,policy:classPaymentPolicy,countries:s.countries,profile:profile?{price25:profile.price25,price50:profile.price50,enabled:profile.enabled,country:profile.country,connected:!!profile.account_id,transfersActive:profile.transfers_active}:null,totals});return true;
+  send(res,200,{enabled:s.enabled,onboardingEnabled:s.onboardingEnabled,policy:classPaymentPolicy,countries:s.countries,profile:profile?{price25:profile.price25,price50:profile.price50,enabled:profile.enabled,country:profile.country,connected:!!profile.account_id,transfersActive:profile.transfers_active}:null,totals});return true;
  }
- if(!s.enabled)fail(503,'Class payments are not enabled for this environment.');
+ const onboardingAction=req.method==='POST'&&['/teacher/onboarding','/teacher/refresh','/teacher/dashboard'].includes(path);
+ if(!s.enabled&&!(s.onboardingEnabled&&onboardingAction))fail(503,'Class payments are not enabled for this environment.');
  stripe??=classStripe();limited(req,'class-payments',30);
  if(path==='/teacher'&&req.method==='PUT'){
   if(user.role!=='teacher')fail(403,'Teacher account required.');const d=await json(req);classQuote(d.price25,0);classQuote(d.price50,0);

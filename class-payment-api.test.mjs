@@ -7,7 +7,7 @@ const origin='http://127.0.0.1:'+testServer.address().port;
 const key=()=>randomUUID();let serial=0;
 const sessions=new Map(),charges=new Map(),transfers=new Map(),refunds=[],calls=[];
 let teacherTaxStatus="active";let refundMode="succeeded";const refundObjects=new Map();
-const stripe={v2:{core:{accounts:{retrieve:async()=>({livemode:false,identity:{country:'jp'},configuration:{recipient:{capabilities:{stripe_balance:{stripe_transfers:{status:'active'}}}}}})}}},
+const stripe={v2:{core:{accountLinks:{create:async options=>{assert.equal(options.account,'acct_fixture');return {url:'https://connect.stripe.com/setup/test-fixture'};}},accounts:{retrieve:async()=>({livemode:false,identity:{country:'jp'},configuration:{recipient:{capabilities:{stripe_balance:{stripe_transfers:{status:'active'}}}}}})}}},
  checkout:{sessions:{create:async(options,request)=>{assert.equal(options.managed_payments?.enabled,false,'Connect class Checkout must opt out of Managed Payments');calls.push(['checkout',options,request]);const result={id:'cs_test_'+(++serial),livemode:false,metadata:options.metadata,client_reference_id:options.client_reference_id,mode:'payment',amount_total:options.line_items[0].price_data.unit_amount,amount_subtotal:options.line_items[0].price_data.unit_amount,total_details:{amount_tax:0,amount_discount:0,amount_shipping:0},automatic_tax:{...options.automatic_tax,status:'complete'},currency:'usd',payment_status:'unpaid',status:'open',url:'https://checkout.stripe.com/test/'+serial};sessions.set(result.id,result);return result;},retrieve:async id=>sessions.get(id)}},
  tax:{settings:{retrieve:async(_params,options)=>{assert.equal(options.stripeAccount,'acct_fixture');if(teacherTaxStatus==='denied')throw Error('more_permissions_required');return {status:teacherTaxStatus,livemode:false};}}},
  charges:{retrieve:async id=>charges.get(id)},paymentIntents:{retrieve:async id=>[...sessions.values()].find(s=>s.payment_intent?.id===id)?.payment_intent},
@@ -105,7 +105,18 @@ try{
  const priorKey=process.env.CLASS_STRIPE_SECRET_KEY;process.env.CLASS_STRIPE_SECRET_KEY='sk_live_synthetic';process.env.CLASS_PAYMENTS_LIVE_APPROVED='true';process.env.CLASS_PAYMENT_TAX_REVIEWED='true';await assert.rejects(teacherPaymentQuote(db,teacher.id,50),e=>e.status===409&&e.message.includes('individual tax review'));process.env.CLASS_STRIPE_SECRET_KEY=priorKey;delete process.env.CLASS_PAYMENTS_LIVE_APPROVED;delete process.env.CLASS_PAYMENT_TAX_REVIEWED;
  process.env.CLASS_PAYMENT_TAX_LIABILITY='self';
  // An emergency billing shutoff must never silently turn a paid teacher into free booking.
- process.env.CLASS_PAYMENTS_ENABLED='false';await assert.rejects(teacherPaymentQuote(db,teacher.id,50),e=>e.status===503);process.env.CLASS_PAYMENTS_ENABLED='true';
+ process.env.CLASS_PAYMENTS_ENABLED='false';await assert.rejects(teacherPaymentQuote(db,teacher.id,50),e=>e.status===503);
+ await assert.rejects(direct('/teacher/onboarding',teacher,{country:'JP'}),e=>e.status===503);
+ process.env.CLASS_PAYMENT_ONBOARDING_ENABLED='true';
+ const setup=await direct('/teacher',teacher,{},'GET');assert.equal(setup.enabled,false);assert.equal(setup.onboardingEnabled,true);
+ assert.equal((await direct('/teacher/onboarding',teacher,{country:'JP'})).url,'https://connect.stripe.com/setup/test-fixture');
+ assert.equal((await direct('/teacher/refresh',teacher)).active,true);
+ assert.equal((await direct('/teacher/dashboard',teacher)).url,'https://connect.stripe.com/setup/test-fixture');
+ await assert.rejects(direct('/teacher/onboarding',learner,{country:'JP'}),e=>e.status===403);
+ await assert.rejects(direct('/teacher',teacher,{price25:1000,price50:2000,enabled:true,policyVersion:classPaymentPolicy.version},'PUT'),e=>e.status===503);
+ await assert.rejects(direct('/bookings/'+booked.id+'/checkout',learner,{amountMinor:2000,policyVersion:classPaymentPolicy.version}),e=>e.status===503);
+ await assert.rejects(teacherPaymentQuote(db,teacher.id,50),e=>e.status===503);
+ delete process.env.CLASS_PAYMENT_ONBOARDING_ENABLED;process.env.CLASS_PAYMENTS_ENABLED='true';
  // Real Stripe signature verification rejects a modified event body.
  const {default:Stripe}=await import('stripe'),verifier=new Stripe('sk_test_synthetic').webhooks;
  const payload=JSON.stringify({id:'evt_real_signature_fixture',type:'unknown.synthetic',livemode:false,data:{object:{id:'fixture'}}}),signature=verifier.generateTestHeaderString({payload,secret:process.env.CLASS_STRIPE_WEBHOOK_SECRET});
