@@ -1,10 +1,10 @@
 """Photo-style language-learning vlog carousels for Instagram via Buffer.
 
-Generates one fictional 2x2 photo journal with GPT Image Mini, creates four
+Generates one fictional 2x2 photo journal with GPT Image, creates four
 Instagram-ready JPEG cards with accurate text overlays, stores them on the
 public instagram-media GitHub branch, and schedules as one Buffer carousel.
 """
-import base64, io, os, time
+import base64, io, json, os, time
 from datetime import date
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -166,12 +166,18 @@ logos, brand marks, or existing game artwork. This is an original fictional vign
 {scenes}"""
 
 
+DEFAULT_IMAGE_MODEL = "gpt-image-2.6-flare"
+
+
 def make_collage_photo(day):
     """One paid generation per four-image carousel. Fail safely on API errors."""
     key = os.environ["OPENAI_API_KEY"]
+    model = os.getenv("INSTAGRAM_IMAGE_MODEL", "").strip() or DEFAULT_IMAGE_MODEL
+    if model.lower() == "gpt-image-1-mini":
+        model = DEFAULT_IMAGE_MODEL
     prompt = collage_prompt(day)
     payload = {
-        "model": os.getenv("INSTAGRAM_IMAGE_MODEL") or "gpt-image-1-mini",
+        "model": model,
         "prompt": prompt,
         "size": "1024x1536",
         "quality": os.getenv("INSTAGRAM_IMAGE_QUALITY") or "medium",
@@ -180,12 +186,16 @@ def make_collage_photo(day):
         "n": 1,
     }
     req = Request("https://api.openai.com/v1/images/generations",
-                  data=__import__("json").dumps(payload).encode("utf-8"),
+                  data=json.dumps(payload).encode("utf-8"),
                   headers={"Authorization": "Bearer " + key,
                            "Content-Type": "application/json"},
                   method="POST")
-    with urlopen(req, timeout=210) as resp:
-        data = __import__("json").load(resp)
+    try:
+        with urlopen(req, timeout=210) as resp:
+            data = json.load(resp)
+    except HTTPError as exc:
+        # Report the failing stage without exposing response bodies or credentials.
+        raise RuntimeError(f"Instagram collage generation failed at OpenAI Images (HTTP {exc.code})") from None
     content = data.get("data") or []
     if not content or not content[0].get("b64_json"):
         raise RuntimeError("Image generation did not return image bytes")
