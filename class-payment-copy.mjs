@@ -1,5 +1,12 @@
 const locales=['ja','es','pt','zh','fr','ko','id','ru','ar'];
 const rows=`
+Refund status|返金状況|Estado del reembolso|Status do reembolso|退款状态|État du remboursement|환불 상태|Status pengembalian dana|Статус возврата|حالة الاسترداد
+Lesson tax transferred|送金済みの授業税額|Impuestos de clases transferidos|Impostos das aulas transferidos|已转付的课程税款|Taxes des cours transférées|송금된 수업 세금|Pajak les yang ditransfer|Перечисленный налог с занятий|ضريبة الدروس المحولة
+
+Applicable tax is added at checkout. Review the total before paying.|適用税は決済画面で加算されます。支払い前に総額をご確認ください。|Los impuestos aplicables se añaden al pagar. Revisa el total antes de confirmar.|Os impostos aplicáveis são adicionados no checkout. Confira o total antes de pagar.|适用税费将在结账时添加。付款前请确认总额。|Les taxes applicables sont ajoutées au paiement. Vérifiez le total avant de payer.|해당 세금은 결제 시 추가됩니다. 결제 전에 총액을 확인하세요.|Pajak yang berlaku ditambahkan saat pembayaran. Periksa total sebelum membayar.|Применимые налоги добавляются при оплате. Проверьте итоговую сумму перед оплатой.|تُضاف الضرائب المطبقة عند الدفع. راجع الإجمالي قبل الدفع.
+Tax|税額|Impuesto|Imposto|税费|Taxe|세금|Pajak|Налог|الضريبة
+Total paid|支払総額|Total pagado|Total pago|实付总额|Total payé|총 결제액|Total dibayar|Всего оплачено|إجمالي المدفوع
+
 Class payments|授業の決済|Pagos de clases|Pagamentos de aulas|课程支付|Paiement des cours|수업 결제|Pembayaran les|Оплата занятий|مدفوعات الدروس
 Review payments, refunds and teacher transfers. Bank payouts are managed in Stripe.|決済・返金・講師への送金を確認します。銀行への入金はStripeで管理します。|Revisa pagos, reembolsos y transferencias a profesores. Los abonos bancarios se gestionan en Stripe.|Analise pagamentos, reembolsos e transferências aos professores. Os depósitos bancários são gerenciados no Stripe.|审核支付、退款及教师转账。银行出款由Stripe管理。|Examinez les paiements, remboursements et transferts aux professeurs. Les versements bancaires sont gérés dans Stripe.|결제, 환불 및 강사 이체를 검토하세요. 은행 정산은 Stripe에서 관리합니다.|Tinjau pembayaran, pengembalian dana, dan transfer pengajar. Pencairan bank dikelola di Stripe.|Проверяйте платежи, возвраты и переводы преподавателям. Выплаты в банк управляются в Stripe.|راجع المدفوعات والاستردادات وتحويلات المعلمين. تُدار الإيداعات البنكية في Stripe.
 Teacher share|講師の受取額|Parte del profesor|Parte do professor|教师分成|Part du professeur|강사 몫|Bagian pengajar|Доля преподавателя|حصة المعلم

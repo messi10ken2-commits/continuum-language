@@ -1,5 +1,5 @@
 // Approved launch policy. Bookings keep an immutable quote and policy version.
-export const classPaymentPolicy={version:'class-usd-v1',currency:'usd',cancellationHours:12,tiers:[{minutes:0,basisPoints:3000},{minutes:1200,basisPoints:2500},{minutes:6000,basisPoints:2000},{minutes:24000,basisPoints:1500}]};
+export const classPaymentPolicy={version:'class-usd-tax-v2',currency:'usd',cancellationHours:12,tiers:[{minutes:0,basisPoints:3000},{minutes:1200,basisPoints:2500},{minutes:6000,basisPoints:2000},{minutes:24000,basisPoints:1500}]};
 export function classCommission(completedMinutes){
  if(!Number.isFinite(completedMinutes)||completedMinutes<0)throw Error('Invalid completed teaching minutes');
  return classPaymentPolicy.tiers.findLast(t=>completedMinutes>=t.minutes).basisPoints;
@@ -18,6 +18,7 @@ export function classPaymentSettings(env=process.env){
  const isolated=env.RAILWAY_ENVIRONMENT_NAME?['staging','billing-staging'].includes(env.RAILWAY_ENVIRONMENT_NAME.toLowerCase()):env.NODE_ENV!=='production';
  const country=env.CLASS_PAYMENT_PLATFORM_COUNTRY||'JP',countries=(env.CLASS_PAYMENT_TEACHER_COUNTRIES||country).split(',').map(x=>x.trim().toUpperCase()).filter(Boolean);
  const base=env.BILLING_PUBLIC_URL||'',configured=!!(mode&&env.CLASS_STRIPE_WEBHOOK_SECRET?.startsWith('whsec_')&&/^https:\/\/[^/?#@]+\/?$/.test(base)&&/^[A-Z]{2}$/.test(country)&&countries.every(c=>/^[A-Z]{2}$/.test(c)));
- const enabled=configured&&env.CLASS_PAYMENTS_ENABLED==='true'&&(mode==='test'?isolated:env.CLASS_PAYMENTS_LIVE_APPROVED==='true'&&env.CLASS_PAYMENT_TAX_REVIEWED==='true');
- return {enabled,configured,mode,country,countries:countries.filter(c=>c===country||env.CLASS_PAYMENT_CROSS_BORDER_APPROVED==='true'),base:base.replace(/\/$/,'')};
+ const taxCode=env.CLASS_PAYMENT_TAX_CODE||'',taxLiability=env.CLASS_PAYMENT_TAX_LIABILITY||'',taxConfigured=/^txcd_[0-9]{8}$/.test(taxCode)&&['self','account'].includes(taxLiability);
+ const enabled=taxConfigured&&configured&&env.CLASS_PAYMENTS_ENABLED==='true'&&(mode==='test'?isolated:env.CLASS_PAYMENTS_LIVE_APPROVED==='true'&&env.CLASS_PAYMENT_TAX_REVIEWED==='true');
+ return {enabled,configured,taxConfigured,taxCode,taxLiability,mode,country,countries:countries.filter(c=>c===country||env.CLASS_PAYMENT_CROSS_BORDER_APPROVED==='true'),base:base.replace(/\/$/,'')};
 }
