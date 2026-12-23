@@ -1,6 +1,11 @@
 name: Operations recovery safety
 on:
   workflow_call:
+    inputs:
+      checkout_ref:
+        required: false
+        type: string
+        default: ''
   workflow_dispatch:
   pull_request:
     paths: ['ops/**', 'restore-receipt*', 'account-erasure*', 'erasure-journal*', '.github/workflows/operations-recovery.yml']
@@ -15,6 +20,19 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.checkout_ref || github.sha }}
+          persist-credentials: ${{ github.event_name != 'workflow_dispatch' || inputs.checkout_ref == '' }}
+      - name: Record and verify exact frozen source
+        if: github.event_name == 'workflow_dispatch' && inputs.checkout_ref != ''
+        env:
+          CANDIDATE_SHA: ${{ inputs.checkout_ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test "$(git rev-parse HEAD^{tree})" = a7193fe365fd7ec96bb5fcae766400de71a3fa69
+          git rev-parse HEAD HEAD^{tree}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
