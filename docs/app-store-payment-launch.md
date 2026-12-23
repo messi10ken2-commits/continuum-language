@@ -159,3 +159,10 @@ Stripe Checkout receives automatic_tax.liability={type:account,account:the store
 The teacher earnings view separately reports transferred lesson tax in quote USD; actual transfer amounts/currency remain in the owner operations view. This is not automatic tax remittance and does not implement a separate tax on Continuum commission. Tax settings/onboarding, real liability and jurisdiction review, credential permissions and provider-level teacher-mode testing must be verified before activation.
 
 Reference: https://docs.stripe.com/tax/tax-for-platforms (Checkout / separate charges and transfers).
+
+
+## Prepare real teacher onboarding while sales remain closed
+
+CLASS_PAYMENT_ONBOARDING_ENABLED=true permits approved teachers to create/resume their own Stripe payout onboarding, refresh recipient status and access their own payout dashboard before class sales open. The teacher payment view shows these actions separately from price editing and paid-booking acceptance. Authentication, teacher role, approved-profile requirements for onboarding and test-mode environment isolation remain enforced. Checkout, price activation, release and all global/per-teacher tax review gates are unchanged. This flag does not create an account for anyone automatically or approve tax obligations. Teachers must supply their actual details directly in Stripe.
+
+The actual production Stripe connected-account page was empty on21December2026, showing “onboard your first users.” There were no already-configured live recipient accounts to activate; sandbox fixtures must not be treated as live teachers. Ken selected all configured teachers as the launch audience. Live sales remain closed until actual eligible accounts exist. Preply's current15December2026 payment policy and tutor tax help describe tutors as suppliers with the platform as disclosed agent and require applicable tutor tax information; copying this role allocation does not fill in a teacher's missing Stripe setup. Sources: https://termsofuse.preply.com/terms_of_use/en_RefundPolicy.pdf and https://help.preply.com/en/articles/6246414-how-to-pay-taxes-if-you-re-a-tutor-on-preply .
