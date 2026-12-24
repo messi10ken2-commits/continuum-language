@@ -31,6 +31,29 @@ class ShowcaseTests(unittest.TestCase):
                 if kind == "gallery":
                     self.assertTrue(any(word in s.lower() for word in ("artwork", "visual assets", "in-app visual")))
 
+    def test_postlaunch_captions_truthful_all_hooks_and_platforms(self):
+        from datetime import timedelta
+        for offset in range(30):
+            day = date(2026, 12, 22) + timedelta(days=offset)
+            for kind in ("video", "gallery"):
+                for p in ("x", "threads", "instagram"):
+                    with self.subTest(day=day, kind=kind, platform=p):
+                        s = showcase.caption(p, kind, day)
+                        self.assertIn("iPhone App Store in Malaysia", s)
+                        for obsolete in ("not publicly launched", "before public release",
+                                         "before public rollout", "before rollout",
+                                         "not launched publicly"):
+                            self.assertNotIn(obsolete, s.lower())
+                        if kind == "video":
+                            self.assertIn("paid teacher bookings", s.lower())
+                            self.assertIn("not open yet", s.lower())
+                        if p == "x":
+                            self.assertLessEqual(len(s), 255)
+                        if p == "threads":
+                            self.assertLessEqual(len(s), 500)
+                        if kind == "gallery":
+                            self.assertTrue("artwork" in s or "visual assets" in s)
+
     def test_existing_promo_video_asset(self):
         self.assertTrue(showcase.VIDEO_URL.endswith("public/membership/premium-promotion-v2.mp4"))
 
