@@ -24,6 +24,7 @@ PUBLIC_ASSETS = "https://raw.githubusercontent.com/" + REPO + "/main/"
 VIDEO_URL = PUBLIC_ASSETS + "public/membership/premium-promotion-v2.mp4"
 FIRST_DAY = date(2026, 11, 11)
 LAST_DAY = date(2026, 12, 31)
+APP_STORE_LISTED_ON = date(2026, 12, 22)
 LOOKAHEAD_DAYS = 2
 MIN_LEAD = timedelta(minutes=20)
 
@@ -69,7 +70,70 @@ def visual_day(day):
     return day - timedelta(days=1) if day.weekday() == 6 else day
 
 
+def live_caption(platform, kind, day):
+    """App Store availability is verified in Malaysia, not all markets."""
+    index = max(0, (day - FIRST_DAY).days // 7) % 4
+    if kind == "video":
+        hook = VIDEO_HOOKS[index]
+        if platform == "instagram":
+            return (
+                f"🎬 {hook}\n\n"
+                "Here's an illustrated 15-second look at Continuum Premium concepts: "
+                "AI conversations, vocabulary and expression review, and exclusive courses.\n\n"
+                "Our bigger idea: independent practice and human-taught lessons should "
+                "contribute to the same learning journey and Learning Memory.\n\n"
+                "Continuum is now listed on the iPhone App Store in Malaysia. "
+                "Paid teacher bookings are not open yet. This is a promotional animation, "
+                "not a recording of the interface.\n\n"
+                "What would you want to try first? 💬\n\n"
+                "#Continuum #LanguageLearning #BuildInPublic #EdTech"
+            )
+        if platform == "x":
+            return (
+                f"🎬 {hook} AI conversations, review & exclusive courses: "
+                "a 15s illustrated Premium concept. Now listed on the iPhone App Store "
+                "in Malaysia; paid teacher bookings not open yet."
+            )
+        return (
+            f"🎬 {hook}\n\nOur 15-second illustrated preview shows planned Premium "
+            "experiences: AI conversation, vocabulary review and exclusive lessons. "
+            "Continuum is now listed on the iPhone App Store in Malaysia; "
+            "paid teacher bookings are not open yet. Which would you try first?"
+        )
+    hook = GALLERY_HOOKS[index]
+    if platform == "instagram":
+        return (
+            f"🌍 {hook}\n\n"
+            "Four glimpses of the visual experiences inside Continuum: "
+            "a buildable Light Mode town, an illustrated learning map, "
+            "real-life photographic lesson settings, and language-inspired scenery.\n\n"
+            "These images use actual in-app artwork, presented in branded social cards; "
+            "they are not unedited screenshots of the full interface. "
+            "Continuum is now listed on the iPhone App Store in Malaysia, "
+            "and we're continuing to refine learning across 10 languages.\n\n"
+            "Which learning world would you explore? ✨\n\n"
+            "#Continuum #LanguageLearning #LanguageApp #BuildInPublic"
+        )
+    if platform == "x":
+        return (
+            f"🌍 {hook} A Light Mode town, illustrated maps, "
+            "photo-based lessons and language journeys. "
+            "In-app artwork, not full UI screenshots. "
+            "Continuum is now listed on the iPhone App Store in Malaysia."
+        )
+    return (
+        f"🌍 {hook}\n\n"
+        "A buildable town in Light Mode. Illustrated progress maps. "
+        "Real-world lesson imagery. Language-inspired scenes.\n\n"
+        "These are selected in-app visual assets shown as social cards—not full interface "
+        "screenshots. Continuum is now listed on the iPhone App Store in Malaysia. "
+        "Which visual world is your favorite?"
+    )
+
+
 def caption(platform, kind, day):
+    if day >= APP_STORE_LISTED_ON:
+        return live_caption(platform, kind, day)
     index = max(0, (day - FIRST_DAY).days // 7) % 4
     if kind == "video":
         hook = VIDEO_HOOKS[index]
@@ -133,7 +197,7 @@ def due_at(day, hour):
     return datetime.combine(day, hour, TZ).astimezone(timezone.utc)
 
 
-def build_gallery_card(index):
+def build_gallery_card(index, day=None):
     """Create portrait, social-safe images using existing in-app art, never fabricated UI."""
     from PIL import Image, ImageDraw, ImageFont, ImageOps
     heading, category, src = VISUALS[index]
@@ -160,7 +224,9 @@ def build_gallery_card(index):
     draw.text((99, 83), "CONTINUUM", font=small_font, fill="#081C3A")
     draw.text((77, 170), heading, font=title_font, fill="#FDFCF8")
     draw.text((81, 1117), category + "  |  In-app visual", font=body_font, fill="#8DE2DF")
-    draw.text((81, 1205), "In development · Final quality checks", font=small_font, fill="#E8EFF0")
+    footer = ("App Store listing · Malaysia" if day and day >= APP_STORE_LISTED_ON
+              else "In development · Final quality checks")
+    draw.text((81, 1205), footer, font=small_font, fill="#E8EFF0")
     buff = io.BytesIO()
     canvas.save(buff, format="JPEG", quality=87, optimize=True, subsampling=0)
     return buff.getvalue()
@@ -203,7 +269,7 @@ def gallery_urls(day, token):
         if gh_request(f"contents/{path}?ref={ASSET_BRANCH}", token) is None:
             body = {
                 "message": f"Add prelaunch showcase card {day.isoformat()} #{i+1}",
-                "content": base64.b64encode(build_gallery_card(i)).decode("ascii"),
+                "content": base64.b64encode(build_gallery_card(i, day)).decode("ascii"),
                 "branch": ASSET_BRANCH,
             }
             gh_request("contents/" + path, token, body, "PUT")
