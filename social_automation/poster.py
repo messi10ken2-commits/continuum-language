@@ -242,6 +242,38 @@ def extract_response_text(result):
         raise RuntimeError("AI returned no text")
     return "".join(parts)
 
+def parse_posts(response, keys):
+    """Treat malformed model output as invalid copy, not as a network/auth failure."""
+    return validate(json.loads(extract_response_text(response)), keys)
+
+
+# Curated native-language travel tips keep the synchronized rotation intact if
+# model localization violates the length guard. Never truncate model prose.
+LOCALIZED_TRAVEL_FALLBACK = {
+    "Portuguese": {
+        "x_morning": "No Japão, すみません (sumimasen) ajuda a chamar a atenção de alguém com educação. Experimente antes de pedir informações.",
+        "threads_morning": "Vai viajar ao Japão? Diga すみません (sumimasen) antes de pedir uma informação ou chamar um atendente. Em que situação você usaria essa expressão?",
+    },
+    "Spanish": {
+        "x_morning": "En Japón, すみません (sumimasen) sirve para llamar la atención de alguien con educación antes de hacer una pregunta.",
+        "threads_morning": "¿Viajas a Japón? Practica すみません (sumimasen) para dirigirte a alguien antes de pedir información. ¿En qué situación la usarías?",
+    },
+    "French": {
+        "x_morning": "Au Japon, すみません (sumimasen) permet d'attirer poliment l'attention de quelqu'un avant de poser une question.",
+        "threads_morning": "Vous voyagez au Japon ? Essayez すみません (sumimasen) pour aborder quelqu'un poliment avant de demander un renseignement. Où utiliseriez-vous cette expression ?",
+    },
+    "Simplified Chinese": {
+        "x_morning": "去日本旅行时，想礼貌地引起别人的注意，可以先说「すみません」（sumimasen），相当于“不好意思”。",
+        "threads_morning": "在日本问路或向店员求助之前，可以先说「すみません」（sumimasen），意思是“不好意思、打扰一下”。你会在哪种旅行场景用到这个表达？",
+    },
+}
+
+
+def morning_afternoon_fallback():
+    """Known-safe English travel and speaking-practice copy, without claims or URLs."""
+    return {key: value for key, value in demo_posts().items() if key not in EVENING_KEYS}
+
+
 def generate(day, *, today=None):
     key = os.environ["OPENAI_API_KEY"]
     launch = first_day(day)
@@ -253,7 +285,7 @@ Brand truth: Kotoba is already launched and offers practical Japanese for travel
 Do not discuss Continuum project status, progress, features, launch dates or release claims.
 This scheduled feed is evergreen: do not use current trends, trending topics or hashtags,
 news hooks, made-up statistics, false service claims, or misleading statements.
-X posts max 235 characters; Threads posts max 365. No URLs; at most one hashtag.
+Aim for 100-190 characters on X and 150-280 on Threads, never above 235 or 365 respectively. No URLs; at most one hashtag.
 Write distinct messages for each network and slot. Use friendly, natural English.
 """
     if launch:
@@ -280,7 +312,13 @@ are handled separately. Keep the usual morning and afternoon editorial purpose.
         "text": {"format": {"type": "json_schema", "name": "social_posts", "strict": True, "schema": content_schema(keys)}},
     }
     response = api_json("https://api.openai.com/v1/responses", payload, key, timeout=70)
-    posts = validate(json.loads(extract_response_text(response)), keys)
+    try:
+        posts = parse_posts(response, keys)
+    except (ValueError, TypeError, RuntimeError, AttributeError):
+        if launch:
+            raise  # Preserve the historical approved introductory batch policy.
+        print("Invalid generated copy; using curated morning/afternoon practice copy.", flush=True)
+        posts = validate(morning_afternoon_fallback(), keys)
     if launch:
         posts.update(FIRST_DAY_INTROS)
         print("First launch day: two welcome posts + four receipt tips.", flush=True)
@@ -315,7 +353,7 @@ Language must be IDENTICAL across X and Threads, but do not copy the posts verba
 For both posts: write a real native-sounding {language} post, not a bilingual paragraph,
 not an English translation, and not a list of different languages. Keep the intended
 topic, project names and accurate facts; do not invent product or feature claims. Return exactly the two requested JSON keys.
-X length 30-235 Unicode characters; Threads length 30-365 Unicode characters.
+Aim for 90-180 Unicode characters on X and 120-260 on Threads; absolute limits 235 and 365, respectively. Minimum 30 characters.
 No URLs, and no more than one hashtag per post.
 Original posts to adapt:
 {json.dumps(source_posts, ensure_ascii=False)}"""
@@ -327,16 +365,20 @@ Original posts to adapt:
                             "strict": True, "schema": content_schema(keys)}},
     }
     result = api_json("https://api.openai.com/v1/responses", payload, key, timeout=70)
-    localized = validate(json.loads(extract_response_text(result)), keys)
-    if any(localized[k].casefold() == posts[k].casefold() for k in keys):
-        raise ValueError("AI returned an unchanged English post instead of a localization")
-    if language == "Simplified Chinese" and any(
-        not any("\u4e00" <= ch <= "\u9fff" for ch in localized[k])
-        for k in keys
-    ):
-        raise ValueError("Chinese localization contains no Han characters")
-    posts.update(localized)
-    return validate(posts, tuple(posts))
+    try:
+        localized = parse_posts(result, keys)
+        if any(localized[k].casefold() == posts[k].casefold() for k in keys):
+            raise ValueError("AI returned an unchanged English post instead of a localization")
+        if language == "Simplified Chinese" and any(
+            not any("\u4e00" <= ch <= "\u9fff" for ch in localized[k])
+            for k in keys
+        ):
+            raise ValueError("Chinese localization contains no Han characters")
+        return validate({**posts, **localized}, tuple(posts))
+    except (ValueError, TypeError, RuntimeError, AttributeError):
+        print(f"Invalid {language} localization; using curated native-language travel tips.", flush=True)
+        fallback = validate(dict(LOCALIZED_TRAVEL_FALLBACK[language]), keys)
+        return validate({**posts, **fallback}, tuple(posts))
 
 
 def validate(posts, keys=KEYS):
