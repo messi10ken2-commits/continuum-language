@@ -226,6 +226,50 @@ class TestPoster(unittest.TestCase):
                     self.assertEqual(with_link('The localized post stays intact', platform, slot, day),
                                      'The localized post stays intact')
 
+    @patch('social_automation.poster.reviewed_evening', return_value=None)
+    @patch('social_automation.poster.api_json')
+    def test_oversize_generation_and_localization_use_safe_native_fallback(self, api, _review):
+        english = evergreen_ai_outputs()
+        english['threads_morning'] = 'x' * 394  # Dec 24 observed failure
+        def reply(obj):
+            return {'output': [{'content': [{'type': 'output_text', 'text': json.dumps(obj)}]}]}
+        day = date(2026, 10, 21)
+        api.side_effect = [reply(english), reply({
+            'x_morning': 'y' * 100, 'threads_morning': 'z' * 388,
+        })]
+        with patch.dict('os.environ', {'OPENAI_API_KEY': 'fake', 'INTRO_POST_DATE': '2026-10-19'}):
+            actual = generate(day)
+        self.assertEqual(len(validate(actual.copy())), 6)
+        self.assertIn('No Japão', actual['x_morning'])
+        self.assertIn('Vai viajar ao Japão', actual['threads_morning'])
+        self.assertEqual(actual['x_afternoon'], evergreen_ai_outputs()['x_afternoon'])
+        self.assertEqual(api.call_count, 2)
+        self.assertNotIn('x' * 394, actual.values())
+        self.assertEqual({k: actual[k] for k in EVENING_KEYS}, evergreen_evening(day))
+
+    @patch('social_automation.poster.reviewed_evening', return_value=None)
+    @patch('social_automation.poster.api_json')
+    def test_curated_localization_all_rotating_languages(self, api, _review):
+        def reply(obj):
+            return {'output': [{'content': [{'type': 'output_text', 'text': json.dumps(obj)}]}]}
+        for offset, required in [(2, 'Japão'), (3, 'Japón'), (4, 'Japon'), (5, '日本')]:
+            with self.subTest(offset=offset):
+                api.side_effect = [reply(evergreen_ai_outputs()), reply({
+                    'x_morning': 'no URL allowed https://example.com', 'threads_morning': 'z' * 400,
+                })]
+                with patch.dict('os.environ', {'OPENAI_API_KEY': 'fake', 'INTRO_POST_DATE': '2026-10-19'}):
+                    actual = generate(date(2026, 10, 19) + timedelta(days=offset))
+                self.assertIn(required, actual['x_morning'])
+                self.assertIn(required, actual['threads_morning'])
+                self.assertEqual(len(validate(actual.copy())), 6)
+
+    @patch('social_automation.poster.api_json', side_effect=RuntimeError('provider unavailable'))
+    def test_network_or_auth_failure_not_disguised_as_copy_fallback(self, api):
+        with patch.dict('os.environ', {'OPENAI_API_KEY': 'fake', 'INTRO_POST_DATE': '2026-10-19'}):
+            with self.assertRaisesRegex(RuntimeError, 'provider unavailable'):
+                generate(date(2026, 10, 21))
+        self.assertEqual(api.call_count, 1)
+
     def test_six_keys(self):
         self.assertEqual(len(KEYS), 6)
         self.assertEqual(len(content_schema()['required']), 6)
