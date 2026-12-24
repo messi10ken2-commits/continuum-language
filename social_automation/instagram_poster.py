@@ -9,6 +9,7 @@ from social_automation.poster import buffer_query, q, iso, api_json, extract_res
 
 TZ = ZoneInfo("Asia/Kuala_Lumpur")
 LAUNCH = date(2026, 10, 30)
+APP_STORE_LISTED_ON = date(2026, 12, 22)
 LOOKAHEAD = 11
 SLOT = time(19, 0)
 ASSET_BRANCH = "instagram-media"
@@ -42,6 +43,18 @@ TOPICS = {
     ]),
 }
 
+# No dated engineering milestone is inferred from the calendar. After launch,
+# these slots promote verified learning features or offer practical study tips.
+POSTLAUNCH_UPDATES = [
+    ("Ten languages to explore", "Continuum offers ten learning languages."),
+    ("One connected journey", "Our goal is to connect independent practice with human-taught classes."),
+    ("Learning maps that motivate", "Explore illustrated learning maps and build a study habit."),
+    ("Keep the learning history", "Revisit mistakes and recall expressions from your study."),
+    ("Make speaking practice real", "Try saying a useful sentence aloud before checking your notes."),
+    ("Explore beyond flashcards", "Continuum World offers virtual language practice."),
+    ("People and AI, together", "Our vision links solo AI practice and future human guidance."),
+]
+
 def publication_dates(today):
     return tuple(d for i in range(LOOKAHEAD+1) if (d := today+timedelta(days=i)).weekday() in TOPICS)
 
@@ -49,8 +62,12 @@ def plan_for(day):
     if day.weekday() not in TOPICS:
         raise ValueError("Instagram posts only Monday, Wednesday, Friday")
     category, choices = TOPICS[day.weekday()]
+    postlaunch = day >= APP_STORE_LISTED_ON
+    if postlaunch and category == "continuum_update":
+        choices = POSTLAUNCH_UPDATES
     heading, description = choices[((day-LAUNCH).days//7) % len(choices)]
-    return {"category":category,"heading":heading,"description":description}
+    return {"category":category,"heading":heading,"description":description,
+            "postlaunch": postlaunch}
 
 def due_at(day):
     return datetime.combine(day,SLOT,TZ).astimezone(timezone.utc)
@@ -91,7 +108,12 @@ def fallback_caption(plan):
         tags="#LanguageLearning #LearnLanguages #LanguageTips #Continuum"
     elif cat=="continuum_update":
         intro="🛠️ Behind the scenes: Continuum"
-        question="We're in the late development and testing stage, not launched yet. What would make your language learning feel more connected? 💬"
+        if plan.get("postlaunch"):
+            question=("Continuum is now listed on the iPhone App Store in Malaysia. "
+                      "Paid teacher bookings are not open yet. "
+                      "What would make your language learning feel more connected? 💬")
+        else:
+            question="We're in the late development and testing stage, not launched yet. What would make your language learning feel more connected? 💬"
         tags="#Continuum #BuildInPublic #EdTech #LanguageLearning"
     else:
         intro="✨ Language-learning mindset"
@@ -102,15 +124,27 @@ def fallback_caption(plan):
 def caption_for(day,plan):
     key=os.getenv("OPENAI_API_KEY")
     if not key: return fallback_caption(plan)
+    postlaunch = day >= APP_STORE_LISTED_ON
+    if postlaunch:
+        facts = """Brand facts: Continuum is now listed on the iPhone App Store in Malaysia.
+Do not imply availability worldwide, specific other countries, verified engineering progress
+not provided in the subject, paid teacher booking availability, or completed checkout.
+Its vision is connected learner memory between AI-supported independent study and human teachers.
+For continuum_update only, include these two exact factual statements in the caption:
+"Continuum is now listed on the iPhone App Store in Malaysia."
+"Paid teacher bookings are not open yet."
+For other categories, keep the practical language advice focused; do not invent project updates."""
+    else:
+        facts = """Brand facts: Continuum is nearing launch but STILL IN DEVELOPMENT.
+Its vision is connected learner memory between AI-supported independent study and human teachers.
+Teacher workflows have been tested in a pilot, but do not claim any completed paid-class
+checkout, app-store release, public availability, specific launch date or unsupported results."""
     prompt=f"""Write an Instagram caption, 80-140 words, for adult learners worldwide.
 Publication date: {day}; category {plan["category"]}.
 Graphic headline: {plan["heading"]}. Subject: {plan["description"]}.
-Conversational English; informative and engaging, good line breaks, 4-7 appropriate hashtags,
-a question to prompt genuine discussion, light emoji use.
-Brand facts: Continuum is nearing launch but STILL IN DEVELOPMENT.
-Its vision is connected learner memory between AI-supported independent study and human teachers.
-Teacher workflows have been tested in a pilot, but do not claim any completed paid-class
-checkout, app-store release, public availability, specific launch date or unsupported results.
+Conversational English; informative and engaging, good line breaks, 3-5 appropriate hashtags,
+a question to prompt genuine discussion, light emoji use. Never exceed 5 hashtags.
+{facts}
 Kotoba already exists for practical Japanese travel. Keep general language tips general.
 The image is an original illustrative graphic, NOT an authentic product screenshot.
 No invented metrics. Return JSON with the single key caption."""
@@ -121,9 +155,29 @@ No invented metrics. Return JSON with the single key caption."""
     try:
         obj=api_json("https://api.openai.com/v1/responses",payload,key,timeout=70)
         value=json.loads(extract_response_text(obj))["caption"].strip()
-        if not 100<=len(value)<=1800 or len(re.findall(r"#\w+",value))<3:
+        if not 100<=len(value)<=1800 or not 3<=len(re.findall(r"#\w+",value))<=5:
             raise ValueError("Caption length or hashtags not valid")
-        if plan["category"]=="continuum_update" and not any(s in value.lower() for s in ("develop","building","testing","working","pre-launch")):
+        lower = value.lower()
+        if postlaunch:
+            stale = ("not launched yet", "not publicly launched", "has not launched",
+                     "hasn't launched", "before launch", "pre-launch", "before public rollout",
+                     "before rollout", "before public release", "nearing launch",
+                     "awaiting app store", "awaiting apple", "coming soon to the app store")
+            false_teacher = ("paid teacher bookings are now open", "book a paid lesson today",
+                             "book a paid lesson now", "book a teacher now",
+                             "teacher bookings are open", "paid lessons are available")
+            if any(marker in lower for marker in stale + false_teacher):
+                raise ValueError("Caption claims obsolete launch or booking status")
+            if plan["category"]=="continuum_update" and not all(
+                marker in lower for marker in (
+                    "continuum is now listed on the iphone app store in malaysia.",
+                    "paid teacher bookings are not open yet."
+                )
+            ):
+                raise ValueError("Promotion omitted factual listing or booking status")
+        elif plan["category"]=="continuum_update" and not any(
+            s in lower for s in ("develop","building","testing","working","pre-launch")
+        ):
             raise ValueError("Progress post omitted prelaunch language")
         return value
     except (ValueError,KeyError,RuntimeError,HTTPError,URLError) as exc:
