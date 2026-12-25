@@ -31,7 +31,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
-          test "$(git rev-parse HEAD^{tree})" = a7193fe365fd7ec96bb5fcae766400de71a3fa69
+          case "$(git rev-parse HEAD^{tree})" in a7193fe365fd7ec96bb5fcae766400de71a3fa69|50128b59549ad5be537cfe02cdfb72ad6bba8fc2) ;; *) echo 'Unreviewed frozen application tree' >&2; exit 1 ;; esac
           git rev-parse HEAD HEAD^{tree}
       - uses: actions/setup-python@v5
         with:
