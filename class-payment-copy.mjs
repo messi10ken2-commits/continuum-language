@@ -65,8 +65,6 @@ Scheduled tax registrations|予定されている税務登録|Registros fiscales
 Teacher statement|講師本人の申告|Declaración del profesor|Declaração do professor|教师声明|Déclaration de l’enseignant|강사 본인 선언|Pernyataan pengajar|Заявление преподавателя|إقرار المعلّم
 Individual tax review|講師ごとの税務確認|Revisión fiscal individual|Revisão fiscal individual|个人税务审核|Vérification fiscale individuelle|개별 세무 검토|Peninjauan pajak individual|Индивидуальная налоговая проверка|المراجعة الضريبية الفردية
 Recorded|記録済み|Registrado|Registrado|已记录|Enregistré|기록됨|Tercatat|Записано|مسجّل
-Incomplete|未完了|Incompleto|Incompleto|未完成|Incomplet|미완료|Belum lengkap|Не завершено|غير مكتمل
-Current|現在有効|Actual|Atual|当前有效|À jour|최신|Terkini|Актуально|ساري
 Not confirmed or changed|未確認または変更あり|No confirmado o modificado|Não confirmado ou alterado|未确认或已变更|Non confirmé ou modifié|미확인 또는 변경됨|Belum dikonfirmasi atau berubah|Не подтверждено или изменено|غير مؤكد أو تغيّر
 Review required|確認が必要|Revisión necesaria|Revisão necessária|需要审核|Vérification requise|검토 필요|Perlu peninjauan|Требуется проверка|المراجعة مطلوبة
 Applicable registrations|必要な税務登録|Registros aplicables|Registros aplicáveis|适用的税务登记|Immatriculations applicables|적용되는 등록|Pendaftaran yang berlaku|Применимые регистрации|التسجيلات المطبقة

@@ -1,3 +1,4 @@
+import {classPaymentCopy} from './class-payment-copy.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {classCommission,classQuote,refundableClass,classPaymentSettings,classPayoutCapabilities} from './class-payment-policy.mjs';
 test('commission boundaries use completed paid minutes and cent rounding preserves total',()=>{for(const [minutes,bps]of [[0,3000],[1199,3000],[1200,2500],[5999,2500],[6000,2000],[23999,2000],[24000,1500]]){assert.equal(classCommission(minutes),bps);const quote=classQuote(1999,minutes);assert.equal(quote.commissionMinor+quote.teacherMinor,1999);}assert.throws(()=>classQuote(1,0));assert.throws(()=>classQuote(100.5,0));assert.throws(()=>classCommission(-1));});
@@ -59,4 +60,9 @@ test('new paid-class readiness requires independently active transfer and payout
   assert.deepEqual(classPayoutCapabilities(account),{transfersActive:transfers==='active',payoutsActive:payouts==='active',payoutsReady:transfers==='active'&&payouts==='active'});
  }
  for(const account of [undefined,null,{},'invalid',{configuration:{recipient:{capabilities:{stripe_balance:null}}}},{configuration:{recipient:{capabilities:{stripe_balance:{stripe_transfers:{status:'active'},payouts:null}}}}}])assert.equal(classPayoutCapabilities(account).payoutsReady,false);
+});
+
+test('payment copy does not override canonical global status labels',()=>{
+ assert.equal(Object.hasOwn(classPaymentCopy,'Current'),false);
+ assert.equal(Object.hasOwn(classPaymentCopy,'Incomplete'),false);
 });
