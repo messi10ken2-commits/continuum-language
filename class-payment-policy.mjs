@@ -19,7 +19,20 @@ export function classPaymentSettings(env=process.env){
  const country=env.CLASS_PAYMENT_PLATFORM_COUNTRY||'JP',countries=(env.CLASS_PAYMENT_TEACHER_COUNTRIES||country).split(',').map(x=>x.trim().toUpperCase()).filter(Boolean);
  const base=env.BILLING_PUBLIC_URL||'',configured=!!(mode&&env.CLASS_STRIPE_WEBHOOK_SECRET?.startsWith('whsec_')&&/^https:\/\/[^/?#@]+\/?$/.test(base)&&/^[A-Z]{2}$/.test(country)&&countries.every(c=>/^[A-Z]{2}$/.test(c)));
  const taxCode=env.CLASS_PAYMENT_TAX_CODE||'',taxLiability=env.CLASS_PAYMENT_TAX_LIABILITY||'',taxConfigured=/^txcd_[0-9]{8}$/.test(taxCode)&&['self','account'].includes(taxLiability);
- const enabled=taxConfigured&&configured&&env.CLASS_PAYMENTS_ENABLED==='true'&&(mode==='test'?isolated:env.CLASS_PAYMENTS_LIVE_APPROVED==='true'&&env.CLASS_PAYMENT_TAX_REVIEWED==='true');
- const onboardingEnabled=configured&&(enabled||env.CLASS_PAYMENT_ONBOARDING_ENABLED==='true'&&(mode==='live'||mode==='test'&&isolated));
- return {enabled,onboardingEnabled,configured,taxConfigured,taxCode,taxLiability,mode,country,countries:countries.filter(c=>c===country||env.CLASS_PAYMENT_CROSS_BORDER_APPROVED==='true'),base:base.replace(/\/$/,'')};
+ const liveEnvironment=env.RAILWAY_ENVIRONMENT_NAME?env.RAILWAY_ENVIRONMENT_NAME.toLowerCase()==='production':env.NODE_ENV==='production';
+ // Servicing existing obligations is independent of new sales, not independent of the correct Stripe environment.
+ const servicingEnabled=configured&&(mode==='live'?liveEnvironment:mode==='test'&&isolated);
+ // Opening a sale must also permit servicing its refund in this environment.
+ const enabled=taxConfigured&&servicingEnabled&&env.CLASS_PAYMENTS_ENABLED==='true'&&
+  (mode==='test'||(taxLiability==='account'&&env.CLASS_PAYMENTS_LIVE_APPROVED==='true'&&env.CLASS_PAYMENT_TAX_REVIEWED==='true'));
+ const onboardingEnabled=servicingEnabled&&(enabled||env.CLASS_PAYMENT_ONBOARDING_ENABLED==='true');
+ return {enabled,onboardingEnabled,servicingEnabled,configured,taxConfigured,taxCode,taxLiability,mode,country,countries:countries.filter(c=>c===country||env.CLASS_PAYMENT_CROSS_BORDER_APPROVED==='true'),base:base.replace(/\/$/,'')};
+}
+
+// Stripe transfer-to-balance and bank-payout capabilities are distinct.
+export function classPayoutCapabilities(account){
+ const balance=account?.configuration?.recipient?.capabilities?.stripe_balance;
+ const transfersActive=balance?.stripe_transfers?.status==='active';
+ const payoutsActive=balance?.payouts?.status==='active';
+ return {transfersActive,payoutsActive,payoutsReady:transfersActive&&payoutsActive};
 }
