@@ -3,7 +3,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {classCommission,classQuote,refundableClass,classPaymentSettings,classPayoutCapabilities} from './class-payment-policy.mjs';
 test('commission boundaries use completed paid minutes and cent rounding preserves total',()=>{for(const [minutes,bps]of [[0,3000],[1199,3000],[1200,2500],[5999,2500],[6000,2000],[23999,2000],[24000,1500]]){assert.equal(classCommission(minutes),bps);const quote=classQuote(1999,minutes);assert.equal(quote.commissionMinor+quote.teacherMinor,1999);}assert.throws(()=>classQuote(1,0));assert.throws(()=>classQuote(100.5,0));assert.throws(()=>classCommission(-1));});
 test('12 hour boundary and teacher cancellation refunds are exact',()=>{const now=Date.now(),at=n=>new Date(now+n*3600000).toISOString();assert.equal(refundableClass({actor:'learner',startsAt:at(12),now}),true);assert.equal(refundableClass({actor:'learner',startsAt:at(11.999),now}),false);assert.equal(refundableClass({actor:'teacher',startsAt:at(-1),now}),true);});
-test('sandbox, production, tax and country rollout gates fail closed',()=>{const env={CLASS_STRIPE_SECRET_KEY:'sk_test_synthetic',CLASS_STRIPE_WEBHOOK_SECRET:'whsec_fixture',BILLING_PUBLIC_URL:'https://example.test',CLASS_PAYMENTS_ENABLED:'true',CLASS_PAYMENT_PLATFORM_COUNTRY:'JP',CLASS_PAYMENT_TEACHER_COUNTRIES:'JP,BR',CLASS_PAYMENT_TAX_CODE:'txcd_20060045',CLASS_PAYMENT_TAX_LIABILITY:'self'};assert.equal(classPaymentSettings(env).enabled,true);assert.deepEqual(classPaymentSettings(env).countries,['JP']);assert.equal(classPaymentSettings({...env,NODE_ENV:'production'}).enabled,false);assert.equal(classPaymentSettings({...env,CLASS_STRIPE_SECRET_KEY:'sk_live_synthetic'}).enabled,false);assert.equal(classPaymentSettings({...env,RAILWAY_ENVIRONMENT_NAME:'production',CLASS_STRIPE_SECRET_KEY:'rk_live_synthetic',CLASS_PAYMENTS_LIVE_APPROVED:'true',CLASS_PAYMENT_TAX_REVIEWED:'true',CLASS_PAYMENT_TAX_LIABILITY:'account'}).enabled,true);});
+test('sandbox, production, tax and country rollout gates fail closed',()=>{const env={CLASS_STRIPE_SECRET_KEY:'sk_test_synthetic',CLASS_STRIPE_WEBHOOK_SECRET:'whsec_fixture',BILLING_PUBLIC_URL:'https://example.test',CLASS_PAYMENTS_ENABLED:'true',CLASS_PAYMENT_PLATFORM_COUNTRY:'JP',CLASS_PAYMENT_TEACHER_COUNTRIES:'JP,BR',CLASS_PAYMENT_TAX_CODE:'txcd_20060045',CLASS_PAYMENT_TAX_LIABILITY:'self'};assert.equal(classPaymentSettings(env).enabled,true);assert.deepEqual(classPaymentSettings(env).countries,['JP']);assert.equal(classPaymentSettings({...env,NODE_ENV:'production'}).enabled,false);assert.equal(classPaymentSettings({...env,CLASS_STRIPE_SECRET_KEY:'sk_live_synthetic'}).enabled,false);assert.equal(classPaymentSettings({...env,RAILWAY_ENVIRONMENT_NAME:'production',CLASS_STRIPE_SECRET_KEY:'rk_live_synthetic',CLASS_PAYMENTS_LIVE_APPROVED:'true',CLASS_PAYMENT_TAX_REVIEWED:'true',CLASS_PAYMENT_TAX_LIABILITY:'account'}).enabled,false);assert.equal(classPaymentSettings({...env,RAILWAY_ENVIRONMENT_NAME:'production',CLASS_STRIPE_SECRET_KEY:'rk_live_synthetic',CLASS_PAYMENTS_LIVE_APPROVED:'true',CLASS_PAYMENT_TAX_REVIEWED:'true',CLASS_PAYMENT_TAX_LIABILITY:'account',CLASS_PAYMENT_MERCHANT_MODEL:'teacher'}).enabled,true);});
 
 test('missing tax configuration never opens new sales',()=>{for(const env of [{},{CLASS_PAYMENT_TAX_CODE:'txcd_20060045'},{CLASS_PAYMENT_TAX_LIABILITY:'self'}])assert.equal(classPaymentSettings(env).enabled,false);});
 
@@ -11,7 +11,7 @@ test('teacher-account mode is explicit and unknown liability is rejected',()=>{a
 
 
 test('teacher onboarding can open independently without enabling payments or relaxing test isolation',()=>{
- const env={RAILWAY_ENVIRONMENT_NAME:'production',CLASS_STRIPE_SECRET_KEY:'rk_live_synthetic',CLASS_STRIPE_WEBHOOK_SECRET:'whsec_fixture',BILLING_PUBLIC_URL:'https://example.test',CLASS_PAYMENT_ONBOARDING_ENABLED:'true',CLASS_PAYMENTS_ENABLED:'false'};
+ const env={RAILWAY_ENVIRONMENT_NAME:'production',CLASS_STRIPE_SECRET_KEY:'rk_live_synthetic',CLASS_STRIPE_WEBHOOK_SECRET:'whsec_fixture',BILLING_PUBLIC_URL:'https://example.test',CLASS_PAYMENT_ONBOARDING_ENABLED:'true',CLASS_PAYMENTS_ENABLED:'false',CLASS_PAYMENT_TAX_CODE:'txcd_20060045',CLASS_PAYMENT_TAX_LIABILITY:'account',CLASS_PAYMENT_MERCHANT_MODEL:'teacher'};
  assert.equal(classPaymentSettings(env).onboardingEnabled,true);assert.equal(classPaymentSettings(env).enabled,false);
  assert.equal(classPaymentSettings({...env,CLASS_PAYMENT_ONBOARDING_ENABLED:'false'}).onboardingEnabled,false);
  assert.equal(classPaymentSettings({...env,CLASS_STRIPE_SECRET_KEY:'rk_test_synthetic',NODE_ENV:'production',RAILWAY_ENVIRONMENT_NAME:'production'}).onboardingEnabled,false);
@@ -22,7 +22,7 @@ test('teacher onboarding can open independently without enabling payments or rel
 test('sales and payout onboarding require a serviceable environment even with all approvals',()=>{
  const flags={CLASS_STRIPE_WEBHOOK_SECRET:'whsec_fixture',BILLING_PUBLIC_URL:'https://example.test',
   CLASS_PAYMENT_TAX_CODE:'txcd_20060045',CLASS_PAYMENT_TAX_LIABILITY:'account',
-  CLASS_PAYMENTS_LIVE_APPROVED:'true',CLASS_PAYMENT_TAX_REVIEWED:'true'};
+  CLASS_PAYMENTS_LIVE_APPROVED:'true',CLASS_PAYMENT_TAX_REVIEWED:'true',CLASS_PAYMENT_MERCHANT_MODEL:'teacher'};
  for(const name of ['billing-staging','staging','production','preview',undefined])
  for(const node of ['production','test',undefined])
  for(const mode of ['live','test'])
@@ -43,12 +43,12 @@ test('live teacher sales require connected account liability even after owner si
   CLASS_STRIPE_WEBHOOK_SECRET:'whsec_fixture',BILLING_PUBLIC_URL:'https://example.test',
   CLASS_PAYMENT_PLATFORM_COUNTRY:'JP',CLASS_PAYMENT_TEACHER_COUNTRIES:'JP',
   CLASS_PAYMENTS_ENABLED:'true',CLASS_PAYMENT_ONBOARDING_ENABLED:'true',
-  CLASS_PAYMENTS_LIVE_APPROVED:'true',CLASS_PAYMENT_TAX_REVIEWED:'true',CLASS_PAYMENT_TAX_CODE:'txcd_20060045'};
+  CLASS_PAYMENTS_LIVE_APPROVED:'true',CLASS_PAYMENT_TAX_REVIEWED:'true',CLASS_PAYMENT_TAX_CODE:'txcd_20060045',CLASS_PAYMENT_MERCHANT_MODEL:'teacher'};
  for(const liability of ['self','',undefined,'teacher','account']){
   const settings=classPaymentSettings({...live,CLASS_PAYMENT_TAX_LIABILITY:liability});
   assert.equal(settings.enabled,liability==='account');
   assert.equal(settings.servicingEnabled,true);
-  assert.equal(settings.onboardingEnabled,true);
+  assert.equal(settings.onboardingEnabled,liability==='account');
  }
 });
 
