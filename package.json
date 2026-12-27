@@ -65,6 +65,7 @@
     "@capacitor/share": "8.0.3",
     "@capacitor/splash-screen": "8.0.2",
     "@capacitor/status-bar": "8.0.4",
+    "@stripe/connect-js": "3.3.38",
     "lucide-react": "1.46.0",
     "nodemailer": "10.6.0",
     "pg": "^8.16.3",
@@ -80,14 +81,15 @@
     "@vitejs/plugin-react": "6.1.1",
     "ffmpeg-static": "5.2.0",
     "playwright": "1.62.1",
-    "vite": "8.3.4"
+    "vite": "8.3.7"
   },
   "engines": {
     "node": ">=24.22.1 <25"
   },
   "overrides": {
     "@capacitor/cli": {
-      "tar": "8.0.2"
+      "tar": "8.0.2",
+      "plist": "5.0.1"
     }
   }
 }
