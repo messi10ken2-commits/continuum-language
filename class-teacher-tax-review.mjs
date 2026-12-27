@@ -10,7 +10,7 @@ export function teacherTaxPublishableKey(settings,env=process.env){
 }
 // Read the actual connected account only. Keep raw tax address/registration data
 // in memory; persist a keyed digest, never private addresses or tax numbers.
-export async function readTeacherTaxSnapshot(stripe,{accountId,mode,taxCode,secret=process.env.CLASS_STRIPE_WEBHOOK_SECRET}){
+export async function readTeacherTaxSnapshot(stripe,{accountId,mode,taxCode,merchantReview=null,secret=process.env.CLASS_STRIPE_WEBHOOK_SECRET}){
  if(!/^acct_[A-Za-z0-9]+$/.test(accountId||'')||!['live','test'].includes(mode)||!/^txcd_[0-9]{8}$/.test(taxCode||'')||!secret)fail(503,'Teacher tax review is not configured.');
  const opts={stripeAccount:accountId},live=mode==='live';
  let settings,records=[];
@@ -27,7 +27,7 @@ export async function readTeacherTaxSnapshot(stripe,{accountId,mode,taxCode,secr
  if(settings.status==='active'&&!/^[A-Z]{2}$/i.test(country||'')||records.some(r=>!/^([A-Z]{2})$/i.test(r.country))||new Set(records.map(r=>r.id)).size!==records.length)fail(503,'Teacher Tax information is incomplete or changed during verification.');
  // The digest binds the account, mode, selected service tax code, address,
  // defaults and complete registration details (including scheduled changes).
- const snapshot={accountId,mode,taxCode,status:settings.status,headOffice:settings.head_office||null,defaults:settings.defaults||null,registrations:records.map(r=>({id:r.id,status:r.status,country:r.country,active_from:r.active_from??null,expires_at:r.expires_at??null,country_options:r.country_options??null})).sort((a,b)=>a.id.localeCompare(b.id))};
+ const snapshot={accountId,mode,taxCode,...(merchantReview?{merchantReview}:{}),status:settings.status,headOffice:settings.head_office||null,defaults:settings.defaults||null,registrations:records.map(r=>({id:r.id,status:r.status,country:r.country,active_from:r.active_from??null,expires_at:r.expires_at??null,country_options:r.country_options??null})).sort((a,b)=>a.id.localeCompare(b.id))};
  const fingerprint=createHmac('sha256',secret).update(JSON.stringify(canonical(snapshot))).digest('hex');
  return {fingerprint,mode,status:settings.status,headOfficeCountry:country,activeRegistrations:active.length,activeCountries:[...new Set(active.map(r=>r.country))].sort(),scheduledRegistrations:records.filter(r=>r.status==='scheduled').length};
 }
