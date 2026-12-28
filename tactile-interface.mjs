@@ -34,7 +34,9 @@ export function installTactileInterface(doc){
  const setPressed=(element,pressed)=>{
   if(!element)return;
   if(pressed)element.setAttribute('data-ui-pressed','');else element.removeAttribute('data-ui-pressed');
-  if(reduced.matches){states.delete(element);restore(element);if(pressed)element.setAttribute('data-ui-pressed','');return;}
+  // A preference change can precede delivery of the cached MediaQueryList change event.
+  // Query the current preference for each press; the listener still clears ongoing motion.
+  if(view.matchMedia('(prefers-reduced-motion: reduce)').matches){states.delete(element);restore(element);if(pressed)element.setAttribute('data-ui-pressed','');return;}
   let state=states.get(element);
   if(!state){if(!pressed)return;state={value:1,velocity:0,target:1};states.set(element,state);}
   // Re-target the same state: rapid presses inherit position AND velocity.
