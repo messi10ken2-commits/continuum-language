@@ -57,6 +57,57 @@ class TeacherRecruitmentTests(unittest.TestCase):
         self.assertFalse(tr.native_text_ok("Teach English at Continuum: available on the app store today!", lang, "x"))
         self.assertFalse(tr.native_text_ok("Continuum is preparing", lang, "x"))
 
+    def test_all_fallbacks_have_exact_verified_release_status(self):
+        for lang in tr.LANGUAGES:
+            status = tr.RELEASE_STATUS[lang[0]]
+            for platform, body in tr.prepared_copy(lang).items():
+                with self.subTest(locale=lang[0], platform=platform):
+                    self.assertEqual(body.count(status), 1)
+                    self.assertFalse(tr.native_text_ok(body.replace(status, "Continuum"), lang, platform))
+                    self.assertFalse(tr.native_text_ok(body + "\n" + status, lang, "threads"))
+                    for phrase in tr.CONTRADICTORY_COPY[lang[0]]:
+                        self.assertFalse(tr.native_text_ok(body + "\n" + phrase, lang, "threads"))
+
+    def test_valid_release_copy_can_include_tag_and_existing_url(self):
+        lang = tr.LANGUAGES[1]
+        for platform, body in tr.prepared_copy(lang).items():
+            tagged = tr.tag_post(body, lang, platform)
+            self.assertTrue(tr.native_text_ok(tagged, lang, platform))
+            self.assertIn(tr.RELEASE_STATUS["en"], tagged)
+            url = "https://example.com/apply"
+            self.assertEqual(tr.append_cta(tagged, lang, platform, url), tagged + "\n" + url)
+
+    def test_ai_stale_or_marketplace_claim_with_status_falls_back(self):
+        lang = tr.LANGUAGES[1]
+        valid = tr.prepared_copy(lang)
+        for false_claim in ("We are in prelaunch.", "Paid marketplace is live.",
+                            "Guaranteed students.", "Worldwide availability."):
+            pair = dict(valid, threads=valid["threads"] + "\n" + false_claim)
+            fake = {"output": [{"content": [{"type": "output_text",
+                     "text": json.dumps(pair)}]}]}
+            with patch.dict(os.environ, {"OPENAI_API_KEY": "dummy"}), \
+                 patch.object(tr, "api_json", return_value=fake):
+                posts, method = tr.generate_pair(date(2026, 12, 28), lang)
+            self.assertEqual(method, "curated-fallback")
+            self.assertEqual(posts, valid)
+
+    def test_ai_prompt_explicitly_distinguishes_store_listing_and_paid_sales(self):
+        lang = tr.LANGUAGES[1]
+        valid = tr.prepared_copy(lang)
+        fake = {"output": [{"content": [{"type": "output_text",
+                 "text": json.dumps(valid)}]}]}
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "dummy"}), \
+             patch.object(tr, "api_json", return_value=fake) as call:
+            posts, method = tr.generate_pair(date(2026, 12, 28), lang,
+                performance="Historical copy: app is still in prelaunch.")
+        self.assertEqual(method, "AI-generated")
+        prompt = call.call_args.args[1]["input"]
+        self.assertIn("Malaysia App Store", prompt)
+        self.assertIn(tr.RELEASE_STATUS["en"], prompt)
+        self.assertIn("not open", prompt)
+        self.assertIn("style signals only", prompt)
+        self.assertNotIn("STILL IN PRELAUNCH DEVELOPMENT", prompt)
+
     def test_cta_only_approved_https(self):
         with patch.dict(os.environ, {"CONTINUUM_TEACHER_URL": "http://unsafe.test"}):
             with self.assertRaises(ValueError):
