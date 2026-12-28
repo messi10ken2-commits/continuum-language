@@ -37,3 +37,5 @@ Official references:
 - https://support.google.com/googleplay/android-developer/answer/14316361
 - https://support.google.com/googleplay/android-developer/answer/10281818
 - https://support.google.com/googleplay/android-developer/answer/13327111
+
+The Android CI workflow also attempts a disposable API 36 emulator offline-shell smoke test when KVM access is available. It checks the actual app WebView's local origin, Capacitor Android platform and rendered controls. A KVM skip is explicitly recorded and does not establish emulator evidence. This test cannot log in against the placeholder backend, test real purchases, establish phone performance, or satisfy Google device verification.

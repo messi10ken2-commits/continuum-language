@@ -5,6 +5,7 @@ on:
       - '.github/workflows/android-review.yml'
       - 'docs/android/**'
       - 'scripts/prepare-android-review.mjs'
+      - 'scripts/android-emulator-smoke.*'
       - 'native-*.mjs'
       - 'google-play-restore*.mjs'
       - 'GoogleSubscriptionRestore.jsx'
@@ -78,3 +79,6 @@ jobs:
         working-directory: android
       - run: ls -lh android/app/build/outputs/apk/debug/*.apk android/app/build/outputs/bundle/release/*.aab
         # This public repository must not publish a QA APK or signing material as an artifact.
+      - name: Android emulator offline shell smoke
+        timeout-minutes: 12
+        run: bash scripts/android-emulator-smoke.sh
