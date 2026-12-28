@@ -16,7 +16,9 @@ cd android
 ./gradlew :app:assembleDebug :app:bundleRelease
 ```
 
-The debug APK enables device smoke tests and the unsigned AAB validates packaging. The generated project, upload keys and Google credentials must not be checked into the repository. The Play release requires a separately reviewed production configuration, an upload key owned by Continuum, Play App Signing, increasing versionCode, and a signed AAB. Do not use the debug key as the upload key. The GitHub Actions job validates compilation without publishing binaries.
+The debug APK enables device smoke tests and the unsigned AAB validates packaging. The generated project, upload keys and Google credentials must not be checked into the repository. The Play release requires a separately reviewed production configuration, an upload key owned by Continuum, Play App Signing, increasing versionCode, and a signed AAB. Do not use the debug key as the upload key. The GitHub Actions job validates compilation without publishing binaries. SDK command-line tools are provisioned with a pinned Google download and published SHA-256 when missing.
+
+The review build includes read-only Google Play Billing 9.1.0 restoration. The restore button appears only on Android when the isolated authenticated sandbox endpoint reports configured Google verification. Tokens must match the Continuum account, and server-side verification rejects non-test purchases. The adapter cannot initiate a purchase. Six local tests cover ownership, pending states, server rejection, disabled configuration, concurrent calls and account changes. Real Play license-tester recovery and native compilation still require evidence. See [listing and declarations draft](PLAY-CONSOLE-DRAFT.md).
 
 ## Release gates (shared with iOS)
 

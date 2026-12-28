@@ -5,11 +5,12 @@ import PremiumGuide from './PremiumGuide.jsx';
 import PremiumCityPreview from './PremiumCityPreview.jsx';
 import PremiumHero from './PremiumHero.jsx';
 import AppleSubscriptionPurchase from './AppleSubscriptionPurchase.jsx';
+import GoogleSubscriptionRestore from './GoogleSubscriptionRestore.jsx';
 import {InvitationAdmin,InvitationRedeem} from './PremiumAccess.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {t,tf} from './interface-runtime.mjs';
 import './membership.css';
-import {isNative,isNativeIOS} from './native-platform.mjs';
+import {isNative,isNativeIOS,isNativeAndroid} from './native-platform.mjs';
 export async function billingRequest(path='',method='GET',body){const r=await fetch('/api/billing'+path,{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const d=await r.json();if(!r.ok)throw Error(d.error||'Please try again');return d;}
 export const membershipStatusLabel=status=>t(({active:'Active',free:'Free',trialing:'Trial',past_due:'Past due',unpaid:'Unpaid',incomplete:'Incomplete',incomplete_expired:'Expired',paused:'Paused',canceled:'Cancelled',cancelled:'Cancelled',payment_review:'Payment review'})[status]||status);
 export function MembershipAd({user}){
@@ -68,6 +69,7 @@ export default function Membership({user,initialData=null,onLearn,focusOffer=fal
    <PremiumGuide premium courses={data.courses} language={language} ticketProgrammeAvailable={data.ticketProgrammeAvailable} showUpcomingTicket/>
    <div className="store-practice-action"><button className="primary" onClick={onLearn}>{t('Open Practice Studio')}</button></div>
   </>}
+  {isNativeAndroid()&&<GoogleSubscriptionRestore user={user}/>}
   <p className="store-manage-note">{t('Manage or restore your subscription in the app where you purchased it.')}</p>
   <div className="membership-actions settings-group"><SettingsAction label="Refresh membership" Icon={RotateCcw} disabled={busy} onClick={refresh}/><SettingsAction label="Terms of Service" Icon={FileText} href="/terms"/><SettingsAction label="Privacy Policy" Icon={Shield} href="/privacy"/></div>
   <InvitationRedeem/>

@@ -6,6 +6,10 @@ on:
       - 'docs/android/**'
       - 'scripts/prepare-android-review.mjs'
       - 'native-*.mjs'
+      - 'google-play-restore*.mjs'
+      - 'GoogleSubscriptionRestore.jsx'
+      - 'Membership.jsx'
+      - 'store-subscriptions*.mjs'
       - 'package*.json'
       - 'capacitor.config.json'
       - 'vite.config.mjs'
@@ -36,7 +40,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm ci
-      - run: node --test native-policy.test.mjs native-transport.test.mjs native-android.test.mjs
+      - run: node --test native-policy.test.mjs native-transport.test.mjs native-android.test.mjs google-play-restore.test.mjs
       - run: npm run android:sync
       - name: Configure Android SDK
         shell: bash

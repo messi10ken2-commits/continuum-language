@@ -29,7 +29,7 @@ try{
 const main='android/app/src/main/';
 const java=main+'java/com/continuum/language/';
 await mkdir(file(java),{recursive:true});
-for(const name of ['MainActivity.java','ContinuumNative.java'])await copyFile(file('docs/android/'+name),file(java+name));
+for(const name of ['MainActivity.java','ContinuumNative.java','ContinuumPlayBilling.java'])await copyFile(file('docs/android/'+name),file(java+name));
 const manifest=main+'AndroidManifest.xml';
 let xml=await read(manifest);
 assert.ok(xml.includes('android:allowBackup="true"'));
@@ -44,7 +44,8 @@ const styles=main+'res/values/styles.xml';
 await write(styles,(await read(styles)).replace('<item name="android:background">@drawable/splash</item>','<item name="windowSplashScreenBackground">#FFFDFB</item>\n        <item name="windowSplashScreenAnimatedIcon">@drawable/continuum_icon</item>\n        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>'));
 const gradle='android/app/build.gradle',g=await read(gradle);
 assert.match(g,/versionCode 1/);assert.match(g,/versionName "1.0"/);
-await write(gradle,g.replace('versionCode 1','versionCode '+code).replace('versionName "1.0"','versionName "'+version+'"'));
+assert.match(g,/dependencies\s*\{/);
+await write(gradle,g.replace('versionCode 1','versionCode '+code).replace('versionName "1.0"','versionName "'+version+'"').replace(/dependencies\s*\{/,'dependencies {\n    implementation "com.android.billingclient:billing:9.1.0"'));
 const vars=await read('android/variables.gradle');
 assert.match(vars,/targetSdkVersion = 36/);
 const bundled=JSON.parse(await read(main+'assets/capacitor.config.json'));
