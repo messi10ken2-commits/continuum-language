@@ -4,6 +4,7 @@ import LocalStoreKitTools from './LocalStoreKitTools.jsx';
 import NativeNotificationSettings from './NativeNotificationSettings.jsx';
 import React,{useEffect,useState} from 'react';
 import {LocalNotifications} from '@capacitor/local-notifications';import {Share} from '@capacitor/share';
+import {isNativeIOS} from './native-platform.mjs';
 import {Native} from './native-runtime.mjs';import {t} from './interface-runtime.mjs';
 export default function NativeAccountTools({user}){
  const [time,setTime]=useState('20:00'),[password,setPassword]=useState(''),[confirm,setConfirm]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
@@ -37,15 +38,15 @@ export default function NativeAccountTools({user}){
  return <section className="native-tools native-settings" aria-label={t('App settings')}>
   <h3>{t('App settings')}</h3>{notice&&<p className="settings-notice" role="status">{t(notice)}</p>}
   <div className="settings-group"><SettingsToggle label="Optional AI services" Icon={Sparkles} checked={ai} onChange={allowed=>{setAI(allowed);localStorage.setItem('continuumNativeAIConsent:v1:'+user.id,allowed?'yes':'no');if(!allowed)window.dispatchEvent(new Event('pagehide'));}} description="Allow Continuum to send my submitted text, recorded speech and learning context to OpenAI or Google Gemini for AI conversation and feedback. I can turn this off here. Regular lessons remain available."/></div>
-  <NativeNotificationSettings/>
+  {isNativeIOS()&&<NativeNotificationSettings/>}
   <h3>{t('Learning reminder')}</h3><div className="settings-group">
    <SettingsToggle label="Learning reminder" Icon={Bell} checked={reminderEnabled} disabled={busy||!reminderReady||(!reminderEnabled&&!validTime)} onChange={enabled=>enabled?remind():removeReminder()}/>
    <label className="settings-time"><Clock3 size={20} aria-hidden="true"/><span>{t('Reminder time')}</span><input aria-label={t('Reminder time')} type="time" value={time} disabled={busy||!reminderReady} onChange={e=>setTime(e.target.value)}/></label>
    {reminderEnabled&&time!==savedTime&&<SettingsAction label="Save reminder" Icon={Check} disabled={busy||!validTime} onClick={remind}/>}
   </div>
   <div className="settings-group settings-sharing"><SettingsAction label="Share Continuum" Icon={Share2} disabled={busy} onClick={()=>run(()=>Share.share({title:'Continuum',text:t('One continuous record—across self-study and every class.'),url:'https://continuum-language-production.up.railway.app'}))}/></div>
-  {user.role==='learner'&&<LocalStoreKitTools user={user}/>}
-  {user.role==='learner'&&<><h3>{t('App Store')}</h3><p className="settings-help">{t('Manage or restore your subscription in the app where you purchased it.')}</p><div className="settings-group">
+  {isNativeIOS()&&user.role==='learner'&&<LocalStoreKitTools user={user}/>}
+  {isNativeIOS()&&user.role==='learner'&&<><h3>{t('App Store')}</h3><p className="settings-help">{t('Manage or restore your subscription in the app where you purchased it.')}</p><div className="settings-group">
    <SettingsAction label="Manage subscription" Icon={CreditCard} disabled={busy} onClick={()=>run(()=>Native.manageSubscriptions())}/>
    <SettingsAction label="Restore purchases" Icon={RotateCcw} disabled={busy} onClick={restore}/>
   </div></>}
@@ -55,3 +56,4 @@ export default function NativeAccountTools({user}){
   </div></details>
  </section>;
 }
+

@@ -8,6 +8,7 @@ import {Network} from '@capacitor/network';import {Keyboard} from '@capacitor/ke
 import {StatusBar,Style} from '@capacitor/status-bar';
 import {Haptics,NotificationType} from '@capacitor/haptics';
 import {LocalNotifications} from '@capacitor/local-notifications';
+import {androidOrigin} from './native-policy.mjs';
 import {createNativeFetch} from './native-transport.mjs';
 import './native-ios.css';
 import {revealNativeEditor,statusSurfaceChanged} from './native-presentation.mjs';
@@ -16,10 +17,11 @@ export const isNative=()=>Capacitor.isNativePlatform();
 export async function initializeNative(){
  if(!isNative())return;
  document.documentElement.classList.add('continuum-native');
+ const platform=Capacitor.getPlatform(),android=platform==='android';
  let remotePush;
  const origin=__CONTINUUM_API_ORIGIN__;
- window.fetch=createNativeFetch({origin,fetchImpl:window.fetch.bind(window),vault:Native,assetRoots:__CONTINUUM_REMOTE_ROOTS__,onAccount:id=>{remotePush?.accountChanged(id)},allowsAI:id=>!!id&&localStorage.getItem('continuumNativeAIConsent:v1:'+id)==='yes',onExpired:()=>window.dispatchEvent(new Event('continuum-session-expired'))});
- remotePush=await initializeRemotePush({Native,api:window.fetch.bind(window)});
+ window.fetch=createNativeFetch({origin,platform,fetchImpl:window.fetch.bind(window),vault:Native,assetRoots:__CONTINUUM_REMOTE_ROOTS__,onAccount:id=>{remotePush?.accountChanged(id)},allowsAI:id=>!!id&&localStorage.getItem('continuumNativeAIConsent:v1:'+id)==='yes',onExpired:()=>window.dispatchEvent(new Event('continuum-session-expired'))});
+ if(!android)remotePush=await initializeRemotePush({Native,api:window.fetch.bind(window)});
  let audioInterrupted=false;
  const audioSession=createNativeAudioSession({Native,isActive:()=>!audioInterrupted&&!document.hidden&&!document.documentElement.classList.contains('native-inactive'),onPlaybackReady:()=>window.dispatchEvent(new Event('continuum-native-audio-ready'))});
  configureWorldPlayback(audioSession.preparePlayback);
@@ -46,14 +48,15 @@ export async function initializeNative(){
  document.addEventListener('focusin',()=>{if(document.documentElement.classList.contains('native-keyboard-open'))requestAnimationFrame(()=>revealNativeEditor(document));});
  await Keyboard.addListener('keyboardWillHide',()=>document.documentElement.classList.remove('native-keyboard-open'));
  await LocalNotifications.addListener('localNotificationActionPerformed',event=>{const section=event.notification.extra?.section;if(section==='learn')queueAppDestination({section:'learn'});});
- const openURL=url=>{try{const value=new URL(url);if(value.protocol==='continuum-dev:'&&value.hostname==='reset'&&['','/'].includes(value.pathname)&&value.searchParams.getAll('token').length===1&&[...value.searchParams.keys()].every(k=>k==='token')){const token=value.searchParams.get('token');if(/^[A-Za-z0-9_-]{43}$/.test(token||''))location.href='/?reset_token='+encodeURIComponent(token);return;}const destination=destinationFromURL(url,{origin,development:true});if(destination)queueAppDestination(destination);}catch{}};
+ const openURL=url=>{try{const value=new URL(url);if(!android&&value.protocol==='continuum-dev:'&&value.hostname==='reset'&&['','/'].includes(value.pathname)&&value.searchParams.getAll('token').length===1&&[...value.searchParams.keys()].every(k=>k==='token')){const token=value.searchParams.get('token');if(/^[A-Za-z0-9_-]{43}$/.test(token||''))location.href='/?reset_token='+encodeURIComponent(token);return;}const destination=destinationFromURL(url,{origin,development:true});if(destination)queueAppDestination(destination);}catch{}};
  await App.addListener('appUrlOpen',({url})=>openURL(url));
  const launch=await App.getLaunchUrl().catch(()=>null);if(launch?.url)openURL(launch.url);
  document.addEventListener('click',event=>{
   const link=event.target.closest?.('a[href]');if(!link)return;const url=new URL(link.href,location.href);
-  if(url.protocol==='capacitor:'&&url.pathname==='/privacy-settings'){event.preventDefault();window.dispatchEvent(new Event('continuum-native-privacy'));return;}
-  if(['https:','http:','mailto:','tel:'].includes(url.protocol)||['/terms','/class-payment-policy','/privacy','/support','/visual-credits.html'].includes(url.pathname)){
-   event.preventDefault();const address=url.protocol==='capacitor:'?origin+url.pathname:url.href;
+  const local=url.protocol==='capacitor:'||android&&url.origin===androidOrigin;
+  if(local&&url.pathname==='/privacy-settings'){event.preventDefault();window.dispatchEvent(new Event('continuum-native-privacy'));return;}
+  if((!local&&['https:','http:','mailto:','tel:'].includes(url.protocol))||['/terms','/class-payment-policy','/privacy','/support','/visual-credits.html'].includes(url.pathname)){
+   event.preventDefault();const address=local?origin+url.pathname+url.search:url.href;
    if(address.startsWith('https:'))void Browser.open({url:address});else if(['mailto:','tel:'].includes(url.protocol))location.href=url.href;
   }
  });
@@ -64,3 +67,4 @@ export async function initializeNative(){
  let statusFrame=null;
  new MutationObserver(records=>{if(statusFrame!==null||!statusSurfaceChanged(records))return;statusFrame=requestAnimationFrame(()=>{statusFrame=null;updateStatus();});}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
 }
+
