@@ -1,12 +1,18 @@
 // Pure policy shared by native build checks, transport and server tests.
-export const nativeOrigins=new Set(['capacitor://localhost']);
+export const androidOrigin='https://continuum.android.localhost';
+const iosOrigin='capacitor://localhost';
+export const nativeOrigins=new Set([iosOrigin]);
+// Android remains inaccessible on production until the coordinated release is approved.
+if(typeof process!=='undefined'&&process.env?.CONTINUUM_ANDROID_ENABLED==='true')nativeOrigins.add(androidOrigin);
 export const defaultAPIOrigin='https://continuum-language-production.up.railway.app';
 export function validatedAPIOrigin(value=defaultAPIOrigin){
  const url=new URL(value);
  if(url.protocol!=='https:'||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw Error('Native API origin must be an HTTPS origin without a path or credentials');
  return url.origin;
 }
-export function nativeSessionRequest(req){return req.headers['x-continuum-client']==='ios'&&(!req.headers.origin||nativeOrigins.has(req.headers.origin));}
+export function nativeSessionRequest(req){const {origin}=req.headers,client=req.headers['x-continuum-client'];
+ return client==='ios'&&(!origin||origin===iosOrigin)||
+  client==='android'&&origin===androidOrigin&&nativeOrigins.has(androidOrigin);}
 export function requestSessionToken(req){
  const bearer=/^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization||'');
  if(bearer)return bearer[1];
@@ -22,6 +28,8 @@ export function handleNativeOrigin(req,res,route,fail){
   res.setHeader('Access-Control-Allow-Methods','GET, POST, PUT, PATCH, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, X-Continuum-Client');res.writeHead(204);res.end();return true;
  }
+ if(origin===androidOrigin&&!nativeSessionRequest(req))fail(403,'Android client origin mismatch');
  if(!['GET','HEAD'].includes(req.method)&&!(/^Bearer [A-Za-z0-9_-]{43}$/.test(req.headers.authorization||'')||(['/api/auth/login','/api/auth/register','/api/auth/recovery','/api/auth/reset'].includes(route)&&nativeSessionRequest(req))))fail(403,'Native writes require an authenticated bearer session');
  return false;
 }
+

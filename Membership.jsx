@@ -5,16 +5,17 @@ import PremiumGuide from './PremiumGuide.jsx';
 import PremiumCityPreview from './PremiumCityPreview.jsx';
 import PremiumHero from './PremiumHero.jsx';
 import AppleSubscriptionPurchase from './AppleSubscriptionPurchase.jsx';
+import GoogleSubscriptionRestore from './GoogleSubscriptionRestore.jsx';
 import {InvitationAdmin,InvitationRedeem} from './PremiumAccess.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {t,tf} from './interface-runtime.mjs';
 import './membership.css';
-import {isNative,isNativeIOS} from './native-platform.mjs';
+import {isNative,isNativeIOS,isNativeAndroid} from './native-platform.mjs';
 export async function billingRequest(path='',method='GET',body){const r=await fetch('/api/billing'+path,{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const d=await r.json();if(!r.ok)throw Error(d.error||'Please try again');return d;}
 export const membershipStatusLabel=status=>t(({active:'Active',free:'Free',trialing:'Trial',past_due:'Past due',unpaid:'Unpaid',incomplete:'Incomplete',incomplete_expired:'Expired',paused:'Paused',canceled:'Cancelled',cancelled:'Cancelled',payment_review:'Payment review'})[status]||status);
 export function MembershipAd({user}){
  // Do not display sponsor ads without an in-app report action on iOS.
- return isNativeIOS()?null:<EligibleMembershipAd user={user}/>;
+ return isNative()?null:<EligibleMembershipAd user={user}/>;
 }
 function EligibleMembershipAd({user}){const [ad,setAd]=useState(null);useEffect(()=>{let live=true;if(user)billingRequest().then(d=>{if(live)setAd(d.membership.adFree?null:d.ad)}).catch(()=>{});return()=>{live=false}},[user?.id]);return ad?<aside className="membership-ad" aria-label={t('Advertisement')}><small>{t('Advertisement')}</small><a href={ad.url} target="_blank" rel="sponsored noopener noreferrer">{ad.title}</a><p>{ad.body}</p></aside>:null;}
 export function PremiumTicketChoice({thread,replaces,onChange}){const [d,setD]=useState(null);useEffect(()=>{let live=true;billingRequest().then(x=>{if(live)setD(x)}).catch(()=>{});return()=>{live=false}},[thread.id]);if(replaces||!d?.eligibleTeachers?.includes(thread.teacherId))return null;return d?.membership.premium&&d.tickets.some(t=>t.state==='available')?<label className="premium-ticket-choice"><input name="premiumTicket" type="checkbox" onChange={e=>onChange?.(e.target.checked)}/>{t('Use a Premium class ticket')}<small>{t('Use tickets for eligible classes with participating teachers. Duration limits apply.')} ≤ {d.maxClassMinutes} {t('min')}</small></label>:null;}
@@ -53,7 +54,7 @@ export default function Membership({user,initialData=null,onLearn,focusOffer=fal
      <ul className="premium-plan-highlights">{[[MessageCircle,'AI conversations · 15 sessions a day'],[ChartNoAxesColumnIncreasing,'AI evaluations · 15 a day'],[ClipboardCheck,'Detailed feedback'],[MapPin,'Unlock the second city in each language']].map(([Icon,label])=><li key={label}><Icon aria-hidden="true"/><span>{t(label)}</span></li>)}</ul>
      <p className="premium-offer-pace">{t('At your pace, a little further.')}</p>
      <details className="premium-offer-details"><summary>{t('Premium benefits')}</summary><PlanFeatures premium/>
-     {!isNativeIOS()&&<div className="store-plan-purchase"><strong>{t('Monthly')} · {t('Yearly')}</strong><p>{t('Store purchases are in preparation. The app will show local prices, eligible trials and renewal terms before purchase.')}</p><span>{t('App Store')}</span><span>{t('Google Play')}</span></div>}</details>
+     {!isNativeIOS()&&<div className="store-plan-purchase"><strong>{t('Monthly')} · {t('Yearly')}</strong><p>{t('Store purchases are in preparation. The app will show local prices, eligible trials and renewal terms before purchase.')}</p>{!isNative()&&<span>{t('App Store')}</span>}<span>{t('Google Play')}</span></div>}</details>
      <PremiumCityPreview language={language}/>
      {isNativeIOS()&&<AppleSubscriptionPurchase user={user}/>}
     </div>
@@ -68,6 +69,7 @@ export default function Membership({user,initialData=null,onLearn,focusOffer=fal
    <PremiumGuide premium courses={data.courses} language={language} ticketProgrammeAvailable={data.ticketProgrammeAvailable} showUpcomingTicket/>
    <div className="store-practice-action"><button className="primary" onClick={onLearn}>{t('Open Practice Studio')}</button></div>
   </>}
+  {isNativeAndroid()&&<GoogleSubscriptionRestore user={user}/>}
   <p className="store-manage-note">{t('Manage or restore your subscription in the app where you purchased it.')}</p>
   <div className="membership-actions settings-group"><SettingsAction label="Refresh membership" Icon={RotateCcw} disabled={busy} onClick={refresh}/><SettingsAction label="Terms of Service" Icon={FileText} href="/terms"/><SettingsAction label="Privacy Policy" Icon={Shield} href="/privacy"/></div>
   <InvitationRedeem/>
@@ -76,3 +78,4 @@ export default function Membership({user,initialData=null,onLearn,focusOffer=fal
 }
 export function BillingAdmin(){const [d,setD]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[ad,setAd]=useState({title:'',body:'',url:'https://',enabled:false});
  const load=()=>billingRequest('/admin').then(x=>{setD(x);if(x.ad)setAd(x.ad)});useEffect(()=>{load().catch(e=>setError(e.message))},[]);const save=async body=>{setBusy(true);setError('');try{await billingRequest('/admin','PUT',body);await load()}catch(e){setError(e.message)}finally{setBusy(false)}};return <section className="panel membership-panel"><h2>{t('Billing operations')}</h2><InvitationAdmin/>{error&&<p role="alert">{t(error)}</p>}{d&&<><h3>{t('App store subscriptions')}</h3><p>{t('Sandbox figures are separate from production sales.')}</p><div className="store-admin-grid">{d.stores?.map(store=><article key={store.provider} className="store-plan store-plan-body"><h4>{storeName(store.provider)}</h4><p>{t(store.sandboxReady?'Sandbox ready':store.configured?'Sandbox disabled':'Setup required')}</p><p>{t('Active test subscribers')}: <b>{store.active}</b></p><p>{t('Last verified')}: {store.lastVerified?new Date(store.lastVerified).toLocaleString():'—'}</p></article>)}</div><h3>{t('Ticket programme teachers')}</h3>{d.teachers.map(x=><p key={x.id}>{x.name} <button disabled={busy} onClick={()=>save({teacherId:x.id,enabled:!x.enabled})}>{t(x.enabled?'Disable':'Enable')}</button></p>)}<details><summary>{t('Advertisement')}</summary><form onSubmit={e=>{e.preventDefault();save({ad})}}>{['title','body','url'].map(k=><label key={k}>{t(({title:"Title",body:"Body",url:"Link"})[k])}<input value={ad[k]} maxLength={k==='body'?300:k==='title'?100:1500} onChange={e=>setAd({...ad,[k]:e.target.value})}/></label>)}<label><input type="checkbox" checked={ad.enabled} onChange={e=>setAd({...ad,enabled:e.target.checked})}/>{t('Enable')}</label><button disabled={busy}>{t('Save')}</button></form></details></>}</section>}
+

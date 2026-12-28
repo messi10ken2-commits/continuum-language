@@ -157,7 +157,9 @@ export async function handleStoreSubscriptions({route, req, res, pool, required,
   if (!storeSandboxEnabled()) fail(404, 'Store Sandbox is disabled.');
   const user = await required(req, 'learner');
   if (req.method === 'GET') {
-    send(res, 200, {appleAccountToken: user.id, googleObfuscatedAccountId: googleAccountId(user.id)});
+    const googleRestoreEnabled=!!(process.env.GOOGLE_PLAY_PACKAGE_ID && process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_EMAIL &&
+      process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_KEY && process.env.GOOGLE_PLAY_PRODUCT_IDS?.split(',').some(id=>id.trim()));
+    send(res, 200, {appleAccountToken: user.id, googleObfuscatedAccountId: googleAccountId(user.id), googleRestoreEnabled});
     return true;
   }
   if (req.method !== 'POST') fail(405, 'Use GET or POST.');

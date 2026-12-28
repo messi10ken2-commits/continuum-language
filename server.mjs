@@ -353,7 +353,7 @@ async function serve(req,res,route){
  // Only the isolated public player may be framed by the native app.
  if(route==='/youtube-player.html'){
   res.removeHeader('X-Frame-Options');
-  res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self'; frame-src https://www.youtube-nocookie.com; frame-ancestors 'self' capacitor://localhost; base-uri 'none'; form-action 'none'");
+  res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self'; frame-src https://www.youtube-nocookie.com; frame-ancestors 'self' "+Array.from(nativeOrigins).join(' ')+"; base-uri 'none'; form-action 'none'");
  }
  const page=publicPages.get(route);
  if(page){
@@ -426,3 +426,4 @@ http.createServer((req,res)=>trackedRequest(req,res).catch(err=>{
  console.error('Request failed',{code});
  send(res,500,{error:'Server error'});
 })).listen(Number(process.env.PORT)||3000,'0.0.0.0',()=>console.log('Continuum API ready'));
+

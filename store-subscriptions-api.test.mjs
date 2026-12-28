@@ -44,6 +44,10 @@ test('verified store test purchases affect only their owner and are isolated fro
     assert.equal((await api('/api/billing/webhook', 'POST', undefined, {})).status, 410);
     const apple = (await api(path, 'GET', a.cookie)).data;
     const google = (await api(path, 'GET', b.cookie)).data;
+    assert.equal(google.googleRestoreEnabled,true);
+    delete process.env.GOOGLE_PLAY_PRODUCT_IDS;
+    assert.equal((await api(path, 'GET', b.cookie)).data.googleRestoreEnabled,false);
+    process.env.GOOGLE_PLAY_PRODUCT_IDS='premium';
     const expires = Date.now() + 86_400_000;
     const appleTx = {
       appAccountToken: apple.appleAccountToken, originalTransactionId: '1234', bundleId: 'example.continuum',

@@ -12,3 +12,9 @@ dist-native/
 
 __pycache__/
 *.pyc
+
+
+# Generated Android review project and local signing materials
+/android/
+*.jks
+*.keystore
