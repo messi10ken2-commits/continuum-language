@@ -11,6 +11,7 @@ import {conversationPartner} from './conversation-partners.mjs';
 import {serveStudioSpeech} from './speech-api.mjs';
 import {languageInfo} from './languages.mjs';
 import crypto from 'node:crypto';
+import {adultProviderHold} from './adult-provider-hold.mjs';
 import {aiConfigured} from './ai-assessment.mjs';
 import {validInterfaceLanguage} from './interface-languages.mjs';
 import {speakingScenarios,scenarioById,validSpeakingLanguage,validSpeakingLevel,maxSpeakingTurns} from './speaking-content.mjs';
@@ -124,6 +125,7 @@ export async function handleSpeaking({route,req,res,pool,required,json,send,fail
   if(d.audio){if(d.text!==undefined||!audioValid(d.audio))fail(400,'Record a valid response of 1–90 seconds');}
   else if(typeof d.text!=='string'||!d.text.trim()||d.text.length>2000)fail(400,'Write a reply of 1–2000 characters');
  }else if(turns<2&&timeUsed(s)<conversationLimit(premium)*1000)fail(400,'Send at least two replies before requesting a review.');
+ if(adultProviderHold())fail(503,'AI conversation is temporarily unavailable. Your saved conversation is unchanged. Please try again later.');
  if(match[2]==='turn'){
   const timed=await tickConversation(pool,user.id,s.id,premium,false);if(timeUsed(timed)>=conversationLimit(premium)*1000)fail(409,'Your conversation time is complete. Finish and get your review.');
  }

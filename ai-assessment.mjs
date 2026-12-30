@@ -1,3 +1,4 @@
+import {adultProviderHold} from './adult-provider-hold.mjs';
 import {meteredFetch} from './ai-metering.mjs';
 import {verifyCorrections,correctionIntegrityVersion} from './correction-integrity.mjs';
 import {requestConversation} from './conversation-provider.mjs';
@@ -10,7 +11,7 @@ import {mkdtemp,writeFile,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 export const ffmpegBinary=process.env.NODE_ENV==='production'?'/usr/bin/ffmpeg':(await import('ffmpeg-static')).default;
-export const aiConfigured=()=>!!(process.env.OPENAI_API_KEY||process.env.GEMINI_API_KEY);
+export const aiConfigured=()=>!adultProviderHold()&&!!(process.env.OPENAI_API_KEY||process.env.GEMINI_API_KEY);
 export const savedSkillResult=()=>({status:'saved',score:null,method:'recording-or-writing-only',feedback:'Your response is saved. Choose Get AI assessment to request feedback.',nextStep:''});
 const recordingDemuxers={webm:'matroska',mp4:'mov',ogg:'ogg',wav:'wav'};
 export async function audioWav(response){
