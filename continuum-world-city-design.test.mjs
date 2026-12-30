@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {cityPlan,dressLocalStreets} from './continuum-world-layout.mjs';
 import {worldMeshes} from './continuum-world-scenes.mjs';
 import {worldCatalog} from './continuum-world-catalog.mjs';
 import {makeInternationalCity,makeInternationalInterior} from './continuum-world-international-scenes.mjs';
@@ -82,10 +83,13 @@ test('aircraft have curved open shells, swept wings and transverse engine axes; 
   }finally{m.dispose();}
  }}finally{globalThis.document=previous;}
 });
-test('secondary districts contain distinct constructed landmarks and scenery beyond the walkable bounds',()=>{
+test('secondary districts place their constructed landmarks on the appropriate shore or pedestrian court',()=>{
  const previous=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>ctx})};
- try{for(const [language,landmarks]of [['en',['elizabeth-tower','tower-bridge','london-eye']],['es',['sagrada-familia','sagrada-bell-tower','boqueria-market','arc-de-triomf']],['pt',['rua-augusta-arch','belem-tower','tagus-suspension-bridge']]]){
-  const m=worldMeshes({quality:'low'});try{const root=makeInternationalCity({...m,batch:r=>r},language,'osaka');root.updateMatrixWorld(true);for(const name of landmarks){const object=root.getObjectByName(name);assert.ok(object,name);const box=new THREE.Box3().setFromObject(object);assert.ok(box.max.y>3,name+' has architectural height');assert.ok(box.max.z< -25||box.min.z>24,name+' outside player path');}
+ try{for(const [language,landmarks]of [['en',['elizabeth-tower','tower-bridge','london-eye']],['es',['sagrada-familia','sagrada-bell-tower','boqueria-market','arc-de-triomf']],['pt',['rua-augusta-arch','belem-tower','Tejo west crossing']]]){
+  const m=worldMeshes({quality:'low'});try{const root=makeInternationalCity({...m,batch:r=>r},language,'osaka');
+   const plan=cityPlan(language,'osaka');
+   if(language==='pt')dressLocalStreets({meshes:m,root,THREE,plan,district:plan.district,environment:root});
+   root.updateMatrixWorld(true);for(const name of landmarks){const object=root.getObjectByName(name);assert.ok(object,name);const box=new THREE.Box3().setFromObject(object);assert.ok(box.max.y>3,name+' has architectural height');assert.ok(box.max.z< -25||box.min.z>24,name+' clear of the core court');}
    if(language==='es'){const arch=root.getObjectByName('arc-de-triomf'),direction=new THREE.Vector3(0,0,1);assert.equal(new THREE.Raycaster(new THREE.Vector3(0,3,60),direction,0,10).intersectObject(arch).length,0,'triumphal arch has a genuinely open portal');assert.ok(new THREE.Raycaster(new THREE.Vector3(0,11,60),direction,0,10).intersectObject(arch).length>0);}
    assert.ok(worldPath('osaka',{x:-7,z:6},{x:17,z:20.5}).length);
   }finally{m.dispose();}
@@ -133,11 +137,18 @@ test('moving street vehicles retain glazing transparency and carry their shadow 
  const previous=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>ctx})};
  try{for(const language of['en','pt']){const m=worldMeshes({quality:'auto'});
   try{const vehicle=makeCityVehicle(m,worldCatalog(language).city('osaka'));let glazing=0,contact=0;
-   vehicle.update(.1,35/1.1,false);const position=vehicle.root.position.clone();
-   vehicle.root.traverse(o=>{if(!o.isMesh)return;assert.equal(o.castShadow,false,'a moving object must not freeze into the cached sun map');if(o.material.opacity===.36)glazing++;if(o.geometry.type==='PlaneGeometry'&&o.position.y>.1)contact++;});
+   const pose={x:11,y:.075,z:35,yaw:.2,dwell:0};
+   vehicle.update(.1,35/1.1,false,pose,.3);
+   const position=vehicle.root.position.clone(),opacities=new Map();
+   assert.deepEqual(position.toArray(),[11,.075,35]);
+   vehicle.root.traverse(o=>{if(!o.isMesh)return;assert.equal(o.castShadow,false,'a moving object must not freeze into the cached sun map');if(o.material.opacity===.36)glazing++;if(o.geometry.type==='PlaneGeometry'&&o.position.y>0&&o.position.y<.03)contact++;opacities.set(o,o.material.opacity);});
    assert.ok(glazing>0,'fully visible windows keep their authored transparency');assert.ok(contact>0,'a shadow plane follows the vehicle root');
-   vehicle.update(.1,100,true);assert.deepEqual(vehicle.root.position,position,'reduced motion keeps the vehicle still');
-   vehicle.update(.1,0,false);vehicle.root.traverse(o=>{if(o.isMesh)assert.equal(o.material.opacity,0,'all components fade together at the route end');});
+   vehicle.update(.1,100,true,{...pose,z:-18},.3);assert.deepEqual(vehicle.root.position,position,'reduced motion keeps the vehicle still');
+   const door=vehicle.root.getObjectByName('Service door'),closed=door.position.z;
+   vehicle.update(.1,0,false,{...pose,z:35.3,dwell:1.7},.3);
+   assert.ok(Math.abs(door.position.z-closed)>.45,'passenger doors open at a stop');
+   assert.equal(vehicle.root.position.z,35.3,'crossing the old reset plane does not move the bus to the other side');
+   vehicle.root.traverse(o=>{if(o.isMesh){assert.ok(opacities.get(o)>0);assert.equal(o.material.opacity,opacities.get(o),'continuous service never fades out');}});
   }finally{m.dispose();}
  }}finally{globalThis.document=previous;}
 });

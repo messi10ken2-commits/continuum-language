@@ -1,3 +1,4 @@
+import {dressCounters} from './continuum-world-arrivals.mjs';
 import {shopProductFactory} from './continuum-world-shop-products.mjs';
 import {worldStockFor} from './continuum-world-experience.mjs';
 import * as THREE from 'three';
@@ -40,5 +41,6 @@ export function dressCityStorefront(meshes,parent,place,city,z){
   else {for(let i=0;i<8&&stock.length;i++){const item=stock[(i+(side>0?4:0))%stock.length],xx=x-w*.36+(i%4)*w*.24,zz=z-.7+Math.floor(i/4)*.32;const product=goods(root,goods.modelFor(item),[xx,1.27,zz],1.2,i*.07);product.userData.worldItem=item.id;}}
  }
  b(wood,[0,.14,z-.7],[place.width-.4,.16,1.3]);b(0xebe3d1,[0,3.2,z-.55],[place.width-.4,.1,1.4]);
+ dressCounters(meshes,root,place,city,z);
  return clear;
 }

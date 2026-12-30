@@ -205,8 +205,8 @@ export function worldPersonPose(body) {
     }
   }
   const gait=makeGroundedGait(body,bones),offset=(body.uuid.charCodeAt(0)%7)*.43;
-  return(time,speed,reduced)=>{
-    gait(time,speed,reduced);
+  return(time,speed,reduced,soleFloor)=>{
+    gait(time,speed,reduced,soleFloor);
     const phase=(time+offset)%4.7,blink=reduced?0:phase<.18?Math.sin(phase/.18*Math.PI):0;
     for(const eye of eyes)eye.morphTargetInfluences[0]=blink;
   };

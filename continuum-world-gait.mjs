@@ -45,6 +45,21 @@ export function makeGroundedGait(body,bones) {
     }
   });
   legs.forEach(leg=>{if(leg)leg.soleY=leg.sole.length?Math.min(...leg.sole.map(p=>p.y)):-leg.f.y;});
+  for(const leg of legs)if(leg)leg.contact=leg.sole.filter(p=>p.y<=leg.soleY+.026);
+  // Test the low rings of each actual shoe in world coordinates. A long
+  // stride can cross two risers even with perfectly supported root motion.
+  function footDelta(leg,z,pitch,roll,getFloor,lead){
+    if(!getFloor||!leg.contact.length)return 0;
+    const e=body.matrixWorld.elements,c=Math.cos(pitch),s=Math.sin(pitch);
+    let delta=-Infinity;
+    for(const p of (Math.abs(pitch)>.002?leg.sole:leg.contact)){
+      const x=leg.f.x+p.x,d=leg.f.z+z+p.y*s+p.z*c;
+      const y=getFloor(e[12]+e[0]*x+e[8]*d,e[14]+e[2]*x+e[10]*d,lead);
+      delta=Math.max(delta,(y-e[13])/e[5]-(p.y*c-p.z*s+roll-leg.soleY));
+    }
+    return Math.abs(delta)<.002?0:THREE.MathUtils.clamp(delta,-.45,.49);
+  }
+  let lastHeight;
   const pelvis=bones.get('pelvis'),baseY=body.position.y;
   const parentAxes=pelvis?[new THREE.Vector3(0,1,0),new THREE.Vector3(1,0,0)].map(axis=>axis.applyQuaternion(origin).applyQuaternion(pelvis.parent.getWorldQuaternion(new THREE.Quaternion()).invert())):[];
   const scratch=new THREE.Quaternion(),inverse=new THREE.Quaternion();
@@ -63,7 +78,7 @@ export function makeGroundedGait(body,bones) {
     bone.updateWorldMatrix(false,true);
   }
   let previous=0,phase=0,smoothSpeed=0,resting=true;
-  return(time,speed,reduced)=>{
+  return(time,speed,reduced,soleFloor)=>{
     const dt=Math.min(.1,Math.max(0,time-previous));previous=time;
     smoothSpeed+=(Math.max(0,speed)-smoothSpeed)*(1-Math.exp(-dt/.12));
     const run=THREE.MathUtils.smoothstep(smoothSpeed,2,3.8),cycle=THREE.MathUtils.lerp(1.25,2.6,run),stance=THREE.MathUtils.lerp(.62,.35,run);
@@ -83,7 +98,11 @@ export function makeGroundedGait(body,bones) {
         swing('upperarm_r',Math.sin(time*1.07+1.8)*.012);
         swing('lowerarm_l',-.11);swing('lowerarm_r',-.10);
       }
-      body.updateMatrixWorld(true);return;
+      if(!soleFloor){
+        lastHeight=undefined;
+        for(const leg of legs)if(leg)leg.last=undefined;
+        body.updateMatrixWorld(true);return;
+      }
     }
     const wave=Math.cos(phase*2*Math.PI),twist=-run*.035*wave*weight;
     if(pelvis){
@@ -101,8 +120,37 @@ export function makeGroundedGait(body,bones) {
       const pitch=(u<stance?-.12*(1-THREE.MathUtils.smoothstep(contact,0,.22))+.34*THREE.MathUtils.smoothstep(contact,.55,1):flight(s,3,0))*run*weight;
       const cosine=Math.cos(pitch),sine=Math.sin(pitch);
       const roll=leg.sole.length?leg.soleY-Math.min(...leg.sole.map(p=>p.y*cosine-p.z*sine)):0;
-      return {z:THREE.MathUtils.lerp(walkZ,runZ,run)*weight,lift:lift+roll,pitch};
+      const z=THREE.MathUtils.lerp(walkZ,runZ,run)*weight;
+      // Only the swinging foot anticipates an edge. A planted or idle
+      // sole must sit on the current tread, including in reduced motion.
+      const lead=resting||speed<.06?0:Math.min(1,lift/.035)*.132;
+      const rise=footDelta(leg,z,pitch,roll,soleFloor,lead);
+      const airborne=THREE.MathUtils.smoothstep(lift,.015,.135);
+      let clearance=Math.max(lift+rise*(1-airborne),rise+Math.min(lift,.05));
+      if(soleFloor){
+        const e=body.matrixWorld.elements;
+        let height=e[13]+clearance*e[5];
+        // Limit abrupt drops without ever interpolating down into a step.
+        if(!resting&&speed>.06&&leg.last!==undefined&&dt>0&&Math.abs(height-leg.last)<.58){
+          const limit=THREE.MathUtils.lerp(2.5,6,run)*dt;
+          height=Math.max(e[13]+rise*e[5],THREE.MathUtils.clamp(height,leg.last-limit,leg.last+limit));
+          clearance=(height-e[13])/e[5];
+        }
+        leg.last=height;
+      }else leg.last=undefined;
+      return {z,lift:clearance+roll,pitch,rise,planted:u<stance,gap:clearance-rise};
     });
+    const uneven=targets.some(v=>v?.rise);
+    if(resting&&!uneven){lastHeight=undefined;return;}
+    // During walking the trailing heel may ease down over an edge, but
+    // never smooth both feet off the ground. A run has a true flight phase.
+    if(soleFloor&&!run&&targets.every(v=>v?.gap>.022)){
+      const i=targets.findIndex(v=>v.planted);
+      if(i>=0){
+        targets[i].lift-=targets[i].gap-.022;
+        legs[i].last-=(targets[i].gap-.022)*body.matrixWorld.elements[5];
+      }
+    }
     let required=-Infinity;
     legs.forEach((leg,index)=>{
       if(!leg)return;
@@ -112,7 +160,21 @@ export function makeGroundedGait(body,bones) {
     });
     const floatWave=.5+.5*Math.cos(phase*4*Math.PI-1.8*Math.PI);
     const desired=THREE.MathUtils.lerp(.012,.035-.05*floatWave,run);
-    if(pelvis)pelvis.position.addScaledVector(parentAxes[0],-Math.max(desired,required)*weight);
+    // Lower the pelvis to keep both targets within reach; the inverse
+    // kinematic reach limit always wins over body smoothing.
+    const support=Math.min(targets[0]?.rise||0,targets[1]?.rise||0);
+    let crouch=uneven?Math.max(required,desired*weight-support*.45):Math.max(desired,required)*weight;
+    if(soleFloor){
+      const e=body.matrixWorld.elements;
+      const height=e[13]-crouch*e[5];
+      if(!resting&&lastHeight!==undefined&&dt>0&&Math.abs(height-lastHeight)<.58){
+        const limit=THREE.MathUtils.lerp(1.15,3.4,run)*dt;
+        const y=THREE.MathUtils.clamp(height,lastHeight-limit,lastHeight+limit);
+        crouch=Math.max(required,(e[13]-y)/e[5]);
+      }
+      lastHeight=e[13]-crouch*e[5];
+    }else lastHeight=undefined;
+    if(pelvis)pelvis.position.addScaledVector(parentAxes[0],-crouch);
     body.updateWorldMatrix(true,true);
     legs.forEach((leg,index)=>{
       if(!leg)return;
@@ -127,6 +189,7 @@ export function makeGroundedGait(body,bones) {
       const flat=body.getWorldQuaternion(new THREE.Quaternion()).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),target.pitch)).multiply(leg.q);
       leg.foot.quaternion.copy(leg.foot.parent.getWorldQuaternion(inverse).invert().multiply(flat));leg.foot.updateWorldMatrix(false,true);
     });
+    if(resting)return;
     // Relaxed cupped hands, with the thumb resting beside the curled fingers.
     for(const [name,bone] of bones) {
       if(/^(index|middle|ring|pinky)_0[123]_[lr]$/.test(name))

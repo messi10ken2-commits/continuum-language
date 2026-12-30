@@ -18,8 +18,17 @@ export function makeDotonboriLandmarks(root,meshes){
   c.fillStyle='#f0eee5';c.fillRect(460,450,100,140);c.fillStyle='#ba3034';c.font='bold 25px sans-serif';c.fillText('グリコ',510,500);
  },{emissive:0xffffff,emissiveIntensity:.12,roughness:.6});
  runner.emissiveMap=runner.map;runner.userData.tokyoNight={day:.12,night:1.25};
- // Set back from the movement bounds; clear of the two enterable shops.
- box(surface('concrete',6,0x958c80),[5,9,-28],[9.5,18,5]);
+ // The approved original panel stays at exactly the same position. Its
+ // concrete footing and storefront now stand completely on the right bank,
+ // with a cantilevered steel frame for the portion above the canal.
+ const shell=surface('concrete',6,0x958c80);
+ box(shell,[9,9,-28],[8.6,18,5]);
+ box(metal,[2.56,11.95,-28],[4.38,12.2,4.95]);
+ for(const z of [-30.3,-28,-25.75]){
+  box(metal,[2.72,5.77,z],[4.68,.25,.2]);
+  const strut=box(metal,[2.7,4.7,z],[4.79,.2,.2]);
+  strut.rotation.z=-Math.atan2(2.05,4.32);
+ }
  box(metal,[5,12,-25.38],[8,12.5,.3]);
  const panel=meshes.custom(root,new THREE.PlaneGeometry(7.7,12.2),runner);panel.position.set(5,12,-25.2);
  // Galvanised maintenance rails, panel returns, roof supports and storefront glazing.
@@ -37,10 +46,10 @@ export function makeDotonboriLandmarks(root,meshes){
   for(let k=0;k<4;k++)box(0x263d42,[2+j*2.8,18.2+k*.18,-26.925],[1.73,.08,.055]);
  }
  for(let j=0;j<6;j++){
-  box(0x263d42,[1.25+j*1.5,2,-25.42],[1.42,3.7,.14]);
-  box(metal,[1.25+j*1.5,2.89,-25.32],[1.44,.06,.08]);
+  box(0x263d42,[5.5+j*1.38,2,-25.42],[1.32,3.7,.14]);
+  box(metal,[5.5+j*1.38,2.89,-25.32],[1.34,.06,.08]);
  }
- sign(root,'道頓堀 / DOTONBORI',[5,4.7,-25.15],7.6,'#285363');
+ sign(root,'道頓堀 / DOTONBORI',[9,4.7,-25.15],7.6,'#285363');
  // Dense, individually framed commercial fronts along both walking banks.
  const labels=[['串かつ','揚げたて いらっしゃい'],['らーめん','自家製麺 ・ 濃厚だし'],['お好み焼','大阪の味'],['居酒屋','本日おすすめ'],['喫茶','珈琲と甘いもの']];
  for(const side of [-1,1])for(let i=0;i<5;i++){

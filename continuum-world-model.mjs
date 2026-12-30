@@ -1,9 +1,13 @@
-import {hasCityDrive, cityBay, tokyoBounds, tokyoObstacles, makeDrive} from './continuum-world-drive.mjs';
+import {cityPlan,onCityRoad} from './continuum-world-layout.mjs';
+import {inFootprint,isCityWater} from './continuum-world-parcels.mjs';
+import {cityGround,nearTread} from './continuum-world-ground.mjs';
+import {hasStationStreet,stationDrive} from './continuum-world-station-service.mjs';
+import {hasCityDrive, cityBay, tokyoBounds, makeDrive} from './continuum-world-drive.mjs';
 import {stationBoarding,worldRailRoutes} from './continuum-world-transit.mjs';
 import {expansionLocations,expansionScenes,worldDistricts,districtForScene,outdoorForLocation} from './continuum-world-districts.mjs';
 export {worldDistricts,districtForScene,outdoorForLocation} from './continuum-world-districts.mjs';
 import { hoshiInteriorFixtures } from "./continuum-world-konbini-layout.mjs";
-import { stationLayout } from "./continuum-world-station-layout.mjs";
+import { parkBenches, parkTrees, stationLayout } from "./continuum-world-station-layout.mjs";
 
 // World coordinates are metres. This prototype stores exploration only, never course progress.
 export const WORLD_ID = "tokyo";
@@ -106,7 +110,7 @@ export const worldLocations = [
 ];
 worldLocations.push(...expansionLocations);
 export const locationsForScene=scene=>worldLocations.filter(l=>(l.district||'tokyo')===districtForScene(scene));
-export const isOutdoorScene=scene=>scene===internationalNorth||scene===internationalSouth||scene===tokyoNavigation||worldDistricts.some(d=>d.scene===scene);
+export const isOutdoorScene=scene=>navigations.has(scene)||worldDistricts.some(d=>d.scene===scene);
 const outdoorBuildings = worldLocations
   .filter(l=>(l.district||'tokyo')==='tokyo'&&l.id!=='tokyo_park'&&l.model!==false)
   .map(l=>({x:l.x,z:l.z,width:l.rotation?l.depth:l.width,depth:l.rotation?l.width:l.depth}));
@@ -120,7 +124,7 @@ export const worldScenes = {
       {...stationLayout.island, type:"ellipse"},
       {...stationLayout.railSite},
       ...stationLayout.shelters,
-      ...stationLayout.streetTrees.map(p => ({...p,type:"ellipse",rx:.28,rz:.28})),
+      ...stationLayout.streetTrees.map(p => ({...p,type:"ellipse",rx:.46,rz:.28})),
     ],
   },
   tokyo_cafe: {
@@ -142,39 +146,66 @@ export const worldScenes = {
     ],
   },
 };
-// Kept out of the scene ID table: no new API district or unlock surface.
-export const tokyoNavigation = {
-  bounds: tokyoBounds, spawn: worldScenes.outdoors.spawn,
-  obstacles: [...worldScenes.outdoors.obstacles, ...tokyoObstacles],
-};
-// A southern boulevard replaces only the south median in international second cities.
-// The waterfront crossing is fenced; the original north court and doors stay clear.
-// Only the Japanese gantries use these post colliders. International
-// boulevard lighting is mounted on buildings, outside the drive lanes.
-const cityObstacles=tokyoObstacles.filter(o=>o.width>1);
-const internationalNorth={...tokyoNavigation,obstacles:[...worldScenes.outdoors.obstacles,...cityObstacles]};
-const internationalSouth = {
-  bounds:{...tokyoBounds,minZ:-25},spawn:worldScenes.osaka.spawn,
-  obstacles:[
-    ...worldScenes.osaka.obstacles.filter(o=>o.x!==0||o.z<0),
-    ...cityObstacles,
-    ...[-1,1].flatMap(s=>[
-      {x:s*31,z:0,width:10,depth:50},
-      {x:s*21,z:29.5,width:30,depth:9},
-    ]),
-  ],
-};
-export const worldNavigation = (language,scene) => !hasCityDrive(language,scene)?scene:
-  scene==='outdoors'?(language==='ja'?tokyoNavigation:internationalNorth):language==='ja'?scene:internationalSouth;
+// Bind a trusted navigation to each plan. The same storage ID ("osaka")
+// denotes four different secondary cities; never share their blockers.
+const navigationCache=new WeakMap(), navigations=new WeakSet();
+const cellKey=(x,z)=>Math.floor(x/10)*1024+Math.floor(z/10);
+function indexObstacles(obstacles) {
+  const cells=new Map();
+  for(const o of obstacles){
+    const c=Math.abs(Math.cos(o.turn||0)),s=Math.abs(Math.sin(o.turn||0));
+    const pad=2*(c+s);
+    const w=(o.rx??(o.width*c+o.depth*s)/2)+pad,d=(o.rz??(o.depth*c+o.width*s)/2)+pad;
+    for(let x=Math.floor((o.x-w)/10);x<=Math.floor((o.x+w)/10);x++){
+      for(let z=Math.floor((o.z-d)/10);z<=Math.floor((o.z+d)/10);z++){
+        const k=x*1024+z;
+        if(!cells.has(k))cells.set(k,[]);
+        cells.get(k).push(o);
+      }
+    }
+  }
+  return cells;
+}
+export function worldNavigation(language,scene){
+  const plan=cityPlan(language,scene);
+  if(!plan)return scene;
+  if(navigationCache.has(plan))return navigationCache.get(plan);
+  const original=worldScenes[scene];
+  const secondary=scene==='osaka', canal=plan.district==='osaka';
+  const core=secondary&&!canal?original.obstacles.filter(o=>o.x!==0||o.z<0):original.obstacles;
+  const bounds={...tokyoBounds,minZ:original.bounds.minZ};
+  const end=canal?25:34, width=87-original.bounds.maxX;
+  const edges=[-1,1].map(side=>{
+    const limit=side<0&&plan.district==='barcelona'?25:end;
+    return {x:side*(87-width*.5),z:(limit+bounds.minZ)/2,width,depth:limit-bounds.minZ,edge:true};
+  });
+  if(plan.district==='barcelona')edges.push({x:-60,z:29.5,width:54,depth:9,edge:true});
+  // International second-city courts extend continuously across the full 52m
+  // station frontage. Retiring the old funnel also opens both Lisbon landings.
+  if(canal) for(const side of [-1,1])edges.push({x:side*56.5,z:29.5,width:61,depth:9,edge:true});
+  const obstacles=[...core,...parkBenches(plan.district),...parkTrees(plan.district),...edges,...plan.obstructions];
+  const nav={scene,plan,spawn:original.spawn,bounds,obstacles,cells:indexObstacles(obstacles)};
+  navigationCache.set(plan,nav);
+  navigations.add(nav);
+  return nav;
+}
 const osakaPosts=[...[-5.5,5.5].flatMap(x=>[-5,9,20].map(z=>({x,z}))),
   ...[-23,23].flatMap(x=>[6,18].map(z=>({x,z}))),{x:11.2,z:-8},{x:22.8,z:-8}];
 export function driveSurface(nav){
-  if(nav===internationalSouth)return (p,r)=>isWorldWalkable(nav,p,r)&&
-    (p.z>=34+r||(p.z>=4+r&&Math.abs(p.x)<=5.4-r));
-  return (p,radius)=>isWorldWalkable(nav,p,radius)&&
-    (nav==='osaka' ? !(Math.abs(p.x)<4.4+radius&&Math.abs(p.z)>3.78-radius)&&
-       !osakaPosts.some(o=>(o.x-p.x)**2+(o.z-p.z)**2<(radius+.27)**2)
-     : p.z>=10+radius&&(p.z>=34+radius||Math.abs(p.x)<8.5-radius));
+  const plan=nav?.plan;
+  const clear=(p,r=0)=>{
+    if(!isWorldWalkable(nav,p,r))return false;
+    if(nav==='osaka'||plan?.district==='osaka'){
+      if(p.z>=24+r)return !plan?.bridges.some(b=>b.pedestrian&&inFootprint(b,p.x,p.z,r));
+      return !(Math.abs(p.x)<4.4+r&&Math.abs(p.z)>3.78-r)&&
+        !osakaPosts.some(o=>(o.x-p.x)**2+(o.z-p.z)**2<(r+.27)**2);
+    }
+    if(hasStationStreet(plan))return stationDrive(plan,p,r);
+    if(plan?.scene==='osaka')return p.z>=34+r||(p.z>=4+r&&Math.abs(p.x)<=5.4-r);
+    return p.z>=10+r&&(p.z>=34+r||Math.abs(p.x)<8.5-r);
+  };
+  if(plan)clear.onRoad=(x,z)=>onCityRoad(plan,x,z);
+  return clear;
 }
 export function worldAvailable({
   user,
@@ -213,7 +244,7 @@ export function worldCompanionSpawn(scene, position) {
   );
 }
 export function isWorldWalkable(scene, position, radius = PLAYER_RADIUS) {
-  const definition = scene===internationalNorth||scene===internationalSouth||scene===tokyoNavigation ? scene : worldScenes[scene];
+  const definition = navigations.has(scene) ? scene : worldScenes[scene];
   if (
     !definition ||
     !Number.isFinite(position?.x) ||
@@ -221,18 +252,18 @@ export function isWorldWalkable(scene, position, radius = PLAYER_RADIUS) {
   )
     return false;
   const b = definition.bounds;
+  const local = definition.cells && radius<=2
+    ? definition.cells.get(cellKey(position.x,position.z))||[] : definition.obstacles;
   return (
     position.x >= b.minX + radius &&
     position.x <= b.maxX - radius &&
     position.z >= b.minZ + radius &&
     position.z <= b.maxZ - radius &&
-    !definition.obstacles.some(
+    (!definition.plan || !isCityWater(definition.plan,position,radius)) &&
+    !local.some(
       (o) => o.type === "ellipse"
         ? ((position.x-o.x)/(o.rx+radius))**2 + ((position.z-o.z)/(o.rz+radius))**2 < 1
-        : position.x > o.x - o.width / 2 - radius &&
-        position.x < o.x + o.width / 2 + radius &&
-        position.z > o.z - o.depth / 2 - radius &&
-        position.z < o.z + o.depth / 2 + radius,
+        : inFootprint(o,position.x,position.z,radius),
     )
   );
 }
@@ -315,6 +346,62 @@ export function worldCameraBoom(scene,from,to,radius=.18){
  }
  return {x:from.x+(to.x-from.x)*fraction,y:from.y+(to.y-from.y)*fraction,z:from.z+(to.z-from.z)*fraction,fraction};
 }
+// Expanded districts have far more than 6,500 walkable grid cells. A FIFO
+// frontier used up the whole frame budget near the start and returned an
+// empty route to reachable banks and streets. Restrict best-first search to
+// known outdoor navigation objects; indoor quarter-metre aisles stay exact.
+function outdoorPath(scene,start,goal,to) {
+  // The original station court and its narrow gate are north of every
+  // extension. Starting on that side avoids flooding a whole waterfront in
+  // search of the gate on the way back. Trace in the requested direction.
+  const returning=goal.z<34&&start.z>=34;
+  if(returning)[start,goal]=[goal,start];
+  const stride=Math.ceil(scene.bounds.maxZ-scene.bounds.minZ)+3;
+  const key=(x,z)=>x*stride+z;
+  const best=new Map(),heap=[];
+  function offer(x,z,steps,parent) {
+    const id=key(x,z);
+    if((best.get(id)??Infinity)<=steps)return;
+    if(parent&&!clearWorldSegment(scene,parent,{x,z}))return;
+    const h=Math.abs(goal.x-x)+Math.abs(goal.z-z);
+    // A one-step cost difference always wins; favour progress on tied routes.
+    const node={x,z,id,steps,parent,rank:steps+h+h*.0001};
+    best.set(id,steps);
+    let i=heap.length;
+    while(i){
+      const p=(i-1)>>1;
+      if(heap[p].rank<=node.rank)break;
+      heap[i]=heap[p];i=p;
+    }
+    heap[i]=node;
+  }
+  offer(start.x,start.z,0,null);
+  for(let visited=0;heap.length&&visited<6500;visited++){
+    const node=heap[0],tail=heap.pop();
+    if(heap.length){
+      let i=0;
+      while(2*i+1<heap.length){
+        let c=2*i+1;
+        if(c+1<heap.length&&heap[c+1].rank<heap[c].rank)c++;
+        if(heap[c].rank>=tail.rank)break;
+        heap[i]=heap[c];i=c;
+      }
+      heap[i]=tail;
+    }
+    if(best.get(node.id)!==node.steps)continue;
+    const {x,z,steps}=node;
+    if(x===goal.x&&z===goal.z){
+      const route=[];
+      for(let p=node;p;p=p.parent)route.push({x:p.x,z:p.z});
+      if(!returning)route.reverse();
+      route.push(to);
+      return route;
+    }
+    offer(x+1,z,steps+1,node);offer(x-1,z,steps+1,node);
+    offer(x,z+1,steps+1,node);offer(x,z-1,steps+1,node);
+  }
+  return [];
+}
 // Bounded grid search is used only when the companion's direct path is obstructed.
 export function worldPath(scene, from, to) {
   if (!isWorldWalkable(scene, from) || !isWorldWalkable(scene, to)) return [];
@@ -345,6 +432,29 @@ export function worldPath(scene, from, to) {
   const start = gridPoint(from),
     goal = gridPoint(to);
   if (!start || !goal) return [];
+  if(navigations.has(scene)){
+    // On opposite sides of a river, search via an actual crossing rather
+    // than expanding a dense north-bank maze to reach the far shoreline.
+    // Each leg keeps the same checked, bounded A* and can fall back to the
+    // ordinary search if every bridge centre has been closed in a scene.
+    for(const water of scene.plan.water){
+      const axis=water.width>water.depth?'z':'x';
+      const limit=(axis==='z'?water.depth:water.width)*.5;
+      if(Math.min(start[axis],goal[axis])>=water[axis]-limit||
+        Math.max(start[axis],goal[axis])<=water[axis]+limit)continue;
+      const cost=({x,z})=>Math.hypot(x-start.x,z-start.z)+Math.hypot(x-goal.x,z-goal.z);
+      for(const bridge of [...scene.plan.bridges].sort((a,b)=>cost(a)-cost(b))){
+        if(!inFootprint(water,bridge.x,bridge.z))continue;
+        const mid={x:Math.round(bridge.x),z:Math.round(bridge.z)};
+        if(!isWorldWalkable(scene,mid))continue;
+        const first=outdoorPath(scene,start,mid,mid);
+        if(!first.length)continue;
+        const second=outdoorPath(scene,mid,goal,to);
+        if(second.length)return [...first,...second];
+      }
+    }
+    return outdoorPath(scene,start,goal,to);
+  }
   const key = (p) => p.x + "," + p.z,
     queue = [start],
     parents = new Map([[key(start), null]]);
@@ -434,12 +544,26 @@ export function restoreWorldState(value, language) {
   };
 }
 
+// Only skinned actors need sole contacts. Do not move the camera, root or
+// companion when the forward foot reaches the next stair.
+export function worldSoleSampler(navigation){
+  if(!navigations.has(navigation))return ()=>null;
+  const point={x:0,z:0};
+  const sample=(x,z,lead)=>{
+    point.x=x;point.z=z;
+    return worldFloorHeight(navigation,point,lead);
+  };
+  return p=>nearTread(navigation.plan,p.x,p.z)?sample:null;
+}
+
 // Visible walkable surfaces use metre heights; actors and contact shadows follow.
-export function worldFloorHeight(scene, {x,z}) {
-  if(scene===internationalSouth)return z>=34?.025:.06;
-  if(scene===tokyoNavigation||scene===internationalNorth){
-    if(z>=34)return .025;
-    scene='outdoors';
+export function worldFloorHeight(scene, {x,z}, lead) {
+  if(navigations.has(scene)){
+    // First-city international paving starts at y=0. The precise raised
+    // road/park/forecourt slabs are registered in the same map as steps.
+    const primary=scene.scene==='outdoors'&&scene.plan.district!=='tokyo';
+    const baseline=z>=34?.005:primary?0:worldFloorHeight(scene.scene,{x,z});
+    return cityGround(scene.plan,x,z,baseline,lead);
   }
   if(scene === 'osaka')return .06;
   if(scene !== 'outdoors') return 0;

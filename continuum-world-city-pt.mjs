@@ -64,7 +64,22 @@ export function addCityDetail({district,meshes,root,THREE}){
    block(x,h/2,z,7.71,h,7,[0xc78d70,0xe8bf76,0xdac7b3,0x9cb8b2][i%4]);
    for(const side of [-1,1])block(x,h+.66,z+side*1.85,7.85,.22,4.08,0xb16344,side*.36);
    block(x+2,h+1.34,z,.67,1.8,.62,cream);
-   for(let y=h-2;y>14;y-=3.1)for(const dx of[-2.3,0,2.3])block(x+dx,y,z+3.55,1,1.7,.14,dark);
+   // Elevations continue below the cornice. The lower floors show between
+   // the wings and through the arch, projected on the forward face only.
+   const panel=(cx,cy,w,h,tint,offset)=>{
+    color.setHex(tint);
+    const v=xyz.length/3;
+    for(const [u,t] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+     xyz.push(cx+u*w/2,cy+t*h/2,z+3.5+offset);
+     rgb.push(color.r,color.g,color.b);normals.push(0,0,1);
+    }
+    indices.push(v,v+1,v+2,v,v+2,v+3);
+   };
+   for(let y=h-2;y>1;y-=3.1)for(const dx of[-2.3,0,2.3]){
+    panel(x+dx,y,1.38,1.97,cream,.042);
+    panel(x+dx,y,1.03,1.71,(Math.round(y)+i)%3?dark:0x4e6468,.09);
+    if(i%2===0)panel(x+dx,y-.87,1.48,.18,0x574639,.128);
+   }
   }
   // Deep tiled reveals on the walls framing the east-west walk.
   for(const [x,side] of [[17,1],[-17,1],[17,-1]]){

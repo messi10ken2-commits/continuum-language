@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {hasTokyoDrive,makeDrive,advanceDrive,canEnterCar,homeBay,dismount,containsCar,safePose,roads,tokyoLots} from './continuum-world-drive.mjs';
+import {hasTokyoDrive,makeDrive,advanceDrive,canEnterCar,homeBay,dismount,containsCar,safePose} from './continuum-world-drive.mjs';
 import {clearWorldSegment,worldNavigation,isWorldWalkable,worldScenes,worldFloorHeight,restoreWorldState,moveWorldActor} from './continuum-world-model.mjs';
 
 const tokyo=worldNavigation('ja','outdoors');
@@ -8,7 +8,7 @@ const straight={x:0,z:-1},reverse={x:0,z:1},release={x:0,z:0};
 test('unknown languages do not gain expanded bounds or vehicle persistence',()=>{
  const p={x:2,z:109};
  assert.equal(isWorldWalkable(tokyo,p),true);
- assert.ok(tokyoLots.length>=60);
+ assert.ok(tokyo.plan.lots.length+tokyo.plan.blocks.length>=50);
  assert.equal(hasTokyoDrive('ja','osaka'),false);
  assert.equal(hasTokyoDrive('ja','tokyo_cafe'),false);
  for(const language of ['fr',undefined]){
@@ -19,14 +19,15 @@ test('unknown languages do not gain expanded bounds or vehicle persistence',()=>
    assert.equal(restored.parkedCar,undefined);
  }
  assert.equal(worldFloorHeight('outdoors',{x:15,z:42}),-.03);
- assert.equal(worldFloorHeight(tokyo,{x:15,z:42}),.025);
+ assert.equal(worldFloorHeight(tokyo,{x:0,z:42}),.022);
+ assert.equal(worldFloorHeight(tokyo,{x:7,z:42}),.075);
 });
 test('seam at the original boundary is continuous on foot and behind the wheel',()=>{
- const from={x:1.9,z:28},to={x:1.9,z:180};
+ const from={x:1.9,z:28},to={x:1.9,z:158};
  assert.equal(clearWorldSegment(tokyo,from,to),true);
  assert.ok(moveWorldActor(tokyo,from,{x:0,z:20}).z>47);
  assert.equal(clearWorldSegment(tokyo,{x:22,z:63},{x:22,z:112}),true);
- assert.ok(tokyoLots.every(l=>!isWorldWalkable(tokyo,l)));
+ assert.ok(tokyo.plan.lots.every(l=>!isWorldWalkable(tokyo,l)));
  const car=makeDrive();
  assert.ok(canEnterCar(car,worldScenes.outdoors.spawn,(a,b)=>clearWorldSegment(tokyo,a,b)));
  for(let i=0;i<60;i++){advanceDrive(car,straight,.1);assert.ok(safePose(car));}
@@ -34,12 +35,16 @@ test('seam at the original boundary is continuous on foot and behind the wheel',
  assert.equal(canEnterCar(car,worldScenes.outdoors.spawn,()=>true),false);
 });
 test('the loop is connected in both directions, including the diagonal crossing',()=>{
- for(const r of roads.slice(1)){
-   const vertical=r.depth>r.width;
-   for(const sign of [-1,1]){
-     const car=makeDrive({x:r.x+(vertical?sign*1.8:0),z:r.z+(vertical?0:sign*1.8),yaw:vertical?(sign>0?Math.PI:0):sign*Math.PI/2});
-     for(let i=0;i<22;i++)advanceDrive(car,straight,.1);
-     assert.ok(Math.abs(car.speed)>4);assert.ok(safePose(car));
+ const clear=driveSurface(tokyo);
+ for(const s of tokyo.plan.segments.filter(s=>s.width>=8)){
+   for(const dir of [-1,1]){
+     const t=dir===1?.2:.8;
+     const pose={x:s.a.x+s.tx*s.length*t,z:s.a.z+s.tz*s.length*t,
+       yaw:Math.atan2(-dir*s.tx,-dir*s.tz)};
+     assert.ok(safePose(pose,[],clear),s.id+' initial pose');
+     const car=makeDrive(pose,clear);
+     for(let i=0;i<12;i++)advanceDrive(car,straight,.1,[],clear);
+     assert.ok(Math.abs(car.speed)>4,s.id);assert.ok(safePose(car,[],clear));
    }
  }
  const car=makeDrive({x:2,z:112,yaw:Math.PI});car.speed=5;
@@ -161,20 +166,36 @@ for (const language of ['en','es','pt']) for(const scene of ['outdoors','osaka']
  test(language+' '+scene+' expands, accelerates, and restores a parked vehicle',()=>{
   const nav=worldNavigation(language,scene),clear=driveSurface(nav),bay=cityBay(language,scene);
   assert.ok(hasCityDrive(language,scene));
-  assert.ok(isWorldWalkable(nav,{x:9,z:98}),'no invisible Japanese gantry posts');
+  assert.equal(nav.plan.language,language);
+  assert.ok(nav.plan.segments.every(s=>isWorldWalkable(nav,s.a)&&isWorldWalkable(nav,s.b)),
+    'no phantom posts or bridge obstructions on city-specific streets');
   assert.ok(!hasCityDrive(language,'tokyo_cafe'));
   const car=makeDrive(null,clear,bay);
   assert.ok(safePose(car,[],clear));
   assert.ok(canEnterCar(car,worldScenes[scene].spawn,(a,b)=>clearWorldSegment(nav,a,b)));
-  for(let i=0;i<88;i++)advanceDrive(car,{...straight,accelerate:true},.1,[],clear);
-  assert.ok(car.z>78);
-  const exit=dismount(car,p=>isWorldWalkable(nav,p));
+  let maxSpeed=0;
+  for(let i=0;i<88;i++){
+    advanceDrive(car,{...straight,accelerate:true},.1,[],clear);
+    maxSpeed=Math.max(maxSpeed,car.speed);
+    assert.ok(safePose(car,[],clear));
+  }
+  // A straight trajectory is no longer valid through every city: Barcelona
+  // forks at the arch, London hits the Thames, Madrid turns at the plaza.
+  assert.ok(car.z>=42&&maxSpeed>=14);
+  assert.ok(nav.plan.loop.some(([,z])=>z>140));
+  for(const [x,z] of nav.plan.loop)assert.ok(isWorldWalkable(nav,{x,z}));
+  const exit=dismount(car,p=>isWorldWalkable(nav,p),[],clear.onRoad);
   assert.ok(exit);
   const restored=restoreWorldState({scene,position:exit,parkedCar:car},language);
   assert.equal(restored.parkedCar.z,car.z);
   assert.deepEqual(restored.position,exit);
   assert.equal(restored.parkedCar.driving,false);
-  assert.ok(tokyoLots.every(l=>!isWorldWalkable(nav,l)));
-  if(scene==='osaka')assert.ok(!isWorldWalkable(nav,{x:12,z:30}));
+  assert.ok(nav.plan.lots.every(l=>!isWorldWalkable(nav,l)));
+  if(scene==='osaka'){
+    // The station apron continues flush into the ward, no invisible
+    // six-metre bottleneck through the Lisbon stairs or covered market.
+    assert.ok(isWorldWalkable(nav,{x:12,z:30}));
+    assert.ok(!isWorldWalkable(nav,{x:28,z:30}),'do not walk beyond the physical court');
+  }
  });
 }

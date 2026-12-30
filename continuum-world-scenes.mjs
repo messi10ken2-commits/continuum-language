@@ -1,3 +1,4 @@
+import {tokyoBoards,tokyoVending} from './continuum-world-plan-ja.mjs';
 import {weatherSurfaces} from './continuum-world-weather-surfaces.mjs';
 import {readableSignInk,signLettering,signContrast} from './continuum-world-signs.mjs';
 import {makeBackgroundBuilding} from './continuum-world-background-buildings.mjs';
@@ -7,7 +8,8 @@ import {dressCafeExterior} from './continuum-world-cafe.mjs';
 import * as THREE from "three";
 import { dressHoshiExterior } from "./continuum-world-konbini.mjs";
 import { makeStationDistrict } from "./continuum-world-station.mjs";
-import { stationLayout } from "./continuum-world-station-layout.mjs";
+import {walkTread} from './continuum-world-ground.mjs';
+import { parkBenches, parkTrees, stationLayout } from "./continuum-world-station-layout.mjs";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
@@ -111,7 +113,7 @@ export function worldMeshes({ quality = "auto" } = {}) {
       if (mat.bumpMap) mat.bumpMap = map;
       detailMaps(mat, name, repeat);
       mat.color.set(tint);
-      if(name==='asphalt'||name==='paving')weather.apply(mat,'road');
+      if(name==='asphalt'||name==='paving')weather.apply(mat,name==='asphalt'?'asphalt':'road');
       materials.set(key, mat);
     }
     return materials.get(key);
@@ -127,7 +129,8 @@ export function worldMeshes({ quality = "auto" } = {}) {
       }
     }
     const result=materials.get(name);
-    if(/^(osaka-(distant-)?water|identity-river-)/.test(name))weather.apply(result,'water');
+    if(/^(identity-pavement-|pt-street-)/.test(name))weather.apply(result,'forecourt');
+    if(/^(osaka-(distant-)?water|identity-river-|ribeira-ripples)/.test(name))weather.apply(result,'water');
     if(physical && parameters.transparent && /glass|glazing/i.test(name) && !result.userData.edgeReflection){
       // Glazing reflects more light at grazing angles. Keep the central view clear.
       result.userData.edgeReflection=true;
@@ -384,7 +387,7 @@ export function worldMeshes({ quality = "auto" } = {}) {
         "foliage",
         new THREE.MeshLambertMaterial({
           map: surfaces.texture("leaves"),
-          alphaTest: 0.4,
+          alphaTest: 0.295,
           side: THREE.DoubleSide,
         }),
       );
@@ -439,6 +442,8 @@ export function worldMeshes({ quality = "auto" } = {}) {
   };
   return {
     updateWeather:weather.update,
+    setChannel:plan=>weather.setChannel(plan,t=>textures.add(t)),
+    paintSurface:surfaces.paintSurface,
     get pendingTextures() {
       return surfaces.pending;
     },
@@ -447,10 +452,10 @@ export function worldMeshes({ quality = "auto" } = {}) {
     },
     physical,
     bakedShadows: !fullPbr,
-    canvasMaterial(name, paint, parameters = {}) {
+    canvasMaterial(name, paint, parameters = {}, size = 1024) {
       if (!materials.has(name)) {
         const canvas = document.createElement("canvas");
-        canvas.width = canvas.height = 1024;
+        canvas.width = canvas.height = size;
         paint(canvas.getContext("2d"), canvas.width);
         const map = new THREE.CanvasTexture(canvas);
         map.colorSpace = THREE.SRGBColorSpace;
@@ -688,28 +693,37 @@ export function makeOutdoorWorld(meshes) {
   shape(root, "box", surface("paving", [45, 50]), [0, -0.18, -3], [90, 0.3, 100]);
   shape(root, "box", surface("asphalt", [8 / 3, 86 / 3]), [0, -0.005, -3], [8, 0.06, 86]);
   shape(root, "box", surface("asphalt", [86 / 3, 8 / 3]), [0, 0.002, 0], [86, 0.06, 8]);
+  // Cast granite kerbs run all the way down to the paving. The old pair of
+  // suspended rails left a visible gap down the centre and under the ends.
+  const kerb=surface("concrete",6,0xaaa99f);
   for (const side of [-1, 1]) {
-    for (const x of [side * 4.12, side * 4.35])
-      shape(root, "box", 0xbdbbb1, [x, 0.045, 11.5], [0.12, 0.1, 49]);
-    for (const z of [side * 4.12, side * 4.35])
-      shape(root, "box", 0xbdbbb1, [0, 0.045, z], [78, 0.1, 0.12]);
-    // Tactile strips and small kerb drain slots.
-    shape(
-      root,
-      "box",
-      surface("tile", 18, 0xd2ba65),
-      [side * 5.3, 0.055, 11.5],
-      [0.4, 0.035, 49],
-    );
+    // Keep both zebra ramps and the western station bay dropped.
+    const offset=side*4.235;
+    for (const [a,b] of [[-13,-8.18],[-5.02,-4.06],[4.06,5.02],...(side===-1?[[8.18,14],[22.8,34]]:[[8.18,34]])])
+      walkTread(shape(root,"box",kerb,[offset,.03,(a+b)/2],[.35,.13,b-a]));
+    for (const [a,b] of [[-39,-4.41],[4.41,39]])
+      walkTread(shape(root,"box",kerb,[(a+b)/2,.03,offset],[b-a,.13,.35]));
+    for (const [a, b] of [[-13, -4.06], ...(side===-1?[[4.06,14],[22.8,34]]:[[4.06,34]])]) {
+      shape(root, "box", surface("tile", 18, 0xd2ba65),
+        [side * 5.3, 0.0185, (a+b)/2], [0.4, 0.108, b-a]);
+    }
+    // The western kerb drops at the station bay, routing the tactile path around it.
+    if (side===-1) {
+      const tile=surface('tile',5,0xd2ba65);
+      shape(root,'box',tile,[-6.86,.0185,18.4],[.4,.108,8.8]);
+      for (const z of [14.2,22.6]) walkTread(shape(root,'box',tile,[-5.98,.0185,z],[1.36,.108,.4]));
+    }
     for (let z = -10; z < 34; z += 5) {
-      shape(root, "box", 0xe8e4d6, [side * 3.7, 0.045, z], [0.08, 0.015, 2.6]);
-      shape(root, "box", 0x2d383b, [side * 4.2, 0.12, z], [0.25, 0.02, 0.6]);
+      if (Math.abs(z) <= 5) continue;
+      shape(root, "box", 0xe8e4d6, [side * 3.7, 0.028, z], [0.08, 0.008, 2.6]);
+      if(side===-1 && z>=14 && z<=22.8)continue;
+      walkTread(shape(root, "box", 0x2d383b, [side * 4.2, 0.087, z], [0.25, 0.02, 0.6]));
       for (let i = 0; i < 5; i++)
         shape(
           root,
           "box",
           0x818b8a,
-          [side * 4.2, 0.135, z - 0.23 + i * 0.11],
+          [side * 4.2, 0.100, z - 0.23 + i * 0.11],
           [0.21, 0.015, 0.025],
         );
     }
@@ -718,8 +732,8 @@ export function makeOutdoorWorld(meshes) {
         root,
         "box",
         0xe1dfd2,
-        [-3 + i, 0.043, side * 6.6],
-        [0.5, 0.015, 3],
+        [-3 + i, 0.028, side * 6.6],
+        [0.5, 0.008, 3],
       );
     }
   }
@@ -759,36 +773,26 @@ export function makeOutdoorWorld(meshes) {
     [3, 0.06, 17],
   );
   sign(root, "さくら公園", [23, 1.55, 8], 2.6, "#374840");
-  for (const [i, [x, z]] of [
-    [12, 21],
-    [25, 20],
-    [25, 11],
-    [-7, -19],
-    [-9, 10],
-    [-9, 25],
-    [8, 27],
-    [-16, 28],
-    [8, 7],
-  ].entries())
+  for (const [i, {x,z}] of parkTrees('tokyo').entries())
     makeStreetTree(meshes, root, x, z, i);
-  for (const z of [13, 22]) {
+  for (const {x:center,z,width} of parkBenches('tokyo')) {
     for (let i = 0; i < 5; i++)
       shape(
         root,
         "box",
         "wood",
-        [24, 0.48, z - 0.3 + i * 0.14],
-        [2, 0.055, 0.1],
+        [center, 0.48, z - 0.3 + i * 0.14],
+        [width, 0.055, 0.1],
       );
     for (let i = 0; i < 3; i++)
       shape(
         root,
         "box",
         "wood",
-        [24, 0.85 + i * 0.12, z + 0.36],
-        [2, 0.08, 0.055],
+        [center, 0.85 + i * 0.12, z + 0.36],
+        [width, 0.08, 0.055],
       );
-    for (const x of [23.25, 24.75]) {
+    for (const x of [center-.75, center+.75]) {
       shape(root, "box", 0x374044, [x, 0.23, z], [0.055, 0.46, 0.6]);
       shape(root, "box", 0x374044, [x, 0.7, z + 0.4], [0.055, 0.9, 0.055]);
     }
@@ -823,38 +827,44 @@ export function makeOutdoorWorld(meshes) {
         i === 2,
       );
   }
-  for (const x of [-27, 27]) {
-    shape(root, "box", 0x9e3f35, [x, 1.04, 3.6], [0.9, 2.05, 0.65]);
-    shape(root, "box", 0x7f9aa6, [x, 1.3, 3.94], [0.69, 1.13, 0.025]);
-    sign(root, "DRINKS", [x, 1.9, 3.96], 0.7, "#cddad8", "#2b4655");
+  for (const {x,z} of tokyoVending) {
+    const cabinet=new THREE.Group();
+    cabinet.name='Tokyo drink machine';
+    cabinet.rotation.y=Math.PI;cabinet.position.set(x,-.04,z);
+    root.add(cabinet);
+    shape(cabinet, "box", 0x9e3f35, [0, 1.04, 0], [0.9, 2.05, 0.65]);
+    shape(cabinet, "box", 0x7f9aa6, [0, 1.3, .34], [0.69, 1.13, 0.025]);
+    sign(cabinet, "DRINKS", [0, 1.9, .36], 0.7, "#cddad8", "#2b4655");
     for (let y = 0.95; y < 1.8; y += 0.25)
       for (let dx = -0.24; dx < 0.3; dx += 0.16)
-        shape(
-          root,
-          "cylinder",
+        shape(cabinet, "cylinder",
           [0xd9d4bd, 0x8bbaae, 0xd2a370][Math.round(y * 10) % 3],
-          [x + dx, y, 3.98],
-          [0.04, 0.15, 0.04],
-        );
-    shape(root, "box", 0x232e33, [x, 0.36, 3.96], [0.5, 0.12, 0.025]);
+          [dx, y, .38], [0.04, 0.15, 0.04]);
+    shape(cabinet, "box", 0x232e33, [0, 0.36, .36], [0.5, 0.12, 0.025]);
   }
   // Low street clutter belongs beside the facades, away from the movement corridor.
-  for (const x of [-22, -12, 12, 22]) {
-    const board = sign(root, "本日のおすすめ", [x, 1, -5.7], 0.72, "#253d38");
+  for (const {x,z} of tokyoBoards) {
+    const board = sign(root, "本日のおすすめ", [x, 1, z+.05], 0.72, "#253d38");
     board.rotation.x = -0.12;
     for (const dx of [-0.38, 0.38]) {
       const leg = shape(
         root,
         "box",
         0x816b50,
-        [x + dx, 0.57, -5.8],
+        [x + dx, 0.57, z-.05],
         [0.035, 1.14, 0.06],
       );
       leg.rotation.x = -0.12;
     }
   }
   makeStationDistrict(meshes, root);
-  stationLayout.streetTrees.forEach((point, index) => makeStreetTree(meshes, root, point.x, point.z, index + 44));
+  stationLayout.streetTrees.forEach((point, index) => {
+    const row = new THREE.Group();
+    row.position.set(point.x, 0, point.z);
+    row.scale.set(...stationLayout.streetTreeScale);
+    root.add(row);
+    makeStreetTree(meshes, row, 0, 0, index + 44);
+  });
   makeTokyoRoadMarkings(meshes, root);
   dressTokyoAtmosphere(meshes,root);
   shape(root,'box',surface('concrete',20,0x91968d),[0,-.35,-106],[110,.2,110]);

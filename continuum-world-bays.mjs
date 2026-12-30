@@ -1,6 +1,7 @@
 // One local atlas per scene. In each bay the reflected skyline sits in front of
 // an occupied room; window trim, sills and deep eaves remain real Blender geometry.
 import * as T from 'three';
+import {addGlassOptics} from './continuum-world-glass.mjs';
 
 export function occupiedGlass(m){
   const mat=m.canvasMaterial('japan-occupied-bays',(c,n)=>{
@@ -60,13 +61,37 @@ export function occupiedGlass(m){
       }else{
         if(lit)rect('#ffffe0',21,21,69,3);
         rect('#10212a88',72+seed%27,0,3,101);
-        rect('#26303a',0,91,128,5);
-        for(let j=0;j<3;j++){
-          const x=10+39*j+seed%7;
-          rect('#1a2833',x,72+j%2*4,23,14);rect('#1a2833',x+10,84,3,8);
-          rect('#27323c',x-3,96,5,32);
+        const interior=(seed+col*7+row*3)%6;
+        if(interior===0||interior===4){
+          // Linings alternate across the building instead of every floor
+          // revealing the same strip of three computer monitors.
+          const drop=interior===0?115:44+seed%41;
+          for(let x=4;x<126;x+=8){
+            const shade=(x/8+seed)%3<1.2;
+            rect(shade?'#b7bebbb7':'#d7d7cabb',x,4,8,drop);
+            rect('#66696573',x,4,1,drop);
+          }
+        }else if(interior===1){
+          rect('#415469',13,26,4,93);rect('#374152',82,0,4,118);
+          for(let j=0;j<4;j++){
+            rect('#1e2931',7,56+j*12,80,4);
+            for(let b=0;b<6;b++)rect((b+seed+j)%3?'#b6ac89':'#47717c',12+b*11,48+j*12,7,8);
+          }
+          rect('#3b5142',95,59,14,31);rect('#4c6252',89,73,25,12);rect('#45362c',91,88,20,13);
+        }else{
+          rect('#26303a',0,91,128,5);
+          const count=interior===2?2:1;
+          for(let j=0;j<count;j++){
+            const x=14+58*j+seed%16;
+            rect('#26303a',x,69+j%2*5,31,17);rect('#253339',x+14,84,3,8);
+            rect('#26303a',x-2,96,6,32);
+          }
         }
-        for(let y=4;y<10+seed%54;y+=4)rect('#27334399',0,y,128,2);
+        if(interior===3||seed%4===1){
+          const drop=20+seed%91;
+          for(let y=4;y<drop;y+=5)rect('#8b9b9bde',0,y,128,3);
+          rect('#1c242a99',0,drop,120,3);
+        }
       }
       for(let i=0;i<7;i++)rect('#122b4350',i*21,48+((seed+13*i)%37),22,90);
       c.fillStyle='#b9e2ff20';c.beginPath();c.moveTo(48,0);c.lineTo(89,0);
@@ -77,7 +102,7 @@ export function occupiedGlass(m){
     }
   },{color:0xffffff,roughness:.27,metalness:.15,emissive:0xffffff});
   mat.emissiveMap=mat.map;mat.userData.tokyoNight={day:.045,night:.92};
-  return mat;
+  return addGlassOptics(mat);
 }
 
 // Project continuous shop interiors on the recessed panels, then wrap each

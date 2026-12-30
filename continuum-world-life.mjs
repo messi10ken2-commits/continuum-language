@@ -34,7 +34,7 @@ export function makeWorldLife(sceneId,meshes,{quality='auto',city=null,localTraf
   rainGeometry=new THREE.BufferGeometry();rainGeometry.setAttribute('position',new THREE.BufferAttribute(points,3));rainMaterial=new THREE.PointsMaterial({color:0xb9ced3,size:.055,transparent:true,opacity:.55,depthWrite:false});rain=new THREE.Points(rainGeometry,rainMaterial);rain.frustumCulled=false;root.add(rain);
   const wet=meshes.special('world-puddle',{color:0x6d8a94,metalness:.65,roughness:.14,transparent:true,opacity:.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
   const spots=sceneId==='osaka'?[[-7,4],[-8,15],[7,5],[9,21]]:[[-1,15],[2,27],[-2,-8],[1,-18],[-1,1],[2,6]];
-  for(const [x,z]of spots){const mesh=meshes.custom(root,new THREE.CircleGeometry(1,24),wet);mesh.position.set(x,worldFloorHeight(sceneId,{x,z})+.014,z);mesh.rotation.x=-Math.PI/2;mesh.scale.set(1.1,.45,1);mesh.castShadow=false;puddles.push(mesh);}
+  if(localTraffic||!meshes.setChannel)for(const [x,z]of spots){const mesh=meshes.custom(root,new THREE.CircleGeometry(1,24),wet);mesh.position.set(x,worldFloorHeight(sceneId,{x,z})+.014,z);mesh.rotation.x=-Math.PI/2;mesh.scale.set(1.1,.45,1);mesh.castShadow=false;puddles.push(mesh);}
   if(localTraffic&&sceneId==='outdoors'&&city!=='madrid')for(const side of [-1,1]){
    const car=new THREE.Group();root.add(car);car.position.set(side*1.9,.03,side<0?30:7);car.rotation.y=side<0?Math.PI:0;
    meshes.shape(car,'box',city==='new-york'?0xd8b13c:side<0?0xa89e87:0x537078,[0,.43,0],[1.4,.6,2.6]);meshes.shape(car,'box',0x2d4953,[0,.92,-.1],[1.2,.55,1.4]);

@@ -1,5 +1,12 @@
 // Reviewed offline interface copy. Japanese NPC dialogue remains learning content.
 const rows = [
+  ["Current mission","現在のミッション","Misión actual","Missão atual","当前任务","Mission en cours","현재 미션","Misi saat ini","Текущая миссия","المهمة الحالية"],
+  ["Next mission","次のミッション","Siguiente misión","Próxima missão","下一任务","Prochaine mission","다음 미션","Misi berikutnya","Следующая миссия","المهمة التالية"],
+  // Keep the engraved key and button symbol invariant. The adjacent mode
+  // name, title and accessible label, not the physical shortcut, translate.
+  ["1P","1P","1P","1P","1P","1P","1P","1P","1P","1P"],
+  ["V","V","V","V","V","V","V","V","V","V"],
+  ["First-person view","一人称視点","Vista en primera persona","Visão em primeira pessoa","第一人称视角","Vue à la première personne","1인칭 시점","Sudut pandang orang pertama","Вид от первого лица","منظور الشخص الأول"],
   ["Shift key","Shiftキー","Tecla Shift","Tecla Shift","Shift 键","Touche Shift","Shift 키","Tombol Shift","Клавиша Shift","مفتاح Shift"],
   ["Hold to accelerate","長押しで加速","Mantén para acelerar","Segure para acelerar","按住加速","Maintenir pour accélérer","길게 눌러 가속","Tahan untuk melaju","Удерживайте для разгона","اضغط مطولًا للتسارع"],
   ["Drive car","車に乗る","Conducir","Dirigir","上车","Conduire","차에 타기","Naik mobil","Сесть в машину","ركوب السيارة"],
