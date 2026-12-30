@@ -1,3 +1,4 @@
+import {adultProviderHold,adultProviderHoldError} from './adult-provider-hold.mjs';
 import {requestConversation} from './conversation-provider.mjs';
 import {synthesizeSpeech} from './speech-service.mjs';
 import {voiceTurnSpeaking} from './speaking-ai.mjs';
@@ -9,6 +10,7 @@ const scriptOK=(s,lang)=>typeof s==='string'&&s.trim().length>0&&s.length<=500&&
 export function boundedCanaryFetch(fetchImpl=fetch,{maxRequests=30,timeoutMs=12000,totalMs=180000,now=Date.now}={}){
  const deadline=now()+totalMs,requests=[];
  const call=async(url,options={})=>{
+  if(adultProviderHold())throw adultProviderHoldError();
   const u=new URL(url);if(u.protocol!=='https:'||u.username||u.password||(u.port&&u.port!=='443')||!['api.openai.com','generativelanguage.googleapis.com'].includes(u.hostname))throw Error('CANARY_PROVIDER_DENIED');
   if(requests.length>=maxRequests||now()>=deadline)throw Error('CANARY_BUDGET_EXHAUSTED');
   const body=JSON.parse(options.body||'{}');if(body.generationConfig)body.generationConfig.maxOutputTokens=Math.min(body.generationConfig.maxOutputTokens||512,1800);
@@ -26,6 +28,7 @@ export async function decodeCanaryAudio(bytes,provider){
  validateAudioSignal(output);return output.toString('base64');
 }
 export async function runReleaseCanary({env=process.env,fetchImpl=fetch,conversation=requestConversation,synthesize=synthesizeSpeech,voice=voiceTurnSpeaking,translate=translateBatch,decode=decodeCanaryAudio,now=Date.now}={}){
+ if(adultProviderHold()||adultProviderHold(env))throw adultProviderHoldError();
  const startedAt=now(),bounded=boundedCanaryFetch(fetchImpl,{now}),checks=[],recordings=new Map();
  async function check(kind,language,work){const start=now();try{const detail=await work();checks.push({kind,language,ok:true,milliseconds:now()-start,...detail})}catch(e){checks.push({kind,language,ok:false,milliseconds:now()-start,code:/^CANARY_[A-Z_]+$/.test(e.message)?e.message:e.name==='TimeoutError'?'TIMEOUT':'PROVIDER_OR_VALIDATION_FAILED'})}}
  for(const [language,locale,text] of samples){
@@ -41,6 +44,7 @@ export async function runReleaseCanary({env=process.env,fetchImpl=fetch,conversa
 }
 export async function migrateReleaseChecks(pool){await pool.query(`CREATE TABLE IF NOT EXISTS release_checks(run_id text PRIMARY KEY,revision text NOT NULL,status text NOT NULL,report jsonb NOT NULL DEFAULT '{}',created_at timestamptz NOT NULL DEFAULT now(),finished_at timestamptz)`)}
 export async function launchConfiguredCanary(pool,{env=process.env,run=runReleaseCanary}={}){
+ if(adultProviderHold()||adultProviderHold(env))return;
  const id=env.READINESS_CANARY_RUN_ID;if(env.READINESS_CANARY_ENABLED!=='true'||!id)return;
  if(!/^[A-Za-z0-9_-]{8,80}$/.test(id))throw Error('CANARY_RUN_ID_INVALID');
  const revision=env.RAILWAY_GIT_COMMIT_SHA||env.CONTINUUM_RELEASE_REVISION||'unknown';
@@ -48,4 +52,4 @@ export async function launchConfiguredCanary(pool,{env=process.env,run=runReleas
  try{const report=await withAIUsage(pool,'release-canary',()=>run({env}),{operationId:id});await pool.query('UPDATE release_checks SET status=$2,report=$3::jsonb,finished_at=now() WHERE run_id=$1',[id,report.status,JSON.stringify(report)]);console.info('RELEASE_CANARY_COMPLETED',JSON.stringify({runId:id,status:report.status,checks:report.checks.length,requests:report.requests.length}));}
  catch{await pool.query("UPDATE release_checks SET status='failed',report='{\"code\":\"CANARY_RUN_FAILED\"}',finished_at=now() WHERE run_id=$1",[id]);console.warn('RELEASE_CANARY_FAILED');}
 }
-export async function canaryReceipt(pool,id){if(!id)return {status:'not-configured'};const row=(await pool.query('SELECT revision,status,report,created_at,finished_at FROM release_checks WHERE run_id=$1',[id])).rows[0];return row||{status:'not-started'}}
+export async function canaryReceipt(pool,id){if(adultProviderHold())return {status:'held',report:{checks:[],requests:[],reason:'ADULT_PROVIDER_HOLD'}};if(!id)return {status:'not-configured'};const row=(await pool.query('SELECT revision,status,report,created_at,finished_at FROM release_checks WHERE run_id=$1',[id])).rows[0];return row||{status:'not-started'}}
