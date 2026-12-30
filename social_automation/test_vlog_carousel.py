@@ -1,6 +1,7 @@
 import io, json, os, unittest
 from datetime import date, timedelta
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 from social_automation.vlog_carousel import (
     VLOG_FIRST_DATE, is_vlog_day, media_paths, make_slides,
@@ -61,7 +62,8 @@ class TestVlogCarousel(unittest.TestCase):
         self.assertEqual(len(set(media_paths(day))), 4)
         self.assertTrue(all("-vlog-mission-v2-" in path for path in media_paths(day)))
 
-    @patch.dict(os.environ, {"OPENAI_API_KEY": "fake"})
+    @patch.dict(os.environ, {"OPENAI_API_KEY": "fake", "INSTAGRAM_IMAGE_MODEL": "",
+                            "INSTAGRAM_IMAGE_QUALITY": ""})
     @patch("social_automation.vlog_carousel.urlopen")
     def test_one_generation_produces_all_four_panels(self, open_url):
         import base64
@@ -72,7 +74,43 @@ class TestVlogCarousel(unittest.TestCase):
         open_url.assert_called_once()
         payload = json.loads(open_url.call_args.args[0].data)
         self.assertEqual((payload["n"], payload["size"]), (1, "1024x1536"))
+        req = open_url.call_args.args[0]
+        self.assertEqual(req.full_url, "https://api.openai.com/v1/images/generations")
+        self.assertEqual(req.method, "POST")
+        self.assertEqual(payload["model"], "gpt-image-2.6-flare")
+        self.assertEqual((payload["quality"], payload["output_format"], payload["output_compression"]),
+                         ("medium", "jpeg", 82))
         self.assertIn("Tokyo", payload["prompt"])
+
+    @patch.dict(os.environ, {"OPENAI_API_KEY": "fake"})
+    @patch("social_automation.vlog_carousel.urlopen")
+    def test_model_override_and_retired_alias_migration(self, open_url):
+        import base64
+        body = {"data": [{"b64_json": base64.b64encode(b"x" * 10000).decode()}]}
+        for override, expected in (
+            (" gpt-image-1-mini ", "gpt-image-2.6-flare"),
+            (" gpt-image-2.6-sunburst ", "gpt-image-2.6-sunburst"),
+        ):
+            with self.subTest(override=override), patch.dict(os.environ, {"INSTAGRAM_IMAGE_MODEL": override}):
+                open_url.return_value.__enter__.return_value = io.BytesIO(json.dumps(body).encode())
+                make_collage_photo(MISSION_ROTATION_START)
+                self.assertEqual(json.loads(open_url.call_args.args[0].data)["model"], expected)
+
+    @patch.dict(os.environ, {"OPENAI_API_KEY": "fake"})
+    @patch("social_automation.vlog_carousel.schedule_carousel")
+    @patch("social_automation.vlog_carousel.host_photo_carousel")
+    @patch("social_automation.vlog_carousel.media_all_hosted", return_value=False)
+    @patch("social_automation.vlog_carousel.exists_in_buffer", return_value=False)
+    @patch("social_automation.vlog_carousel.urlopen")
+    def test_image_failure_names_stage_and_stops_before_writes(self, open_url, exists, hosted, host, schedule):
+        open_url.side_effect = HTTPError("https://api.openai.com/v1/images/generations",
+                                        400, "secret provider details", {}, io.BytesIO(b"secret"))
+        with self.assertRaisesRegex(RuntimeError, r"OpenAI Images \(HTTP 400\)") as err:
+            produce_and_schedule(MISSION_ROTATION_START, "fake", {"id": "ig"})
+        self.assertNotIn("secret", str(err.exception))
+        open_url.assert_called_once()
+        host.assert_not_called()
+        schedule.assert_not_called()
 
     @patch("social_automation.vlog_carousel.buffer_query")
     def test_buffer_carousel_mutation_has_four_assets(self,query):
