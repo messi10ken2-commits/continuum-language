@@ -1,3 +1,4 @@
+import {adultProviderHold} from './adult-provider-hold.mjs';
 import {handleClassPayments,handleClassPaymentWebhook} from './class-payment-api.mjs';
 import {createRestoreReceipt} from './restore-receipt.mjs';
 const restoreReceipt=createRestoreReceipt();
@@ -403,7 +404,7 @@ async function serve(req,res,route){
 }
 if(!process.env.DATABASE_URL)throw Error('DATABASE_URL is required');
 await migrate();
-if(process.env.NODE_ENV==='production')void withAIUsage(pool,'translation-warmup',()=>warmLocalization(pool));
+if(process.env.NODE_ENV==='production'&&!adultProviderHold())void withAIUsage(pool,'translation-warmup',()=>warmLocalization(pool));
 async function trackedRequest(req,res){
  let path;
  try{path=new URL(req.url,'http://localhost').pathname;}
@@ -416,7 +417,7 @@ async function trackedRequest(req,res){
  },{getTier:async id=>(await membership(pool,id)).premium?'premium':'free'});
 }
 startReadinessMaintenance(pool);startWorldRetention(pool);
-void launchConfiguredCanary(pool).catch(()=>console.warn('RELEASE_CANARY_START_FAILED'));
+if(!adultProviderHold())void launchConfiguredCanary(pool).catch(()=>console.warn('RELEASE_CANARY_START_FAILED'));
 http.createServer((req,res)=>trackedRequest(req,res).catch(err=>{
  if(res.headersSent||res.destroyed){res.destroy();return;}
  if(err.retryAfter)res.setHeader('Retry-After',String(err.retryAfter));

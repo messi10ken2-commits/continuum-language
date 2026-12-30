@@ -1,3 +1,4 @@
+import {adultProviderHold,adultProviderHoldError} from './adult-provider-hold.mjs';
 import {everydayPastLesson} from './plain-past-aspect.mjs';
 import {internationalAnnouncements} from './continuum-world-international-experience.mjs';
 import {worldRailAnnouncements} from './continuum-world-announcements.mjs';
@@ -77,6 +78,7 @@ export async function serveStudioSpeech({req,res,pool,text,locale,send,fail,limi
  const key=speechKey(text,locale,voiceProfile,ownerId);const existing=await pool.query('SELECT audio,provider,model FROM speech_cache WHERE cache_key=$1',[key]);
  let result=existing.rows[0];if(result&&validateAudio&&!wavHasSpeechSignal(Buffer.from(result.audio)))result=null;const cached=!!result;
  if(!result){
+  if(adultProviderHold()){const e=adultProviderHoldError();send(res,503,{error:e.message});return true;}
   limited(req,'studio-speech',180);
   if(!inFlight.has(key)){
    if(active>=4)fail(429,'Studio voice is busy. Please retry in a moment.');
