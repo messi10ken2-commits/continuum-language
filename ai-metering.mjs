@@ -1,3 +1,4 @@
+import {adultProviderHoldError,adultProviderHold} from './adult-provider-hold.mjs';
 import {AsyncLocalStorage} from 'node:async_hooks';
 import {randomUUID} from 'node:crypto';
 
@@ -124,6 +125,9 @@ function requestMetadata(url,options){
   requestedCharacters:speech&&typeof body?.input==='string'?Array.from(body.input).length:undefined};
 }
 export async function meteredFetch(fetchImpl,url,options,stage){
+ // The frozen baseline uses this wrapper only for external AI. Hold even an
+ // injected provider key or an unscoped caller; no request or metering write.
+ if(adultProviderHold())throw adultProviderHoldError();
  const current=scope.getStore(),meta=current&&requestMetadata(url,options);
  if(!meta)return fetchImpl(url,options);
  const {pool,userId,requestId,operationId,feature}=current;
